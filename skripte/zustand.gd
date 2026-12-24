@@ -8,8 +8,9 @@ const AUSKUEHLEN := 0.75      # Waermeverlust je Grad darunter
 const AUFWAERMEN := 1.6       # Waermegewinn je Grad darueber
 const SCHADEN_KAELTE := 16.0
 const SCHADEN_HUNGER := 5.0
-const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0}
+const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0, &"rucksack": 0.0}
 
+var hunger := 1.0             # in langen Runden weniger, sonst reicht der Flughafen nicht
 var satt := 65.0
 var waerme := 80.0
 var gesundheit := 100.0
@@ -36,7 +37,7 @@ func vergehen(h: float, luft: float, schlaeft := false, rennt := false) -> void:
 	var d := gefuehlt - WOHLTEMPERATUR + (3.0 if rennt else 0.0)
 	trend = d * AUSKUEHLEN if d < 0 else minf(d * AUFWAERMEN, 38.0)
 	waerme = clampf(waerme + trend * h, 0, 100)
-	satt = clampf(satt - HUNGER * h * (0.6 if schlaeft else (1.6 if rennt else 1.0)), 0, 100)
+	satt = clampf(satt - HUNGER * hunger * h * (0.6 if schlaeft else (1.6 if rennt else 1.0)), 0, 100)
 	var g := 0.0
 	if waerme <= 0: g -= SCHADEN_KAELTE; grund = "erfroren"
 	if satt <= 0: g -= SCHADEN_HUNGER; if waerme > 0: grund = "verhungert"

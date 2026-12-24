@@ -34,7 +34,7 @@ func _initialize() -> void:
 	await schau(sp, Vector3(-9.6, 0.02, 6.4), pal.global_position + Vector3(0, 0.1, 0)); ok(sp._ziel != null and sp._ziel.zweit(sp).begins_with("Palette"), "Palette im Blick"); await halte(KEY_X, 2.0)
 	ok(inv.anzahl(&"holz") == 3 and not is_instance_valid(pal), "X halten zerlegt die Palette zu 3 Holz")
 	# Koffer erst leeren, dann zerlegen
-	var k: Node3D = get_nodes_in_group("koffer").filter(func(x: Node) -> bool: return x.position.distance_to(Vector3(-4.6, 0, 4.1)) < 0.1)[0]
+	var k: Node3D = koffer().filter(func(x: Node) -> bool: return x.position.distance_to(Vector3(-4.6, 0, 4.1)) < 0.1)[0]
 	await schau(sp, k.global_position + Vector3(0.9, 0.02, 0.7), k.global_position + Vector3(0, 0.2, 0)); ok(sp._ziel.zweit(sp) == "", "Voller Koffer laesst sich nicht zerlegen")
 	k.offen = true; k.inhalt.clear(); await halte(KEY_X, 2.0); ok(inv.anzahl(&"stoff") == 2 and inv.anzahl(&"metall") == 1, "Leerer Koffer gibt 2 Stoff und 1 Metall")
 	var bank: Node = current_scene.get_node("Moebel/Sitzreihe/Festkoerper"); ok(bank.zweit(sp).begins_with("!"), "Sitzbank braucht das Multitool"); inv.hinzu(&"multitool"); ok(not bank.zweit(sp).begins_with("!"), "Mit Multitool geht es")
@@ -60,7 +60,7 @@ func _initialize() -> void:
 	await warte(1.4); ok(sp.bedienbar and not sp.schlaeft, "Danach geht es von selbst weiter")
 	var netz := root.get_node("Netz"); var st: Dictionary = netz.spielstand(); ok(st.size() > 0 and st.stand["Welt"].stunde > 31.0, "Am Morgen wurde gespeichert")
 	netz.neu(5, st); await process_frame; for i in 20: await physics_frame
-	sp = current_scene.get_node("Spieler"); w = sp.welt; hud = sp.hud; ok(w.tag() == 2 and get_nodes_in_group("feuer").size() == 1 and get_nodes_in_group("schlafplatz").size() == 1 and current_scene.get_node("KaputteScheibe").dicht, "Weiterspielen: Tag, Feuer, Bett und Scheibe sind wieder da"); ok(sp.zustand.kleidung() == 7.0 and get_nodes_in_group("koffer").size() == 17, "Jacke noch an, zerlegter Koffer bleibt weg")
+	sp = current_scene.get_node("Spieler"); w = sp.welt; hud = sp.hud; ok(w.tag() == 2 and get_nodes_in_group("feuer").size() == 1 and get_nodes_in_group("schlafplatz").size() == 1 and current_scene.get_node("KaputteScheibe").dicht, "Weiterspielen: Tag, Feuer, Bett und Scheibe sind wieder da"); ok(sp.zustand.kleidung() == 7.0 and koffer().size() == 17, "Jacke noch an, zerlegter Koffer bleibt weg")
 	sp.zustand.waerme = 0; sp.zustand.gesundheit = 0.01; await warte(0.3); ok(not sp.lebt and hud._ende.visible, "Tod zeigt das Ende (%s)" % sp.zustand.grund); ok(netz.spielstand().is_empty(), "Nach dem Tod ist der Spielstand weg")
 	print("Schwierigkeit (ab 17 Uhr am genannten Ort):")
 	var ecke := Vector3(12.0, 0.02, 2.0); var win := Vector3(-12.3, 0.02, 8.3); var satt_ := {12.0: &"suppe", 18.0: &"kekse", 23.0: &"suppe"}

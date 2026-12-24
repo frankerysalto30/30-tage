@@ -17,6 +17,7 @@ buses/default_bus_layout=""
 
 [autoload]
 Beute="*res://skripte/beute.gd"
+Logbuch="*res://skripte/logbuch.gd"
 Einstellungen="*res://skripte/einstellungen.gd"
 Netz="*res://skripte/netz.gd"
 
@@ -33,11 +34,12 @@ window/size/mode=3
 3d_physics/layer_3="Spieler"
 3d_physics/layer_4="Nur benutzbar"
 3d_physics/layer_5="Gegner"
+3d_physics/layer_6="Tueren"
 
 [navigation]
 world/map_use_async_iterations=false
 world/region_use_async_iterations=false
-3d/default_cell_size=0.2
+3d/default_cell_size=0.15
 3d/default_cell_height=0.2
 
 [physics]
@@ -45,6 +47,7 @@ world/region_use_async_iterations=false
 common/physics_interpolation=true
 
 [rendering]
+occlusion_culling/use_occlusion_culling=true
 textures/default_filters/anisotropic_filtering_level=3
 lights_and_shadows/directional_shadow/size=2048
 lights_and_shadows/positional_shadow/atlas_size=4096

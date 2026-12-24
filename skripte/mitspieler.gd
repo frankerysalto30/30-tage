@@ -5,6 +5,8 @@ extends StaticBody3D
 var id := 0
 var bezeichnung := ""
 var letzter_stand := {}
+var last: float:                 # Gewicht im Rucksack, zaehlt beim Abflug
+	get: return letzter_stand.get("inhalt", []).reduce(func(s: float, a: StringName) -> float: return s + Beute.daten(a).kg, 0.0)
 var liegt := false
 var lebt := true
 var schlaeft := false

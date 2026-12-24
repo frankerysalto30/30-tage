@@ -37,3 +37,5 @@ wav("schmerz1", stimme(.34, 165, 105, A, .5), .5); wav("schmerz2", stimme(.28, 1
 wav("ruf1", reihe([(0, stimme(.22, 170, 185, A, .4), 1), (.24, stimme(.34, 200, 130, O, .4), 1)], .62), .55); wav("ruf2", stimme(.38, 150, 205, A, .4), .5); wav("ruf3", reihe([(0, stimme(.18, 130, 120, O, .3), .8), (.26, stimme(.30, 125, 145, O, .3), .8)], .6), .4)
 q = t(2.2); wav("funk", band(len(q), 500, 3200) * (.35 + .35 * np.abs(band(len(q), 1, 7))) + .2 * np.sin(2 * np.pi * 1040 * q) * (np.abs(q - .14) < .07), .35)
 q = t(.8); wav("herz", reihe([(0, np.sin(2 * np.pi * 48 * t(.16)) * np.exp(-t(.16) * 22), 1), (.2, np.sin(2 * np.pi * 42 * t(.18)) * np.exp(-t(.18) * 20), .7)], .8), .6)
+q = t(4.0); g = 74; mo = sum(np.sin(2 * np.pi * g * k * q + k) / k ** .8 for k in range(1, 14)) * (1 + .25 * np.sin(2 * np.pi * 18.5 * q)) + 1.6 * band(len(q), 80, 1400); mo[:4000] = mo[:4000] * np.linspace(0, 1, 4000) + mo[-4000:] * np.linspace(1, 0, 4000); wav("motor", mo[:-4000], .5)
+q = t(1.2); wav("ventil", band(len(q), 900, 6000) * np.minimum(1, q * 6) * np.minimum(1, (1.2 - q) * 4), .3)

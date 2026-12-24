@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/wand_farbe.png" id="1_t7lqs"]
+[ext_resource type="Texture2D" path="res://texturen/wand_normal.png" id="2_e8fiu"]
+[ext_resource type="Texture2D" path="res://texturen/wand_orm.png" id="3_ya77m"]
+
+[resource]
+albedo_color = Color(0.24, 0.32, 0.5, 1)
+albedo_texture = ExtResource("1_t7lqs")
+roughness = 0.8
+roughness_texture = ExtResource("3_ya77m")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.4
+normal_texture = ExtResource("2_e8fiu")
+uv1_scale = Vector3(0.33333334, 0.33333334, 0.33333334)
+uv1_triplanar = true
+uv1_world_triplanar = true

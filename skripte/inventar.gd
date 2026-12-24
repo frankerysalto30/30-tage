@@ -5,6 +5,7 @@ extends RefCounted
 signal geaendert
 
 const MAX_KG := 12.0
+var max_kg := MAX_KG         # mit Trekkingrucksack mehr
 var inhalt: Array[StringName] = []
 
 func gewicht() -> float:
@@ -13,7 +14,7 @@ func gewicht() -> float:
 	return s
 
 func passt(art: StringName) -> bool:
-	return gewicht() + Beute.daten(art).kg <= MAX_KG + 0.001
+	return gewicht() + Beute.daten(art).kg <= max_kg + 0.001
 
 func hinzu(art: StringName) -> bool:
 	if not passt(art): return false

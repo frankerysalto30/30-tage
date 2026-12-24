@@ -15,6 +15,7 @@ const SUCHPORT := 24631
 const DATEI := "user://spielstand.dat"
 const ABC := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const MAX := 4
+const FORMAT := 2                # erhoehen, wenn alte Spielstaende nicht mehr zur Karte passen
 
 var runde: Node3D                # die laufende Karte
 var ich: Spieler
@@ -279,14 +280,14 @@ func sichern() -> void:
 	if not host() or runde == null: return
 	gesichert[namen.get(1, "")] = ich.merken()
 	for z: int in figuren: if namen.has(z) and is_instance_valid(figuren[z]) and figuren[z].letzter_stand: gesichert[namen[z]] = figuren[z].letzter_stand
-	var s := schnappschuss(); s["figuren"] = gesichert; s["host"] = namen.get(1, ""); s["format"] = 1
+	var s := schnappschuss(); s["figuren"] = gesichert; s["host"] = namen.get(1, ""); s["format"] = FORMAT
 	var f := FileAccess.open(DATEI + ".neu", FileAccess.WRITE)
 	if f == null: return
 	f.store_var(s); f.close(); DirAccess.rename_absolute(DATEI + ".neu", DATEI)
 func spielstand() -> Dictionary:
 	var f := FileAccess.open(DATEI, FileAccess.READ)
 	if f == null: return {}
-	var s: Variant = f.get_var(); return s if s is Dictionary and s.get("format", 0) == 1 else {}
+	var s: Variant = f.get_var(); return s if s is Dictionary and s.get("format", 0) == FORMAT else {}
 func loeschen() -> void:
 	if FileAccess.file_exists(DATEI): DirAccess.remove_absolute(DATEI)
 ## Gaeste schicken ihren Rucksack regelmaessig, damit der Host ihn mitspeichern kann

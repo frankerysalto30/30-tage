@@ -46,7 +46,7 @@ func _process(dt: float) -> void:
 		elif not schnell:
 			var h := dt / SEKUNDEN_PRO_STUNDE
 			if _voraus < 0.05: vergehen(h); _voraus += h
-	_licht_takt -= dt
+	_wetter(dt); _licht_takt -= dt
 	if _licht_takt <= 0: _licht_takt = 0.2; licht()
 @rpc("authority", "unreliable_ordered") func _zeit(s: float, schnell_: bool) -> void:
 	schnell = schnell_; var h := s - stunde; _voraus = -minf(h, 0)
@@ -58,8 +58,24 @@ func _alle_schlafen() -> bool:
 		if not f.schlaeft: return false
 		einer = true
 	return einer
-func merken() -> Dictionary: return {"stunde": stunde}
-func erinnern(d: Dictionary) -> void: stunde = d.stunde; strom = uhr() >= 7.0 and uhr() < STROM_BIS; licht()
+func merken() -> Dictionary: return {"stunde": stunde, "fenster": fenster, "verpasst": verpasst, "dicht": dicht}
+func erinnern(d: Dictionary) -> void:
+	fenster = d.fenster; verpasst = d.verpasst; stunde = d.stunde; strom = uhr() >= 7.0 and uhr() < STROM_BIS; licht()
+
+# ---- Das Auge des Sturms: am letzten Tag ist es von 8 bis 16 Uhr still ----
+const AUGE := [8.0, 16.0]
+var fenster := 0                    # 0 = am letzten Tag der Runde
+var verpasst := 0                   # so oft kam das Auge schon vorbei
+func fenster_tag() -> int: return fenster if fenster > 0 else Netz.tage
+func auge() -> bool: return tag() == fenster_tag() and uhr() >= AUGE[0] and uhr() < AUGE[1]
+## 1 = voller Sturm, 0 = windstill
+func sturm() -> float:
+	if tag() != fenster_tag(): return 1.0
+	return 1.0 - smoothstep(7.3, 8.2, uhr()) * (1.0 - smoothstep(15.4, 16.2, uhr())) if uhr() >= 7.0 else 1.0
+## Verpasst: Die Rueckseite kommt, und in ein paar Tagen dreht das Auge noch einmal vorbei
+func _verpasst() -> void:
+	verpasst += 1; fenster = fenster_tag() + clampi(Netz.tage / 4, 2, 6); Netz.stand(self)
+	Netz.melde("Das Auge ist weitergezogen. Jetzt kommt die Rückseite des Sturms.")
 
 func uhr() -> float: return fmod(stunde, 24.0)
 func tag() -> int: return int((stunde - 7.0) / 24.0) + 1
@@ -72,6 +88,7 @@ func vergehen(h: float) -> void:
 	stunde += h
 	for f in get_tree().get_nodes_in_group("feuer"): f.brennen(h)
 	for s in get_tree().get_nodes_in_group("spieler"): s.vergehen(h, temperatur(s.global_position)) # nur die eigene Figur; Mitspieler rechnen selbst
+	if Netz.host() and tag() == fenster_tag() and uhr() >= AUGE[1]: _verpasst()
 	var an := uhr() >= 7.0 and uhr() < STROM_BIS
 	if an != strom:
 		strom = an
@@ -81,7 +98,6 @@ func vergehen(h: float) -> void:
 ## Ein neuer Tag beginnt: Tote kommen zurueck, der Spielstand wird gesichert
 func _morgen() -> void:
 	morgen.emit(); var ort := Vector3.ZERO
-	if tag() > Netz.tage: Netz.loeschen(); Netz.an_alle("ende", ["geschafft"]); return
 	for f in Netz.alle_figuren(): if f.lebt: ort = f.global_position
 	Netz.an_alle("morgen", [tag(), ort])
 	await get_tree().create_timer(1.0).timeout
@@ -89,7 +105,9 @@ func _morgen() -> void:
 
 # ---- Temperatur ----
 func draussen() -> float:
-	return -16.0 + 9.0 * cos((uhr() - 14.0) / 24.0 * TAU)   # 14 Uhr: -7, 2 Uhr: -25
+	var t := -16.0 + 9.0 * cos((uhr() - 14.0) / 24.0 * TAU)   # 14 Uhr: -7, 2 Uhr: -25
+	t -= 7.0 * clampf(float(tag() - 1) / maxf(Netz.tage - 1, 1), 0, 1)   # es wird von Tag zu Tag kaelter
+	return t - 7.0 * verpasst + 6.0 * (1.0 - sturm())
 
 ## 0 = steht frei in der Halle, 1 = rundum vor Zugluft geschuetzt
 func windschutz(pos: Vector3) -> float:
@@ -97,27 +115,66 @@ func windschutz(pos: Vector3) -> float:
 	var treffer := 0
 	for i in 16:
 		var r := Vector3(cos(i * TAU / 16), 0, sin(i * TAU / 16))
-		var f := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 0.95, 0), pos + Vector3(0, 0.95, 0) + r * 2.8, 1)
+		var f := PhysicsRayQueryParameters3D.create(pos + Vector3(0, 0.95, 0), pos + Vector3(0, 0.95, 0) + r * 2.8, 33)
 		if raum.intersect_ray(f): treffer += 1
 	return smoothstep(0.2, 0.9, treffer / 16.0)
 
+## Bereiche: Name, Kasten, Schutz in Grad gegen draussen, wem er gehoert
+const ORTE := [
+	["Funkraum", AABB(Vector3(-20.3, 0, 2.2), Vector3(3.6, 4, 7)), 14.0, &""],
+	["Dienstgang", AABB(Vector3(-20.4, 0, -9.2), Vector3(7.4, 4, 18.4)), 11.0, &""],
+	["Gepäckausgabe", AABB(Vector3(-13.2, 0, -9.2), Vector3(26.4, 6, 18.4)), 7.5, &""],
+	["Gates", AABB(Vector3(13.2, 0, -9.2), Vector3(31.4, 6, 18.4)), 8.0, &""],
+	["Sicherheitszentrale", AABB(Vector3(8, 0, 24), Vector3(12.2, 4, 9.5)), 12.0, &"security"],
+	["Abflughalle", AABB(Vector3(-20.2, 0, 9.2), Vector3(40.4, 9, 24.4)), 8.5, &"security"],
+	["Ladenzeile", AABB(Vector3(20.2, 0, 9.2), Vector3(24.4, 6, 24.4)), 11.0, &"gestrandete"],
+	["Frachthalle", AABB(Vector3(-48.4, 0, 9.2), Vector3(28.2, 10, 28.4)), 6.5, &"arbeiter"],
+	["Hangar", AABB(Vector3(-52, 0, -44), Vector3(26, 11, 26)), 5.0, &""],
+]
+func ort(pos: Vector3) -> Array:
+	for o: Array in ORTE: if (o[1] as AABB).has_point(pos + Vector3(0, 0.5, 0)): return o
+	return ["Vorfeld", AABB(), -7.0, &""]
+func drinnen(pos: Vector3) -> bool: return ort(pos)[0] != "Vorfeld"
+
 func temperatur(pos: Vector3) -> float:
-	var s := windschutz(pos)
-	var t := draussen() + (10.0 if dicht else 7.5) + 5.0 * s
-	if not dicht: t -= 7.0 * clampf(1.0 - pos.distance_to(LOCH) / 9.0, 0, 1) * (1.0 - 0.7 * s)
+	var s := windschutz(pos); var o := ort(pos)
+	var t: float = draussen() + o[2] + 5.0 * s
+	if o[0] == "Gepäckausgabe":
+		if dicht: t += 2.5
+		else: t -= 7.0 * clampf(1.0 - pos.distance_to(LOCH) / 9.0, 0, 1) * (1.0 - 0.7 * s)
 	var w := 0.0
-	for f in get_tree().get_nodes_in_group("feuer"):
+	for f in get_tree().get_nodes_in_group("feuer") + get_tree().get_nodes_in_group("glut"):
 		if f.an: w += 32.0 * clampf(1.0 - f.global_position.distance_to(pos) / 5.0, 0, 1) * (0.65 + 0.35 * s)
 	return t + minf(w, 34.0)
 
 func feuer_nah(pos: Vector3) -> bool:
-	return get_tree().get_nodes_in_group("feuer").any(func(f: Node3D) -> bool: return f.an and f.global_position.distance_to(pos) < 3.0)
+	return (get_tree().get_nodes_in_group("feuer") + get_tree().get_nodes_in_group("glut")).any(func(f: Node3D) -> bool: return f.an and f.global_position.distance_to(pos) < 3.0)
 
 func abdichten() -> void:
 	dicht = true
 	var p := get_parent().get_node_or_null("Draussen/SchneeInnen") as GPUParticles3D
 	if p: p.emitting = false
 	if _wind: _wind.volume_db = -18
+
+## Reisst der Sturm auf, sieht man zum ersten Mal den Himmel
+func _himmel(auf: bool, t: float) -> void:
+	if not auf: _umgebung.background_mode = Environment.BG_COLOR; return
+	if _umgebung.sky == null:
+		var m := ProceduralSkyMaterial.new(); m.sky_top_color = Color(0.13, 0.30, 0.62); m.sky_horizon_color = Color(0.78, 0.83, 0.88); m.sky_curve = 0.12; m.ground_horizon_color = m.sky_horizon_color; m.ground_bottom_color = Color(0.7, 0.75, 0.8); m.sun_angle_max = 12.0
+		var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_64; _umgebung.sky = s
+	_umgebung.background_mode = Environment.BG_SKY; _umgebung.background_energy_multiplier = t
+
+# ---- Draussen: Schnee um die Kamera, Nebel, lauter Wind ----
+var _klar := 0.0
+var _draussen := 0.0
+func _wetter(dt: float) -> void:
+	var kam := get_viewport().get_camera_3d(); if kam == null or _umgebung == null: return
+	_draussen = move_toward(_draussen, 0.0 if drinnen(kam.global_position) else 1.0, dt * 1.6); var st := sturm()
+	var s := get_parent().get_node_or_null("Vorfeld/SchneeSpieler") as GPUParticles3D
+	if s: s.emitting = _draussen > 0.3 and st > 0.2; if s.emitting: s.global_position = kam.global_position + Vector3(-6, 2, 0)
+	_umgebung.fog_enabled = _draussen > 0.01; _umgebung.fog_mode = Environment.FOG_MODE_EXPONENTIAL; _umgebung.fog_density = _draussen * lerpf(0.004, 0.034, st); _umgebung.fog_light_color = _umgebung.background_color; _umgebung.fog_light_energy = _umgebung.background_energy_multiplier; _umgebung.fog_sky_affect = 0.0
+	var w := get_parent().get_node_or_null("Licht/WindDraussen") as AudioStreamPlayer
+	if w: w.volume_db = lerpf(-20.0, -5.0, _draussen) - 16.0 * (1.0 - st)
 
 # ---- Tageslicht ----
 func helligkeit() -> float:
@@ -126,13 +183,13 @@ func helligkeit() -> float:
 
 func licht() -> void:
 	var t := helligkeit()
-	var k := lerpf(0.03, 1.0, t)
+	var k := lerpf(0.03, 1.0, t); var st := sturm(); var klar := (1.0 - st) * t
 	# Daemmerung: tieferes Blau
 	var ton := Color(0.36, 0.52, 1.0).lerp(Color.WHITE, smoothstep(0.0, 0.7, t))
 	RenderingServer.global_shader_parameter_set("tageslicht", k)
 	for l: Light3D in get_tree().get_nodes_in_group("fensterlicht"):
 		l.light_energy = l.get_meta("kraft", 4.2) * k; l.light_color = Color(0.64, 0.78, 1.0) * ton
-	for l: Light3D in get_tree().get_nodes_in_group("himmel"): l.light_energy = l.get_meta("kraft", 0.55) * k; l.light_color = Color(0.72, 0.83, 1.0) * ton
+	for l: Light3D in get_tree().get_nodes_in_group("himmel"): l.light_energy = l.get_meta("kraft", 0.55) * k * (1.0 + 1.5 * klar); l.light_color = (Color(0.72, 0.83, 1.0) * ton).lerp(Color(1.0, 0.90, 0.74), klar)
 	for l: Light3D in get_tree().get_nodes_in_group("strom"): l.light_energy = l.get_meta("kraft", 1.0) if strom else 0.0
 	for m: Node3D in get_tree().get_nodes_in_group("strom_sichtbar"): m.visible = strom
 	var tafel := get_parent().get_node_or_null("Schilder/Ankunftstafel") as MeshInstance3D
@@ -140,14 +197,16 @@ func licht() -> void:
 	if _umgebung:
 		_umgebung.background_energy_multiplier = 0.9 * k
 		_umgebung.ambient_light_energy = lerpf(0.035, 0.34, t)
+		_himmel(st < 0.55 and t > 0.05, t)
+		_umgebung.background_color = Color(0.50, 0.60, 0.72).lerp(Color(0.36, 0.55, 0.84), klar)
 		_umgebung.ambient_light_color = Color(0.42, 0.52, 0.66) * ton
-	var sonde := get_parent().get_node_or_null("Licht/Spiegelung") as ReflectionProbe
-	if sonde: sonde.intensity = lerpf(0.04, 1.0, t)
+	for sonde: ReflectionProbe in get_tree().get_nodes_in_group("sonde"): sonde.intensity = lerpf(0.04, 1.0, t)
 	var nebel := get_parent().get_node_or_null("Draussen/Schneesturm") as FogVolume
-	if nebel: (nebel.material as FogMaterial).emission = Color(0.50, 0.545, 0.62) * ton * k
+	if nebel: (nebel.material as FogMaterial).emission = Color(0.50, 0.545, 0.62) * ton * k; (nebel.material as FogMaterial).density = lerpf(0.004, 0.05, st)
+	_klar = klar
 	for g: GPUParticles3D in get_tree().get_nodes_in_group("flocken"):
 		var m := (g.draw_pass_1 as QuadMesh).material as StandardMaterial3D
 		if not m.has_meta("farbe"): m.set_meta("farbe", m.albedo_color) # am Material merken: es bleibt bei "Neue Runde" im Speicher
-		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a)
+		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = maxf(st, 0.12)
 	var wehe := load("res://materialien/schnee_draussen.tres") as StandardMaterial3D
-	wehe.emission_energy_multiplier = 0.42 * k
+	wehe.emission_energy_multiplier = 0.42 * k * (1.0 - 0.8 * klar)

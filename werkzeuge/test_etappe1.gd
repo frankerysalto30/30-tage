@@ -15,6 +15,8 @@ func schau(sp: Node, von: Vector3, auf: Vector3) -> void:
 	sp.global_position = von; sp.velocity = Vector3.ZERO; sp.reset_physics_interpolation()
 	var d: Vector3 = auf - (von + Vector3(0, sp._hoehe, 0)); sp._blick = Vector2(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x, d.z).length()))
 	for i in 3: await physics_frame; await process_frame
+## Die Koffer in der Gepaeckausgabe, wo alle anfangen
+func koffer() -> Array: return current_scene.get_node("Koffer").get_children().filter(func(k: Node) -> bool: return not k.is_queued_for_deletion())
 func _initialize() -> void:
 	await process_frame
 	change_scene_to_file("res://szenen/raum.tscn"); await process_frame; await process_frame
@@ -25,7 +27,7 @@ func _initialize() -> void:
 	var p0: Vector3 = sp.global_position; taste(KEY_W, true); await warte(1.0); var weit := p0.distance_to(sp.global_position); taste(KEY_W, false); ok(weit > 1.0, "W laeuft vorwaerts (%.1f m)" % weit)
 	sp._blick.x = 0; taste(KEY_W, true); taste(KEY_SHIFT, true); sp.global_position = Vector3(11.3, 0.05, 2.5); await warte(3.5); taste(KEY_W, false); taste(KEY_SHIFT, false); ok(sp.global_position.z > -8.9 and sp.global_position.z < -5, "Fensterfront haelt die Figur auf (z=%.2f)" % sp.global_position.z)
 	sp.global_position = Vector3(3.9, 0.05, -4.8); taste(KEY_W, true); await warte(3.0); taste(KEY_W, false); ok(sp.global_position.z > -9.0, "Auch durch die kaputte Scheibe kommt man nicht raus (z=%.2f)" % sp.global_position.z)
-	var alle := get_nodes_in_group("koffer"); ok(alle.size() == 18, "18 Koffer im Raum"); ok(alle.all(func(k: Node) -> bool: return k.inhalt.size() > 0), "Jeder Koffer enthaelt etwas")
+	var alle := koffer(); ok(alle.size() == 18, "18 Koffer im Raum"); ok(alle.all(func(k: Node) -> bool: return k.inhalt.size() > 0), "Jeder Koffer enthaelt etwas")
 	# Koffer mit gehaltenem E oeffnen, liegend und stehend
 	for nr in [false, true]:
 		var k: Node3D = alle.filter(func(x: Node) -> bool: return x.steht == nr and x.position.y < 0.1 and x.position.distance_to(Vector3(-4.6 if not nr else 6.3, 0, 4.1 if not nr else 6.9)) < 0.1)[0]

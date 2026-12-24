@@ -16,6 +16,7 @@ var waffe: StringName = &"faust"
 var variante := 0
 var leben := 70.0
 var zustand := Z.WACHT
+var mehr: Array = []            # traegt er immer bei sich, z. B. die Zugangskarte
 var posten: Array = []          # Orte, zwischen denen er streift
 var argwohn := 0.0              # 0..1, ab 1 greift er an
 var geduckt := false
@@ -50,9 +51,9 @@ static func wuerfle_waffe(g: StringName, z: RandomNumberGenerator, tag: int) -> 
 	return &"faust"
 
 func einrichten(g: StringName, extra: Dictionary) -> void:
-	gruppe = g; variante = extra.get("variante", 0); waffe = extra.get("waffe", &"faust"); leben = GRUPPEN[g].leben; posten = extra.get("posten", []); revier = not posten.is_empty()
+	gruppe = g; variante = extra.get("variante", 0); waffe = extra.get("waffe", &"faust"); leben = GRUPPEN[g].leben; posten = extra.get("posten", []); mehr = extra.get("mehr", []); revier = not posten.is_empty()
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	collision_layer = 16; collision_mask = 1 | 4 | 16; floor_snap_length = 0.4
+	collision_layer = 16; collision_mask = 1 | 4 | 16 | 32; floor_snap_length = 0.4
 	_form = CollisionShape3D.new(); var k := CapsuleShape3D.new(); k.radius = 0.32; k.height = 1.8; _form.shape = k; _form.position.y = 0.9; add_child(_form)
 	_g = Gestalt.new(); _g.modell = GRUPPEN[g].modell; _g.variante = variante; add_child(_g)
 	_nav = NavigationAgent3D.new(); _nav.path_desired_distance = 0.5; _nav.target_desired_distance = 0.6; _nav.radius = 0.4; add_child(_nav)
@@ -61,6 +62,8 @@ func _ready() -> void:
 	if revier: zustand = Z.STREIFT if posten.size() > 1 else Z.WACHT
 
 func ahnungslos() -> bool: return zustand in [Z.WACHT, Z.STREIFT, Z.BETAEUBT]
+## Lebt hier und ist kein Eindringling (gilt auch bei den Gaesten)
+func heimisch() -> bool: return revier
 func ist_schuetze() -> bool: return Waffen.ist_schuss(waffe)
 func geduckt_() -> bool: return geduckt
 
@@ -77,13 +80,13 @@ func _sieht(f: Node3D) -> float:
 	if d > weite: return 0.0
 	var w := (-global_basis.z).angle_to(Vector3(ziel.x - auge.x, 0, ziel.z - auge.z))
 	if w > deg_to_rad(62) and d > (1.6 if hocke else 2.6) and zustand != Z.KAEMPFT: return 0.0
-	var fr := PhysicsRayQueryParameters3D.create(auge, ziel, 1)
+	var fr := PhysicsRayQueryParameters3D.create(auge, ziel, 33)
 	if get_world_3d().direct_space_state.intersect_ray(fr): return 0.0
 	return clampf(1.25 - d / weite, 0.15, 1.0)
 func hoert(ort: Vector3, weite: float) -> void:
 	var d := global_position.distance_to(ort)
 	if d > weite or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
-	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 1)): return
+	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 33)): return
 	argwohn = maxf(argwohn, 0.5); suche(ort, weite > 25)
 func suche(ort: Vector3, schnell := false) -> void:
 	if zustand != Z.SUCHT and ahnungslos(): Netz.zeige("ruf", [str(name), 3])
@@ -108,7 +111,7 @@ func _alarm() -> void:
 # ---------- Handeln ----------
 func _physics_process(dt: float) -> void:
 	if not Netz.host(): _folge(dt); return
-	if not Netz.runde.laeuft or not Netz.runde.netz_fertig: return
+	if not Netz.runde.laeuft or not Netz.runde.netz_fertig or Netz.runde.vorbei: return
 	_denk -= dt
 	if _denk <= 0: _denk = 0.15; _wahrnehmen(0.15)
 	var tempo := 0.0; var schau := Vector3.ZERO; _pause -= dt; geduckt = false
@@ -142,12 +145,27 @@ func _physics_process(dt: float) -> void:
 		var n := _nav.get_next_path_position() - global_position; n.y = 0
 		ziel = n.normalized() * tempo
 		if schau == Vector3.ZERO: schau = n
+		var tuer := _tuer_im_weg(n.normalized())
+		if tuer and _an_der_tuer(tuer, dt): ziel = Vector3.ZERO; _klemmt = 0
 		# Festgelaufen? Kurz ausweichen
 		_klemmt = _klemmt + dt if get_real_velocity().length() < tempo * 0.2 else 0.0
 		if _klemmt > 1.2: ziel = ziel.rotated(Vector3.UP, PI / 2 * _seite); if _klemmt > 1.9: _klemmt = 0; _seite = -_seite
 	velocity.x = lerpf(velocity.x, ziel.x, 1 - exp(-9 * dt)); velocity.z = lerpf(velocity.z, ziel.z, 1 - exp(-9 * dt)); velocity.y = 0.0 if is_on_floor() else velocity.y - 11 * dt
 	if schau.length_squared() > 0.0001: rotation.y = lerp_angle(rotation.y, atan2(-schau.x, -schau.z), 1 - exp(-(9 if zustand == Z.KAEMPFT else 5) * dt))
 	move_and_slide(); _zeigen(dt)
+
+func _tuer_im_weg(r: Vector3) -> Tuer:
+	var t := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.1, 0), global_position + Vector3(0, 1.1, 0) + r * 0.95, 32))
+	return t.collider as Tuer if t else null
+## Tuer aufmachen, Tor hochstemmen oder Bretter einschlagen. true = noch beschaeftigt
+var _an_tuer := 0.0
+func _an_der_tuer(t: Tuer, dt: float) -> bool:
+	if t.offen: return false
+	_an_tuer += dt
+	if t.riegel > 0:
+		if _an_tuer > 1.1: _an_tuer = 0; t.schlag(randf_range(6, 11), self); Netz.zeige("gegnerhieb", [str(name), 0.8])
+	elif _an_tuer > (2.8 if t.tor else 0.5): _an_tuer = 0; t.host_stelle(1, true, self)
+	return true
 
 ## Naechster Schritt eines Ueberfalls: weiter suchen oder abziehen
 func _weiter() -> void:
@@ -186,7 +204,7 @@ func _feuere(w: Dictionary, d: float) -> void:
 	var enden := []; var summe := 0.0
 	for i in w.get("kugeln", 1):
 		var tr := randf() < chance; var p := auf + (Vector3(randf_range(-0.12, 0.12), randf_range(-0.2, 0.2), 0) if tr else Vector3(randf_range(-1, 1), randf_range(-0.5, 0.9), randf_range(-1, 1)).normalized() * randf_range(0.5, 1.3)); var r := (p - von).normalized()
-		var f := PhysicsRayQueryParameters3D.create(von, p if tr else von + r * 40, 1); var t := get_world_3d().direct_space_state.intersect_ray(f)
+		var f := PhysicsRayQueryParameters3D.create(von, p if tr else von + r * 40, 33); var t := get_world_3d().direct_space_state.intersect_ray(f)
 		if t: enden.append([t.position, t.normal, false])
 		else: enden.append([f.to, Vector3.ZERO, tr]); if tr: summe += w.schaden * 0.30
 	if summe > 0: _schade(_ziel, summe if waffe != &"taser" else 5.0, w.get("betaeubt", 0.0) * 0.4)
@@ -206,6 +224,7 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 func _stirbt(id: int) -> void:
 	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z)
 	if waffe != &"faust": i.append(waffe)
+	for a: StringName in mehr: i.append(a)
 	Netz.zeige("ruf", [str(name), 9]); Netz.an(id, "besiegt", [GRUPPEN[gruppe].name]); Netz.entferne(self)
 	Netz.erzeuge("leiche", gruppe, global_position, rotation.y, {"variante": variante, "inhalt": i})
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)

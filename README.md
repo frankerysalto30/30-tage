@@ -1,6 +1,6 @@
 # 30 Tage
 
-Koop-Survival am eingeschneiten Flughafen. Prototyp in Arbeit: allein oder mit bis zu vier Spielern, mehrere Tage, Waffen und Plünderer.
+Koop-Survival am eingeschneiten Flughafen. In Arbeit. Allein oder mit bis zu vier Spielern: Koffer plündern, Basis bauen, drei rivalisierende Gruppen beklauen oder überrennen, ein kleines Flugzeug flottmachen und im Auge des Sturms abheben. Runden mit 3, 5, 10 oder 30 Tagen.
 
 **Spielen (Windows):** [Starter herunterladen](https://github.com/frankerysalto30/30-tage/releases/latest/download/30Tage_Starter.zip), entpacken, `30Tage.exe` starten. Der Starter holt sich bei jedem Start die neueste Version.
 
@@ -9,10 +9,12 @@ Koop-Survival am eingeschneiten Flughafen. Prototyp in Arbeit: allein oder mit b
 
 Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren", `project.godot` in diesem Ordner waehlen, dann F5.
 
-- `szenen/raum.tscn` – der Raum. Koffer lassen sich anklicken, verschieben und rechts im Inspektor umstellen (Art, Farbe, Steht).
+- `szenen/raum.tscn` – der ganze Flughafen (gebaut von `werkzeuge/2_raum.gd`). Koffer lassen sich anklicken, verschieben und rechts im Inspektor umstellen (Art, Farbe, Steht).
 - `skripte/beute.gd` – alle Gegenstaende und was in welchem Koffer liegen kann.
 - `skripte/waffen.gd` – alle Waffen mit Schaden, Tempo, Laerm, Magazin.
 - `skripte/gegner.gd` – die drei Gruppen (Leben, Sichtweite, Mut, Waffen) und ihr Verhalten.
+- `skripte/geschichte.gd` – alle Notizen und Funksprueche.
+- `skripte/flugzeug.gd` – Teile, Kerosin, Reichweite, Abflug. `raum.gd` (LAGER, _verstecken) – wo Gruppen und Teile sind.
 - `skripte/netz.gd` – zusammen spielen, Beitrittscode, Speichern. Oben steht, wie Dinge gemeinsam geaendert werden.
 - `skripte/spieler.gd` – Tempo, Sprung, Reichweite stehen ganz oben.
 - `skripte/welt.gd` – Uhr, Temperatur, Tageslicht. Tageslaenge: `SEKUNDEN_PRO_STUNDE`.
@@ -20,7 +22,7 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 - `skripte/bauwerk.gd` – Bauplaene und Kosten. `feuertonne.gd` – Brennstoff und Brenndauer.
 - `skripte/zerlegbar.gd` – was Moebel beim Zerlegen ergeben.
 - `werkzeuge/` – erzeugt Texturen, Modelle und den Raum neu. Achtung: `2_raum.gd` ueberschreibt Aenderungen an `raum.tscn`.
-- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen)
+- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) `test_etappe3.gd` (Flughafen, Gruppen, Flucht) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen)
 
 Modelle, Texturen und Geraeusche sind selbst erzeugt; die Menschen beruhen auf dem CC0-Grundkoerper von MakeHuman (`werkzeuge/figuren_erzeugen.py`). Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
 Beim Zusammenspielen entscheidet der Host. Gemeinsame Dinge haben `host_…`-Funktionen und `merken()`/`erinnern()`; damit funktionieren Dazukommen und Speichern von selbst.

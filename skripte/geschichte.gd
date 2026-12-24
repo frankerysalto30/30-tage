@@ -1,0 +1,44 @@
+class_name Geschichte
+extends RefCounted
+## Alle Texte der Geschichte: Notizen zum Finden und Funksprueche. Hier laesst sich alles umschreiben.
+
+## Kennung -> [Titel, Text]
+const NOTIZEN := {
+	"busse": ["Aushang am Band 3", "Die Busse fahren ab Halle A, je Familie ein Gepäckstück. Wer seinen Koffer nicht findet: stehen lassen. Wir schicken sie nach.\n\nDarunter mit Kugelschreiber: Das war vor vier Tagen. Es ist kein Bus zurückgekommen."],
+	"marit1": ["Zettel aus dem Funkraum", "Kanal 7, immer zur vollen Stunde. Die Frau heißt Marit und sitzt in Hövik an der Küste. Sie ist die Einzige, die noch antwortet.\n\nSie fragt jedes Mal zuerst, wie viele wir sind. Ich habe aufgehört, es ihr zu sagen.\n\nJ. Brandt, Funk"],
+	"ove1": ["Bordbuch, letzte Seite", "Die Kleine in Hangar 2 fliegt noch. Ausgebaut habe ich: Batterie, Zündkerzen, Hydrauliköl. Sonst nimmt sie sich einer, der nicht fliegen kann, und dann haben wir gar nichts mehr.\n\nWas ich ausgebaut habe, habe ich verteilt. Jede der drei Gruppen hat ein Stück und weiß nicht, wozu es gut ist.\n\nOve"],
+	"ove2": ["Rechnung auf einer Serviette", "420 km bis Hövik. Ein Kanister bringt mich ein Stück weit, die Tanks sind fast trocken. Jeder schwere Rucksack kostet Strecke.\n\nAlso: Kanister sammeln, Ballast hierlassen. Lieber einer mehr als einer zu wenig. Unter uns ist nur Eis."],
+	"security1": ["Dienstplan Sicherheit", "Schicht 1: Halle. Schicht 2: Halle. Schicht 3: Halle.\nKeiner geht mehr allein in die Fracht.\n\nContainer 7 bleibt zu. Da liegt alles, was wir in dreißig Jahren an der Kontrolle eingesammelt haben, und die Lieferung für die Küstenwache. Der Schlüssel ist eine Karte, und die trägt jetzt der Chef selbst."],
+	"security2": ["Meldung, nicht abgeschickt", "Die Leute aus der Ladenzeile haben gestern um Suppe gebeten. Wir haben nein gesagt. Heute Nacht hat jemand unsere Tür mit einem Skistock bearbeitet.\n\nWenn das noch zwei Wochen dauert, sind wir nicht mehr die Guten. Vielleicht sind wir es jetzt schon nicht mehr."],
+	"fracht1": ["Schichtbuch Halle F", "Kerosin: 11 Kanister gezählt.\nKerosin: 9 Kanister gezählt.\nKerosin: 9.\nWir heizen damit den Aufenthaltsraum. Rolf sagt, das sei Wahnsinn. Rolf friert auch nicht so."],
+	"fracht2": ["Zettel am Stapler", "Der Tankwagen auf dem Vorfeld ist noch halb voll, aber das Ventil friert zu. Mehr als einen Kanister auf einmal gibt er nicht her.\n\nNicht nachts gehen. Nils ist nachts gegangen."],
+	"laden1": ["Kassenzettel, Rückseite", "Wir waren 61. Jetzt sind wir 14. Die anderen sind zu Fuß los, der Straße nach. Man sieht die Straße nicht.\n\nIch habe meiner Tochter gesagt, der Weihnachtsmann findet auch Flughäfen."],
+	"laden2": ["Liste der Vorräte", "Pralinen, 40 Schachteln. Whisky, reichlich. Brot: nein.\nWer Whisky trinkt, friert später und dann schlimmer.\n\nRegel eins: Alles wird geteilt.\nRegel zwei: Was wir teilen, bestimmt Karin."],
+	"gate": ["Durchsage, Manuskript", "Verehrte Fluggäste, Flug NV 902 nach Helsinki verspätet sich voraussichtlich um\n\n(Die Zeile ist elfmal durchgestrichen.)"],
+	"wetter": ["Ausdruck Wetterdienst", "Ortsfester Polarwirbel. Der Kern wandert im Kreis und kommt zurück. Wenn er über uns steht, ist es für einige Stunden windstill. Das Auge.\n\nDanach kommt die Rückseite. Temperaturen unter dem, was unsere Skala hergibt."],
+	"brandt2": ["Brief ohne Umschlag", "Marit, falls das jemand vorliest: Sie hatten recht mit dem Auge. Ich habe nachgerechnet. Ich gehe jetzt zu Fuß zum Hangar und sehe nach, ob Ove noch da ist. Wenn nicht, muss es jemand anders tun.\n\nSagen Sie nicht, wie viele wir sind. Sagen Sie, dass welche kommen.\n\nJonas"],
+	"hangar": ["Mit Fettstift am Hangar", "OVE IST WEG. MASCHINE STEHT. TREIBSTOFF NEIN.\n\nDarunter, andere Schrift: dann hol halt welchen"],
+}
+## Funk: [ab welchem Anteil der Runde, Text]. {tage}, {rest}, {km} werden eingesetzt.
+const FUNK := [
+	[0.0, "Hövik hier, Kanal sieben. … Moment. Da ist jemand? Ich dachte, bei euch wäre keiner mehr. Ich heiße Marit. Hört zu: Der Sturm steht über euch fest. In {tage} Tagen kommt sein Auge, dann ist es ein paar Stunden still. Bis dahin: Feuer, Essen, Fenster zu. Meldet euch jeden Tag."],
+	[0.12, "Marit hier. Ich habe die alten Pläne von eurem Flughafen gefunden. In Hangar 2 auf dem Vorfeld stand immer eine kleine Zweimotorige. Wenn die noch da ist, seht sie euch an. Raus geht es durch den Dienstgang."],
+	[0.24, "Hövik. Ich habe früher mit Ove geredet, der hat die Kleine geflogen. Er wollte Teile ausbauen, damit sie keiner stiehlt: Batterie, Zündkerzen, Hydrauliköl. Und Enteiser braucht ihr, sonst hebt nichts ab. Fragt bei den anderen Gruppen. Oder fragt nicht."],
+	[0.36, "Marit. Bis zu mir sind es {km} Kilometer, und dazwischen ist nur Eis. Sammelt Kerosin: in der Fracht, im Hangar, und auf dem Vorfeld steht ein Tankwagen. Und werft Ballast raus, bevor ihr fliegt."],
+	[0.48, "Hört ihr mich? Gut. Hier sind heute zwei Fischer angekommen, über das Eis. Sie haben von Leuten in Uniform erzählt, die auf alles schießen. Falls das eure sind: nachts schlafen die auch nur. Geduckt gehen, leise sein."],
+	[0.60, "Hövik an alle, die noch zählen. Es wird kälter. Jeden Tag ein, zwei Grad. Sucht euch einen kleinen Raum. Große Hallen kann man nicht heizen, das weiß hier jedes Kind."],
+	[0.72, "Marit hier. Ich habe eure Lichter auf einem Satellitenbild gesehen. Ein winziger Punkt. Ich habe es ausgedruckt und an die Wand gehängt. Noch {rest} Tage."],
+	[0.84, "Hövik. Ich habe die Landebahn räumen lassen. Zwölf Leute mit Schaufeln. Kommt also gefälligst. Noch {rest} Tage bis zum Auge."],
+	[0.93, "Morgen ist es so weit. Ab acht Uhr wird es still, bis sechzehn Uhr, länger nicht. Alle Teile drin? Vollgetankt? Dann schlaft. Ich bleibe wach."],
+	[1.0, "Es ist still, oder? Das ist das Auge. Ihr habt bis sechzehn Uhr. Einsteigen, alle, und Richtung Süden. Ich mache das Licht an der Bahn an. Bis gleich."],
+]
+const FUNK_DANACH := "Ich habe gewartet, bis es dunkel war. … Ihr lebt? Gut. Dann hört zu: Der Kern dreht noch eine Runde. In {rest} Tagen steht das Auge wieder über euch. Es wird kälter als alles bisher. Haltet durch."
+
+static func funk(tag: int, fenster: int) -> String:
+	var t: String
+	if fenster > Netz.tage and tag <= fenster - 1 and tag <= Netz.tage + 2: t = FUNK_DANACH
+	else:
+		var a := clampf(float(tag - 1) / maxf(fenster - 1, 1), 0, 1); t = FUNK[0][1]
+		for f: Array in FUNK: if a >= f[0] - 0.001: t = f[1]
+		if tag == fenster - 1: t = FUNK[8][1]
+	return t.format({"tage": fenster - 1, "rest": fenster - tag, "km": Flugzeug.ZIEL})

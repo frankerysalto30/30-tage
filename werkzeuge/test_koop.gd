@@ -20,9 +20,9 @@ func _host() -> void:
 	root.get_node("Einstellungen").name_ = "Eins"
 	for a: String in ["192.168.178.23", "10.0.0.1", "255.255.255.255", "8.8.4.4"]: ok(n.adresse_von(n.code(a)) == a and n.code(a).length() == 7, "Code %s steht fuer %s" % [n.code(a), a])
 	ok(n.neu(5, {}, true), "Spiel eroeffnet"); await process_frame; for i in 30: await physics_frame
-	var r := current_scene; var sp := r.get_node("Spieler"); r.get_node("Welt").stunde = 12.0
-	n.erzeuge("bau", &"feuertonne", Vector3(2, 0, 5.8)); var k: Node = get_nodes_in_group("koffer")[0]; k.host_oeffne(1); k.inhalt.assign([&"suppe", &"messer"])
-	n.entferne(get_nodes_in_group("koffer")[3])
+	var r := current_scene; var sp := r.get_node("Spieler"); r.get_node("Welt").stunde = 12.0; r._besuch_um = 9999.0; for g_ in get_nodes_in_group("gegner"): n.entferne(g_)
+	n.erzeuge("bau", &"feuertonne", Vector3(2, 0, 5.8)); var k: Node = koffer()[0]; k.host_oeffne(1); k.inhalt.assign([&"suppe", &"messer"])
+	n.entferne(koffer()[3])
 	OS.set_environment("ROLLE", "gast"); var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ".", "-s", "werkzeuge/test_koop.gd"])
 	ok(await bis(func() -> bool: return n.figuren.size() == 1 and n.dabei.size() == 1, 25), "Mitspieler ist dabei: %s" % str(n.namen.values()))
 	ok(await auf("genommen"), "Gast hat etwas aus dem Koffer genommen"); ok(k.inhalt == [&"messer"], "Beim Host fehlt es im Koffer (%s)" % str(k.inhalt))
@@ -36,14 +36,18 @@ func _host() -> void:
 	# Gemeinsam schlafen
 	r.get_node("Welt").stunde = 22.0; sp.zustand.waerme = 100; sp.zustand.an.assign([&"jacke", &"pullover"]); f.vorrat = 9; f.an = true; n.stand(f); sp.global_position = Vector3(2, 0.05, 7.0); sp.schlafen(null); await warte(0.6); ok(not r.get_node("Welt").schnell, "Nacht wartet auf den Zweiten"); zeichen("schlafen"); ok(await bis(func() -> bool: return r.get_node("Welt").schnell), "Beide schlafen, die Zeit laeuft schnell"); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 25), "Tag 2 erreicht (%s, Host %d Gast %s)" % [r.get_node("Welt").uhrzeit(), sp.zustand.waerme, str([sp.schlaeft, m.schlaeft, m.liegt])])
 	await warte(1.3); var s: Dictionary = n.spielstand(); ok(s.figuren.has("Eins") and s.figuren.has("Zwei"), "Beide Rucksaecke sind im Spielstand")
-	ok(await auf("fertig"), "Gast ist durch"); ok(FileAccess.get_file_as_string("user://koop_fertig") == "0", "Gast meldet %s Fehler" % FileAccess.get_file_as_string("user://koop_fertig"))
+	# Tuer des Gastes, dann gemeinsamer Abflug
+	ok(await auf("tuer") and r.get_node("Waende/TuerDienst").offen, "Tuer, die der Gast geoeffnet hat, ist auch hier offen")
+	var fl: Node = get_nodes_in_group("flugzeug")[0]; var w: Node = r.get_node("Welt"); w.fenster = 2; w.stunde = 24.0 + 9.0; n.stand(w); sp.global_position = Vector3(-39.5, 0.05, -28.4)
+	ok(await bis(func() -> bool: return fl.drin.size() == 4 and fl.kanister == 5), "Teile und Kerosin vom Gast sind eingebaut (%d km)" % fl.reichweite()); await bis(func() -> bool: return m.global_position.distance_to(fl.global_position) < 9); fl.zerlegen(sp); ok(await bis(func() -> bool: return sp.hud._ende.visible, 25), "Abflug beim Host zu Ende")
+	ok(await auf("fertig", 30), "Gast ist durch"); ok(FileAccess.get_file_as_string("user://koop_fertig") == "0", "Gast meldet %s Fehler" % FileAccess.get_file_as_string("user://koop_fertig"))
 	ok(await bis(func() -> bool: return n.figuren.is_empty()), "Abmelden raeumt die Figur weg"); print("Ergebnis: %d Fehler" % fehler)
 	if OS.is_process_running(pid): OS.kill(pid)
 func _gast() -> void:
 	root.get_node("Einstellungen").name_ = "Zwei"; n.beitreten("127.0.0.1"); ok(await bis(func() -> bool: return n.runde != null and n.namen.size() == 2, 20), "  Gast: verbunden")
 	for i in 30: await physics_frame
-	var r := current_scene; var sp := r.get_node("Spieler"); ok(absf(r.get_node("Welt").stunde - 12.0) < 0.5, "  Gast: gleiche Uhrzeit %s" % r.get_node("Welt").uhrzeit()); ok(get_nodes_in_group("koffer").size() == 17 and get_nodes_in_group("feuer").size() == 1, "  Gast: gleicher Stand wie beim Host")
-	var k: Node = get_nodes_in_group("koffer")[0]; ok(k.offen and k.inhalt == [&"suppe", &"messer"], "  Gast: gleicher Kofferinhalt"); sp.zeige_koffer(k); sp.hud._rein(&"suppe"); ok(await bis(func() -> bool: return sp.inventar.hat(&"suppe") and k.inhalt == [&"messer"]), "  Gast: Suppe im Rucksack"); sp.hud.schliesse(); zeichen("genommen")
+	var r := current_scene; var sp := r.get_node("Spieler"); ok(absf(r.get_node("Welt").stunde - 12.0) < 0.5, "  Gast: gleiche Uhrzeit %s" % r.get_node("Welt").uhrzeit()); ok(koffer().size() == 17 and get_nodes_in_group("feuer").size() == 1, "  Gast: gleicher Stand wie beim Host")
+	var k: Node = koffer()[0]; ok(k.offen and k.inhalt == [&"suppe", &"messer"], "  Gast: gleicher Kofferinhalt"); sp.zeige_koffer(k); sp.hud._rein(&"suppe"); ok(await bis(func() -> bool: return sp.inventar.hat(&"suppe") and k.inhalt == [&"messer"]), "  Gast: Suppe im Rucksack"); sp.hud.schliesse(); zeichen("genommen")
 	sp.global_position = Vector3(2, 0.05, 7.6); for i in 3: sp.inventar.hinzu(&"stoff")
 	await schau(sp, Vector3(2, 0.05, 7.6), Vector3(4.0, 0, 7.4)); sp.bauen.waehle(&"schlafplatz"); await process_frame; await process_frame; ok(sp.bauen.setzen(), "  Gast: gebaut"); ok(await bis(func() -> bool: return get_nodes_in_group("schlafplatz").size() == 1), "  Gast: sieht sein Bauwerk"); zeichen("gebaut")
 	sp.inventar.hinzu(&"holz"); get_nodes_in_group("feuer")[0].benutzen(sp)
@@ -51,4 +55,8 @@ func _gast() -> void:
 	for i in 8: if get_nodes_in_group("gegner").size(): sp.schiesse(&"pistole", d); sp._blick.y = -0.1; await warte(0.05)
 	ok(await bis(func() -> bool: return sp.liegt), "  Gast: am Boden"); ok(await bis(func() -> bool: return not sp.liegt and sp.lebt), "  Gast: wieder auf den Beinen (%s)" % sp.zustand.gesundheit)
 	await auf("schlafen"); await warte(1.2); sp.zustand.waerme = 100; sp.zustand.gesundheit = 60; sp.schlafen(null); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 30), "  Gast: Tag 2"); await warte(0.5); ok(not sp.schlaeft and sp.lebt, "  Gast: aufgewacht, Waerme %d" % sp.zustand.waerme)
+	r.get_node("Waende/TuerDienst").benutzen(sp); ok(await bis(func() -> bool: return r.get_node("Waende/TuerDienst").offen), "  Gast: Tuer offen"); zeichen("tuer")
+	var fl: Node = get_nodes_in_group("flugzeug")[0]; sp.inventar.leeren(); sp.global_position = Vector3(-38.0, 0.05, -28.4)
+	for a: StringName in fl.TEILE.keys() + [&"kanister", &"kanister", &"kanister", &"kanister", &"kanister"]: sp.inventar.hinzu(a); fl.benutzen(sp)
+	n.figurstand(); ok(await bis(func() -> bool: return sp.hud._ende.visible, 30), "  Gast: Abflug laeuft auch hier"); ok(sp.hud._ende_v.get_child(0).text.begins_with("Entkommen"), "  Gast: %s" % sp.hud._ende_v.get_child(0).text)
 	var x := FileAccess.open("user://koop_fertig", FileAccess.WRITE); x.store_string(str(fehler)); x.close(); await warte(0.5)

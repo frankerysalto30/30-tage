@@ -18,7 +18,7 @@ func _ready() -> void:
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
 	var nav := NavigationRegion3D.new(); nav.name = "Wege"; add_child(nav)
-	Netz.bereit(self, $Spieler)
+	Netz.bereit(self, $Spieler); $Welt.morgen.connect(_neuer_tag)
 	if Netz.host():
 		if Netz.laden: _fortsetzen.call_deferred()
 		else: _verteilen()
@@ -28,7 +28,35 @@ func _ready() -> void:
 func _verteilen() -> void:
 	var alle := get_tree().get_nodes_in_group("behaelter")
 	for k: Behaelter in alle: k.fuellen(zufall)
-	Beute.absichern(get_tree().get_nodes_in_group("koffer"), zufall)
+	Beute.absichern(get_tree().get_nodes_in_group("koffer"), zufall); _verstecken(alle)
+	for g: StringName in LAGER: _besetzen(g, LAGER[g].zahl)
+
+## Die drei Gruppen und wo sie herumlaufen
+const LAGER := {
+	&"security": {"zahl": 4, "waffen": [&"pistole", &"taser", &"pistole", &"pistole", &"sturmgewehr"], "posten": [Vector3(6.4, 0, 13), Vector3(12.8, 0, 21), Vector3(14, 0, 28), Vector3(-1.5, 0, 22.5), Vector3(6, 0, 27), Vector3(16, 0, 14)]},
+	&"gestrandete": {"zahl": 4, "waffen": [&"skistock", &"messer", &"golfschlaeger", &"faust", &"brechstange"], "posten": [Vector3(28, 0, 20), Vector3(26, 0, 25), Vector3(37.5, 0, 26.2), Vector3(39.6, 0, 20.2), Vector3(24, 0, 12.6), Vector3(35, 0, 28.8)]},
+	&"arbeiter": {"zahl": 4, "waffen": [&"brechstange", &"feueraxt", &"brechstange", &"schrotflinte", &"feueraxt"], "posten": [Vector3(-34, 0, 17.6), Vector3(-25, 0, 26), Vector3(-45.6, 0, 27), Vector3(-39.5, 0, 26), Vector3(-34, 0, 33.6), Vector3(-24, 0, 18)]},
+}
+func _besetzen(g: StringName, zahl: int) -> void:
+	var l: Dictionary = LAGER[g]; var da := get_tree().get_nodes_in_group("gegner").filter(func(x: Gegner) -> bool: return x.gruppe == g and x.revier).size()
+	for i in range(da, zahl):
+		var p: Vector3 = l.posten[(i + 1) % l.posten.size()]; var x := {"variante": zufall.randi() % 20, "waffe": l.waffen[i % l.waffen.size()], "posten": l.posten}
+		if g == &"security" and i == 0 and $Welt.tag() == 1: x["mehr"] = [&"karte"]
+		Netz.erzeuge("gegner", g, p + Vector3(zufall.randf_range(-0.5, 0.5), 0.05, zufall.randf_range(-0.5, 0.5)), zufall.randf() * TAU, x)
+func revier_lebt(g: StringName) -> bool: return get_tree().get_nodes_in_group("gegner").any(func(x: Gegner) -> bool: return x.gruppe == g and x.heimisch())
+## Flugzeugteile und Kerosin liegen jede Runde woanders
+func _verstecken(alle: Array) -> void:
+	var w: Welt = $Welt; var in_ := func(orte: Array) -> Behaelter:
+		var l := alle.filter(func(k: Behaelter) -> bool: return w.ort(k.global_position)[0] in orte and not k is Koffer and k.tabelle != "waffen"); return l[zufall.randi() % l.size()]
+	for t: Array in [[&"batterie", ["Frachthalle"]], [&"zuendkerzen", ["Ladenzeile"]], [&"hydraulik", ["Sicherheitszentrale"]], [&"enteiser", ["Gates", "Hangar"]]]: in_.call(t[1]).inhalt.append(t[0])
+	for i in Flugzeug.bedarf() - 1: in_.call(["Frachthalle"] if i % 2 == 0 else ["Hangar", "Vorfeld", "Gates"]).inhalt.append(&"kanister")
+## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
+func _neuer_tag() -> void:
+	for k: Kiste in get_tree().get_nodes_in_group("lager"):
+		if revier_lebt(k.lager) and k.inhalt.size() < 3: k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); k.geaendert.emit(); Netz.stand(k)
+	var tag: int = $Welt.tag()
+	if tag % 3 == 0:
+		for g: StringName in LAGER: if revier_lebt(g): _besetzen(g, mini(LAGER[g].zahl + tag / 6, 7))
 func _fortsetzen() -> void:
 	laeuft = false; var s := Netz.laden; Netz.laden = {}
 	Netz.einlesen(s)
@@ -68,7 +96,7 @@ func _besuch() -> void:
 	if _besuch_um < 0: _besuch_um = (tag - 1) * 24.0 + (zufall.randf_range(13.0, 16.0) if tag == 1 else zufall.randf_range(9.0, 21.0)); if _besuch_um < w.stunde: _besuch_um += 24.0
 	if w.stunde < _besuch_um or w.schnell: return
 	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0)
-	ueberfall(&"gestrandete", mini(1 + (tag - 1) / 2, 4), [&"faust"] if tag == 1 else []); Netz.melde("An der Tür im Westen rüttelt jemand." if tag == 1 else "Da kommt jemand. Leise.")
+	ueberfall([&"gestrandete", &"gestrandete", &"arbeiter", &"security"][zufall.randi() % clampi(tag, 1, 4)], mini(1 + (tag - 1) / 2, 5), [&"faust"] if tag == 1 else []); Netz.melde("Vom Vorfeld kommt jemand herein." if tag == 1 else "Da kommt jemand vom Vorfeld. Leise.")
 
 ## Alle liegen oder sind tot: Runde verloren
 func _pruefe_ende() -> void:
@@ -97,17 +125,18 @@ func geaendert() -> void: _neu_backen = 1.0
 func _backen() -> void:
 	if _backt: _neu_backen = 0.5; return
 	_backt = true
-	var n := NavigationMesh.new(); n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.cell_size = 0.2; n.cell_height = 0.2; n.agent_radius = 0.4; n.agent_height = 1.8; n.agent_max_climb = 0.4; n.agent_max_slope = 40.0; n.filter_ledge_spans = true; n.filter_low_hanging_obstacles = true
-	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.2); NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.2)
+	var n := NavigationMesh.new(); n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.cell_size = 0.15; n.cell_height = 0.2; n.agent_radius = 0.3; n.agent_height = 1.8; n.agent_max_climb = 0.4; n.agent_max_slope = 40.0; n.filter_ledge_spans = true; n.filter_baking_aabb = AABB(Vector3(-61, -0.6, -61), Vector3(112, 4.0, 101)); n.filter_low_hanging_obstacles = true
+	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.15); NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.2)
 	var q := NavigationMeshSourceGeometryData3D.new(); NavigationServer3D.parse_source_geometry_data(n, q, self)
 	NavigationServer3D.bake_from_source_geometry_data_async(n, q, func() -> void:
 		_backt = false; if is_inside_tree(): $Wege.navigation_mesh = n; netz_fertig = true)
 
 # ---------- Geraeusche, die Gegner hoeren ----------
 func host_laerm(_id: int, ort: Vector3, weite: float) -> void: laerm(ort, weite)
-func laerm(ort: Vector3, weite: float) -> void:
+## von: Gegner, der den Laerm macht. Seine eigenen Leute stoert das nicht
+func laerm(ort: Vector3, weite: float, von: Gegner = null) -> void:
 	if not Netz.host(): return
-	for g: Gegner in get_tree().get_nodes_in_group("gegner"): g.hoert(ort, weite)
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if von == null or g.gruppe != von.gruppe: g.hoert(ort, weite)
 func ueberfall(gruppe: StringName, zahl: int, waffen: Array = []) -> void:
 	var tore := get_tree().get_nodes_in_group("eingang")
 	if tore.is_empty() or not Netz.host(): return
@@ -120,6 +149,7 @@ func ueberfall(gruppe: StringName, zahl: int, waffen: Array = []) -> void:
 		g.suche(ziel, true)
 
 # ---------- Zeigen, was andere tun ----------
+func zeige_flug(km: int) -> void: vorbei = true; $Spieler.bedienbar = false; $Spieler.visible = false; $Spieler.hud.film(); get_tree().get_first_node_in_group("flugzeug").abflug(km, $Spieler.hud)
 func _figur(id: int) -> Node: return Netz.figuren.get(id)
 func zeige_hieb(id: int, dauer: float) -> void: var f := _figur(id); if f: f.schlag(dauer); Ton.ort(f, "hieb", -8.0, 0.1)
 func zeige_treffer(ort: Vector3, was: String) -> void:

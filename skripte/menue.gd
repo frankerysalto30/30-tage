@@ -35,12 +35,12 @@ func _k(t: String, f: Callable) -> Button: var b := Bedien.knopf(_seite, t, f); 
 func start() -> void:
 	Netz.suchen(false); _neu("start"); var s := Netz.spielstand()
 	if s: _k("Weiterspielen   (Tag %d von %d)" % [int((s.stand["Welt"].stunde - 7.0) / 24.0) + 1, s.tage], func() -> void: _weiter(s))
-	_k("Neue Runde", _runde.bind(false)); _k("Zusammen spielen", _zusammen); _k("Einstellungen", _einstellungen); _k("Beenden", func() -> void: Einstellungen.speichern(); get_tree().quit())
+	_k("Neue Runde", _runde.bind(false)); _k("Zusammen spielen", _zusammen); _k("Logbuch", _logbuch); _k("Einstellungen", _einstellungen); _k("Beenden", func() -> void: Einstellungen.speichern(); get_tree().quit())
 func _weiter(s: Dictionary) -> void:
 	_neu("weiter", "Weiterspielen"); _k("Allein", func() -> void: Netz.neu(s.tage, s)); _k("Mit Mitspielern", func() -> void: Netz.neu(s.tage, s, true)); _k("Zurück", start)
 func _runde(koop: bool) -> void:
-	_neu("runde", "Neue Runde"); _text("Wie lange dauert der Sturm? Ein Tag dauert 12 Minuten, Nächte lassen sich verschlafen.")
-	for t: Array in [[3, "3 Tage", "zum Ausprobieren, gut 30 Minuten"], [5, "5 Tage", "etwa 1 Stunde"]]: _k("%s   (%s)" % [t[1], t[2]], func() -> void: _los(t[0], koop))
+	_neu("runde", "Neue Runde"); _text("Am letzten Tag steht das Auge des Sturms über euch. Nur dann könnt ihr fliegen. Ein Tag dauert 12 Minuten, Nächte lassen sich verschlafen.")
+	for t: Array in [[3, "3 Tage", "zum Ausprobieren, gut 30 Minuten"], [5, "5 Tage", "etwa 1 Stunde"], [10, "10 Tage", "etwa 2 Stunden"], [30, "30 Tage", "etwa 6 Stunden, mit Speichern"]]: _k("%s   (%s)" % [t[1], t[2]], func() -> void: _los(t[0], koop))
 	if Netz.spielstand(): _text("Eine neue Runde ersetzt den gespeicherten Stand.")
 	_k("Zurück", _zusammen if koop else start)
 func _los(t: int, koop: bool) -> void: Netz.neu(t, {}, koop)
@@ -57,6 +57,14 @@ func _beitreten() -> void:
 	if Netz.gefunden.is_empty(): _text("Spiele im selben WLAN erscheinen hier von selbst. Sonst den Code eintippen:")
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); _seite.add_child(h); _code = LineEdit.new(); _code.placeholder_text = "Code, z. B. K7QF2MB"; _code.text = alt; _code.custom_minimum_size = Vector2(340, 54); _code.add_theme_font_size_override("font_size", 26); h.add_child(_code)
 	var b := Bedien.knopf(h, "Verbinden", func() -> void: Netz.beitreten(_code.text)); _code.text_submitted.connect(func(_x: String) -> void: b.pressed.emit()); _k("Zurück", _zusammen)
+func _logbuch() -> void:
+	_neu("logbuch", "Logbuch"); _text("%d Runden, davon %d entkommen.   Notizen: %d von %d" % [Logbuch.runden.size(), Logbuch.fluege, Logbuch.notizen.size(), Geschichte.NOTIZEN.size()])
+	var s := ScrollContainer.new(); s.custom_minimum_size = Vector2(760, 440); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; _seite.add_child(s); var v := VBoxContainer.new(); v.size_flags_horizontal = SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 6); s.add_child(v)
+	for r: Dictionary in Logbuch.runden.slice(0, 6): v.add_child(Bedien.text("%d-Tage-Runde:  Tag %d,  %s,  %d besiegt" % [r.tage, r.tag, r.ende, r.besiegt], 20))
+	for k: String in Geschichte.NOTIZEN:
+		if k in Logbuch.notizen: var l := Bedien.text(Geschichte.NOTIZEN[k][1], 19, Bedien.MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.visible = false; Bedien.knopf(v, Geschichte.NOTIZEN[k][0], func() -> void: l.visible = not l.visible); v.add_child(l)
+		else: v.add_child(Bedien.text("   Noch nicht gefunden", 19, Color(Bedien.MATT, 0.5)))
+	_k("Zurück", start)
 func _einstellungen() -> void:
 	_neu("einst", "Einstellungen"); Bedien.einstellungen(_seite); _k("Zurück", func() -> void: Einstellungen.speichern(); start())
 func _notification(was: int) -> void: if was == NOTIFICATION_WM_CLOSE_REQUEST: Einstellungen.speichern()

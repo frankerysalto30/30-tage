@@ -60,7 +60,7 @@ func _ready() -> void:
 	add_to_group("spieler")
 	welt = get_parent().get_node("Welt")
 	haende = Haende.new(); kamera.add_child(haende)
-	hud.einrichten(self)
+	hud.einrichten(self); _hunger()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -121,7 +121,7 @@ func _physics_process(dt: float) -> void:
 	if zielt(): tempo *= 0.55
 	if betaeubt > 0: tempo *= 0.25
 	# schweres Gepaeck bremst etwas
-	tempo *= 1.0 - 0.15 * inventar.gewicht() / Inventar.MAX_KG
+	tempo *= 1.0 - 0.15 * inventar.gewicht() / inventar.max_kg
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
 	var zug := 1.0 - exp(-(11.0 if is_on_floor() else 2.0) * dt)
 	velocity.x = lerpf(velocity.x, ziel.x, zug)
@@ -146,6 +146,7 @@ func _physics_process(dt: float) -> void:
 	_kopf_y = _hoehe - sin(p) * 0.028 * _schwank
 	haende.gehen = clampf(v / RENNEN, 0, 1); haende.rennt = _rennt; haende.umsehen(_blick, dt)
 
+func _hunger() -> void: zustand.hunger = {10: 0.75, 30: 0.5}.get(Netz.tage, 1.0)
 func geduckt() -> bool: return form.shape.height < 1.5
 ## Was die anderen von mir sehen
 func lage() -> Array:
@@ -209,7 +210,7 @@ func _kaempfen(dt: float) -> void:
 	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
 	if waffe != &"" and not inventar.hat(waffe): nimm_waffe(&"")
 	var a: StringName = waffe if waffe != &"" else &"faust"; var d: Dictionary = Waffen.ARTEN[a]
-	var wand := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position - kamera.global_basis.z * 0.75, 1)
+	var wand := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position - kamera.global_basis.z * 0.75, 33)
 	haende.eng = move_toward(haende.eng, 1.0 if d.halt == "gewehr" and get_world_3d().direct_space_state.intersect_ray(wand) else 0.0, dt * 6)
 	if _laden >= 0:
 		_laden += dt / d.laden
@@ -236,7 +237,7 @@ func _kaempfen(dt: float) -> void:
 func _vor_mir(weite: float, breite: float) -> Dictionary:
 	var raum := get_world_3d().direct_space_state; var von := kamera.global_position; var b := kamera.global_basis; var erstes := {}
 	for v: Vector2 in [Vector2.ZERO, Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(-0.5, -0.5), Vector2(0.5, -0.5)]:
-		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * v.x + b.y * v.y) * breite).normalized() * weite, 1 | 2 | 16); f.exclude = [get_rid()]
+		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * v.x + b.y * v.y) * breite).normalized() * weite, 1 | 2 | 16 | 32); f.exclude = [get_rid()]
 		var t := raum.intersect_ray(f)
 		if t and t.collider.has_method("host_treffer"): return t
 		if t and erstes.is_empty() and v == Vector2.ZERO: erstes = t
@@ -261,7 +262,7 @@ func schiesse(a: StringName, d: Dictionary) -> void:
 	var schaden := {}
 	for i in d.get("kugeln", 1):
 		var b := kamera.global_basis; var w := randf() * TAU; var q := sqrt(randf()) * weit
-		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * cos(w) + b.y * sin(w)) * tan(q)) * d.weite, 1 | 2 | 16); f.exclude = [get_rid()]
+		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * cos(w) + b.y * sin(w)) * tan(q)) * d.weite, 1 | 2 | 16 | 32); f.exclude = [get_rid()]
 		var t := raum.intersect_ray(f)
 		if t.is_empty(): enden.append([f.to, Vector3.ZERO, false]); continue
 		var g: bool = t.collider.has_method("host_treffer"); enden.append([t.position, t.normal, g])
@@ -283,7 +284,7 @@ func vergehen(h: float, luft: float) -> void:
 	if zustand.gesundheit <= 0: umfallen()
 
 func umfallen() -> void:
-	if not lebt or liegt: return
+	if not lebt or liegt or Netz.runde.vorbei: return
 	schlaeft = false; bauen.abbrechen(); hud.schliesse_alles(); haende.waffe(&""); waffe = &""
 	if Netz.allein() or Netz.namen.size() < 2: sterben(); return
 	liegt = true; rest = VERBLUTEN; hud.am_boden(true); Netz.melde_von(self, "%s liegt am Boden und braucht Hilfe!")
@@ -291,7 +292,7 @@ func sterben() -> void:
 	if not lebt: return
 	lebt = false; liegt = false; bedienbar = false; hud.am_boden(false)
 	if not inventar.inhalt.is_empty(): Netz.bitte(Netz.runde, "beutel", [inventar.inhalt.duplicate(), global_position])
-	inventar.leeren(); collision_layer = 0
+	inventar.leeren(); inventar.max_kg = Inventar.MAX_KG; collision_layer = 0
 	if Netz.allein(): Netz.loeschen(); hud.ende("tot")
 	else: hud.tot(true); Netz.melde_von(self, "%s ist tot.")
 func _zuschauen(dt: float) -> void:
@@ -300,7 +301,7 @@ func _zuschauen(dt: float) -> void:
 			kopf.rotation = Vector3(_blick.y * 0.5 - 0.15, _blick.x, 0); kopf.global_position = kopf.global_position.lerp(f.global_position + Vector3(0, 1.75, 0) + kopf.basis.z * 2.0, 1 - exp(-10 * dt)); return
 
 func netz_schaden(menge: float, von: Vector3, betaeubt_ := 0.0) -> void:
-	if not lebt or liegt: return
+	if not lebt or liegt or Netz.runde.vorbei: return
 	menge *= 1.0 - zustand.schutz(); zustand.gesundheit = maxf(zustand.gesundheit - menge, 0); zustand.grund = "im Kampf gestorben"; zustand.wunde()
 	betaeubt = maxf(betaeubt, betaeubt_); _ruettel += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.05; hud.getroffen(von, menge); ton("schmerz%d" % randi_range(1, 3), -8); ton("treffer", -8)
 	if schlaeft: aufwachen("Du wirst angegriffen!")
@@ -311,7 +312,7 @@ func netz_aufhelfen(wer: String) -> void:
 ## Neuer Tag. Wer gestern gestorben ist, schleppt sich zurueck.
 func netz_morgen(tag: int, ort: Vector3) -> void:
 	if not lebt:
-		lebt = true; collision_layer = 4; zustand = Zustand.new(); zustand.gesundheit = 45; zustand.satt = 40; zustand.waerme = 60; global_position = ort + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)); velocity = Vector3.ZERO; reset_physics_interpolation(); hud.tot(false); bedienbar = true
+		lebt = true; collision_layer = 4; zustand = Zustand.new(); _hunger(); zustand.gesundheit = 45; zustand.satt = 40; zustand.waerme = 60; global_position = ort + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)); velocity = Vector3.ZERO; reset_physics_interpolation(); hud.tot(false); bedienbar = true
 	if schlaeft: aufwachen("")
 	hud.neuer_tag(tag); Netz.figurstand()
 
@@ -320,7 +321,7 @@ func nutze(art: StringName) -> void:
 	if Waffen.ist_waffe(art): nimm_waffe(art); return
 	if art in Zustand.WARM:
 		if art in zustand.an: meldung("Davon trägst du schon eins."); return
-		zustand.an.append(art); inventar.weg(art); ton("nehmen"); return
+		zustand.an.append(art); _traglast(); inventar.weg(art); ton("nehmen"); return
 	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); netz_bekommen([&"stoff", &"stoff"]); return
 	if not Beute.daten(art).has("wirkung"): return
 	var warm := welt.feuer_nah(global_position)
@@ -330,9 +331,10 @@ func nutze(art: StringName) -> void:
 	else: ton("nehmen")
 	if warm and w.has("heiss"): meldung("Heiß vom Feuer. Das tut gut.")
 
+func _traglast() -> void: inventar.max_kg = Inventar.MAX_KG + (6.0 if &"rucksack" in zustand.an else 0.0)
 func ausziehen(art: StringName) -> void:
-	if not inventar.passt(art): meldung("Der Rucksack ist zu schwer dafür."); return
-	zustand.an.erase(art); inventar.hinzu(art); ton("nehmen")
+	if inventar.gewicht() + Beute.daten(art).kg > (Inventar.MAX_KG if art == &"rucksack" else inventar.max_kg): meldung("Dafür trägst du zu viel."); return
+	zustand.an.erase(art); _traglast(); inventar.hinzu(art); ton("nehmen")
 
 ## Bekommt Dinge. Was nicht in den Rucksack passt, faellt auf den Boden.
 func netz_bekommen(dinge: Array, ort := Vector3.INF) -> void:
@@ -383,7 +385,7 @@ func ablegen(art: StringName) -> void:
 	elif not inventar.weg(art): return
 	var vor := -kamera.global_basis.z
 	# nicht durch eine Wand hindurch ablegen
-	var frage := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position + vor * 0.9, 1)
+	var frage := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position + vor * 0.9, 33)
 	var treffer_ := get_world_3d().direct_space_state.intersect_ray(frage)
 	_fallen(art, (treffer_.position - vor * 0.3) if treffer_ else kamera.global_position + vor * 0.7, vor * 0.6)
 	ton("nehmen")
@@ -392,7 +394,7 @@ func ablegen(art: StringName) -> void:
 func merken() -> Dictionary:
 	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt}
 func erinnern(d: Dictionary) -> void:
-	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
+	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); _traglast(); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
 	patronen.merge(d.patronen, true); magazin = d.magazin; guertel.assign(d.guertel); zaehler.merge(d.zaehler, true)
 	global_position = d.ort + Vector3(0, 0.05, 0); _blick = d.blick; velocity = Vector3.ZERO; reset_physics_interpolation(); inventar.geaendert.emit()
 
