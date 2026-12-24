@@ -31,6 +31,8 @@ func schild(n: String, tex: String, p: Vector3, s: Vector2, ry: float, leucht :=
 	var m := StandardMaterial3D.new(); m.albedo_texture = load("res://texturen/%s.png" % tex); m.roughness = 0.45
 	if leucht > 0: m.emission_enabled = true; m.emission_texture = m.albedo_texture; m.emission_energy_multiplier = leucht; m.albedo_color = Color(0.2, 0.2, 0.2)
 	mi.material_override = m; dazu(mi, n, p, Vector3(0, ry, 0)); return mi
+func zerlegbar(k: Node3D, name_: String, ergibt: Array[StringName], werkzeug: bool) -> void:
+	var st := k.get_node("Festkoerper"); st.set_script(load("res://skripte/zerlegbar.gd")); st.bezeichnung = name_; st.ergibt = ergibt; st.braucht_multitool = werkzeug
 func licht(l: Light3D, n: String, p: Vector3, f: Color, e: float, r := Vector3.ZERO, schatten := false) -> Light3D:
 	l.light_color = f; l.light_energy = e; l.shadow_enabled = schatten; dazu(l, n, p, r); return l
 func koffer(p: Vector3, ry: float, art: int, farbe: Color, steht := false) -> void:
@@ -53,6 +55,8 @@ func _initialize() -> void:
 	w = Node3D.new(); w.name = "Raum"; w.set_script(load("res://skripte/raum.gd")); root.add_child(w)
 	_huelle(); _fenster(); _moebel(); _koffer(); _licht(); _draussen()
 	gruppe = w
+	var we := Node.new(); we.set_script(load("res://skripte/welt.gd")); dazu(we, "Welt")
+	var lo := StaticBody3D.new(); lo.set_script(load("res://skripte/loch.gd")); lo.collision_layer = 8; lo.collision_mask = 0; dazu(lo, "KaputteScheibe", Vector3(-B / 2 + (LOCH + 0.5) * 2.6, 1.45, -8.1)); var lf := CollisionShape3D.new(); var lb := BoxShape3D.new(); lb.size = Vector3(2.3, 2.3, 0.3); lf.shape = lb; dazu(lf, "Form", Vector3.ZERO, Vector3.ZERO, lo)
 	var s: Node3D = load("res://szenen/spieler.tscn").instantiate(); dazu(s, "Spieler", Vector3(-8.6, 0.02, 6.6), Vector3(0, -47, 0))
 	besitzer(w)
 	var ps := PackedScene.new(); var e := ps.pack(w); assert(e == OK)
@@ -116,12 +120,16 @@ func _moebel() -> void:
 		for r: Array in [[2.14, 0.41], [0.98, 0.82]]:
 			var c := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = r[0]; cy.height = r[1]; c.shape = cy; dazu(c, "Rund", Vector3(s * 3.5, r[1] / 2, 0), Vector3.ZERO, ba.get_node("Festkoerper"))
 	for p: Array in [[-10.6, 2.6, 90], [-10.6, 0.0, 90], [-9.55, 1.3, -90], [5.2, 7.9, 180], [8.0, 7.95, 180], [-5.0, -6.6, 172]]:
-		var s := modell("sitzreihe", Vector3(p[0], 0, p[1]), p[2], "Sitzreihe"); huelle(s, Vector3(0, 0.23, -0.25), Vector3(2.4, 0.46, 0.5)); huelle(s, Vector3(0, 0.66, -0.52), Vector3(2.4, 0.5, 0.10))
+		var s := modell("sitzreihe", Vector3(p[0], 0, p[1]), p[2], "Sitzreihe"); huelle(s, Vector3(0, 0.23, -0.25), Vector3(2.4, 0.46, 0.5)); huelle(s, Vector3(0, 0.66, -0.52), Vector3(2.4, 0.5, 0.10)); zerlegbar(s, "Sitzbank", [&"metall", &"metall", &"stoff", &"stoff"], true)
 	for p: Array in [[-6.6, 4.9, 20], [6.4, -3.4, -65], [10.9, 5.0, 178], [10.9, 5.75, 183], [10.9, 6.5, 180]]:
 		var s := modell("gepaeckwagen", Vector3(p[0], 0, p[1]), p[2], "Gepaeckwagen"); huelle(s, Vector3(0, 0.12, 0), Vector3(0.6, 0.12, 0.95)); huelle(s, Vector3(0, 0.55, -0.45), Vector3(0.62, 1.05, 0.12))
 	var t := modell("tresen", Vector3(10.2, 0, -0.9), -90, "Infotresen"); huelle(t, Vector3(0, 0.54, 0), Vector3(3.36, 1.09, 0.78))
 	for p: Array in [[-12.3, 5.0], [3.2, 8.4], [9.6, -7.9]]: var s := modell("papierkorb", Vector3(p[0], 0, p[1]), z.randf() * 90, "Papierkorb"); huelle(s, Vector3(0, 0.38, 0), Vector3(0.34, 0.76, 0.34))
 	for p: Array in [[-4.0, 6.3, 8], [-1.9, 6.0, -14]]: var s := modell("absperrung", Vector3(p[0], 0, p[1]), p[2], "Absperrung"); huelle(s, Vector3(0, 0.5, 0), Vector3(0.1, 1, 0.1)); huelle(s, Vector3(1.8, 0.5, 0), Vector3(0.1, 1, 0.1)); huelle(s, Vector3(0.9, 0.95, 0), Vector3(1.8, 0.08, 0.06))
+	for p: Array in [[-10.9, 7.6, 12, 0], [-9.2, 8.55, 0, 78], [11.6, 7.9, -8, 0], [12.55, -4.6, 90, 78], [-2.6, 8.55, 3, 78], [4.6, -1.9, 35, 0]]:
+		var s := modell("palette", Vector3(p[0], 0, p[1]), p[2], "Palette")
+		if p[3] > 0: s.rotation_degrees = Vector3(-p[3] if p[2] != 90 else -p[3], p[2], 0); s.position.y = 0.42
+		huelle(s, Vector3(0, 0.072, 0), Vector3(1.2, 0.144, 0.8)); zerlegbar(s, "Palette", [&"holz", &"holz", &"holz"], false)
 	modell("feuerloescher", Vector3(-12.85, 0.75, 3.7), 0, "Feuerloescher")
 	for i in 11:
 		var p := Vector3(4.2 + z.randfn(0, 2.4), 0.012 + i * 0.001, -5.4 + z.randfn(0, 1.3))
@@ -150,7 +158,7 @@ func _koffer() -> void:
 	koffer(Vector3(-6.6, 0.185, 4.85), 20, 2, braun) # auf dem Wagen
 	koffer(Vector3(12.1, 0, -0.4), 160, 1, schw) # hinter dem Tresen
 	g("Einzelstuecke")
-	ding(&"lampe", Vector3(10.05, 1.12, -0.15), Vector3(0, 65, 0)); ding(&"suppe", Vector3(10.35, 1.11, -2.2)); ding(&"golfschlaeger", Vector3(3.6, 0.02, 1.9 + 2.0), Vector3(0, 62, 0)); ding(&"wasser", Vector3(-10.75, 0.50, 0.85), Vector3(90, 20, 0)); ding(&"buch", Vector3(-9.45, 0.50, 2.2), Vector3(0, 30, 0)); ding(&"decke", Vector3(8.4, 0.5, 7.7), Vector3(0, 12, 0)); ding(&"riegel", Vector3(-4.7, 0.5, -6.4), Vector3(0, 70, 0))
+	ding(&"feuerzeug", Vector3(-10.75, 0.50, -0.75), Vector3(0, 40, 0)); ding(&"lampe", Vector3(10.05, 1.12, -0.15), Vector3(0, 65, 0)); ding(&"suppe", Vector3(10.35, 1.11, -2.2)); ding(&"golfschlaeger", Vector3(3.6, 0.02, 1.9 + 2.0), Vector3(0, 62, 0)); ding(&"wasser", Vector3(-10.75, 0.50, 0.85), Vector3(90, 20, 0)); ding(&"buch", Vector3(-9.45, 0.50, 2.2), Vector3(0, 30, 0)); ding(&"decke", Vector3(8.4, 0.5, 7.7), Vector3(0, 12, 0)); ding(&"riegel", Vector3(-4.7, 0.5, -6.4), Vector3(0, 70, 0))
 
 func _licht() -> void:
 	g("Licht")
@@ -178,9 +186,10 @@ func _licht() -> void:
 	# warme Arbeitsleuchte am Rolltor, Notausgang, Tafel
 	block("Arbeitsleuchte", Vector3(2.75, 2.35, 8.86), Vector3(0.34, 0.22, 0.14), "gelb", false)
 	var gl := block("Leuchtglas", Vector3(2.75, 2.35, 8.785), Vector3(0.28, 0.16, 0.01), "gelb", false); var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(5.0, 2.9, 1.1); gl.material_override = gm; gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var o := SpotLight3D.new(); o.spot_range = 13; o.spot_angle = 72; o.spot_angle_attenuation = 0.8; licht(o, "WarmesLicht", Vector3(2.75, 2.35, 8.75), Color(1.0, 0.62, 0.28), 10.0, Vector3(-24, 0, 0), true)
+	var o := SpotLight3D.new(); o.spot_range = 13; o.spot_angle = 72; o.spot_angle_attenuation = 0.8; licht(o, "WarmesLicht", Vector3(2.75, 2.35, 8.75), Color(1.0, 0.62, 0.28), 10.0, Vector3(-24, 0, 0), true).add_to_group("strom", true); gl.add_to_group("strom_sichtbar", true)
 	for d: Array in [["NotausgangLicht", Vector3(-12.4, 2.5, -5), Color(0.15, 1.0, 0.45), 0.9, 5.0], ["TafelLicht", Vector3(-12.2, 2.6, 1.3), Color(0.35, 0.55, 1.0), 0.7, 5.0], ["WarmerSchein", Vector3(2.75, 2.2, 8.2), Color(1.0, 0.6, 0.28), 1.0, 5.0]]:
 		var l := OmniLight3D.new(); l.omni_range = d[4]; l.light_specular = 0.0; licht(l, d[0], d[1], d[2], d[3])
+		if d[0] != "NotausgangLicht": l.add_to_group("strom", true)
 	var rp := ReflectionProbe.new(); rp.size = Vector3(B + 1, 7, T + 1); rp.box_projection = true; rp.interior = true; rp.ambient_mode = ReflectionProbe.AMBIENT_COLOR; rp.ambient_color = Color(0.42, 0.52, 0.66); rp.ambient_color_energy = 0.34; rp.update_mode = ReflectionProbe.UPDATE_ONCE; dazu(rp, "Spiegelung", Vector3(0, 3, 0)); rp.origin_offset = Vector3(0, -0.6, 3.5)
 	var au := AudioStreamPlayer3D.new(); au.stream = load("res://sounds/wind.wav"); au.autoplay = true; au.unit_size = 9; au.volume_db = -4; dazu(au, "WindAmLoch", Vector3(-B / 2 + (LOCH + 0.5) * 2.6, 1.6, -9))
 	var a2 := AudioStreamPlayer.new(); a2.stream = au.stream; a2.autoplay = true; a2.volume_db = -20; a2.pitch_scale = 0.8; dazu(a2, "WindDraussen")
@@ -191,7 +200,7 @@ func _flocken(n: String, p: Vector3, kasten: Vector3, zahl: int, v: Vector3, leb
 	gp.process_material = m
 	var q := QuadMesh.new(); q.size = Vector2(gr, gr); var s := StandardMaterial3D.new(); s.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.albedo_color = farbe
 	var gt := GradientTexture2D.new(); gt.width = 32; gt.height = 32; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5); var gd := Gradient.new(); gd.set_color(0, Color.WHITE); gd.set_color(1, Color(1, 1, 1, 0)); gt.gradient = gd; s.albedo_texture = gt
-	q.material = s; gp.draw_pass_1 = q; gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dazu(gp, n, p)
+	q.material = s; gp.draw_pass_1 = q; gp.add_to_group("flocken", true); gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dazu(gp, n, p)
 
 func _draussen() -> void:
 	g("Draussen")
@@ -199,7 +208,7 @@ func _draussen() -> void:
 	for i in 9:
 		var h := modell("schneewehe", Vector3(-12 + i * 3.1, -0.05, -9.95), 0, "Wehe"); h.scale = Vector3(5.0, 0.55 + 0.75 * z.randf(), 1.9); (h.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override = mat("schnee_draussen")
 	modell("flugzeug", Vector3(-3, 0, -31), 14, "Flugzeug")
-	var so := DirectionalLight3D.new(); licht(so, "Himmelslicht", Vector3(0, 20, -30), Color(0.72, 0.83, 1.0), 0.55, Vector3(-58, 30, 0), true); so.directional_shadow_max_distance = 60; so.light_volumetric_fog_energy = 0.4
+	var so := DirectionalLight3D.new(); licht(so, "Himmelslicht", Vector3(0, 20, -30), Color(0.72, 0.83, 1.0), 0.55, Vector3(-58, 30, 0), true); so.add_to_group("himmel", true); so.directional_shadow_max_distance = 60; so.light_volumetric_fog_energy = 0.4
 	# Nebelwand nur draussen
 	var f := FogVolume.new(); f.size = Vector3(120, 26, 60); var fm := FogMaterial.new(); fm.density = 0.05; fm.albedo = Color(0.8, 0.88, 1.0); fm.emission = Color(0.50, 0.545, 0.62); fm.edge_fade = 0.02; f.material = fm; dazu(f, "Schneesturm", Vector3(0, 11, -39.6))
 	_flocken("SchneeNah", Vector3(0, 3.2, -11.5), Vector3(15, 3.4, 2.0), 900, Vector3(5.0, -1.6, 0.0), 2.4, 0.035, Color(0.93, 0.96, 1, 0.85))

@@ -43,3 +43,6 @@ func benutzen(sp: Node) -> void:
 		queue_free()
 	else:
 		sp.meldung("Der Rucksack ist zu schwer. Mit Tab öffnen und etwas ablegen.")
+
+func zweit(_sp: Node) -> String: return ""
+func beginnt() -> void: pass

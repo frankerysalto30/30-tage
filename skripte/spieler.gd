@@ -6,9 +6,17 @@ const GEHEN := 2.7
 const RENNEN := 4.8
 const SCHLEICHEN := 1.4
 const SPRUNG := 3.9
-const REICHWEITE := 2.3
+const ZERLEGEN := 1.6
 
 var inventar := Inventar.new()
+var zustand := Zustand.new()
+var zaehler := {"koffer": 0, "gebaut": 0, "zerlegt": 0, "gegessen": 0}
+var schlaeft := false
+var lebt := true
+var _bett: Node3D
+var _x_halten := 0.0
+var _rennt := false
+var welt: Welt
 var bedienbar := true
 var _halten := 0.0
 var _begonnen := false
@@ -26,10 +34,13 @@ var _ziel: Node
 @onready var form: CollisionShape3D = $Form
 @onready var decke: ShapeCast3D = $Decke
 @onready var hud: Node = $HUD
+@onready var bauen: Bauen = $Bauen
 
 func _ready() -> void:
 	_blick = Vector2(rotation.y, 0)
 	kopf.top_level = true
+	add_to_group("spieler")
+	welt = get_parent().get_node("Welt")
 	hud.einrichten(self)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -40,14 +51,17 @@ func _unhandled_input(e: InputEvent) -> void:
 		_blick.y = clampf(_blick.y, -1.5, 1.5)
 	elif e.is_action_pressed("lampe"):
 		if inventar.hat(&"lampe"):
-			lampe.visible = not lampe.visible; ton("klick")
+			ton("klick")
+			if zustand.lampe <= 0: meldung("Die Batterien sind leer.")
+			else: lampe.visible = not lampe.visible
 		else: meldung("Du hast keine Taschenlampe. Vielleicht liegt hier irgendwo eine.")
 
 func _process(dt: float) -> void:
 	# Der Kopf haengt nicht an der Physik (60x pro Sekunde), sonst ruckelt das Umsehen
 	kopf.global_position = get_global_transform_interpolated().origin + Vector3(0, _kopf_y, 0)
 	kopf.rotation = Vector3(_blick.y, _blick.x, 0)
-	if lampe.visible and not inventar.hat(&"lampe"): lampe.visible = false
+	if lampe.visible and (zustand.lampe <= 0 or not inventar.hat(&"lampe")): lampe.visible = false
+	lampe.light_energy = 9.0 * (1.0 if zustand.lampe > 12 else 0.35 + 0.3 * randf())
 	_benutzen(dt)
 
 func _physics_process(dt: float) -> void:
@@ -62,6 +76,8 @@ func _physics_process(dt: float) -> void:
 	form.shape.height = h; form.position.y = h / 2
 	_hoehe = lerpf(_hoehe, h - 0.12, 1.0 - exp(-12 * dt))
 	var tempo := SCHLEICHEN if ducken else (RENNEN if Input.is_action_pressed("rennen") and r.y < 0 else GEHEN)
+	_rennt = tempo == RENNEN and r != Vector2.ZERO
+	if zustand.waerme < 25 or zustand.gesundheit < 30: tempo *= 0.78
 	# schweres Gepaeck bremst etwas
 	tempo *= 1.0 - 0.15 * inventar.gewicht() / Inventar.MAX_KG
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
@@ -87,14 +103,29 @@ func _physics_process(dt: float) -> void:
 
 func _benutzen(dt: float) -> void:
 	var neu: Node = null
-	if bedienbar and strahl.is_colliding():
+	if bedienbar and bauen.plan == &"" and strahl.is_colliding():
 		var k := strahl.get_collider() as Node
-		if k and k.has_method("benutzen"): neu = k
-	if neu != _ziel: _halten = 0; _begonnen = false
+		if k and k.has_method("benutzen") and not k.is_queued_for_deletion(): neu = k
+	if not is_instance_valid(_ziel): _ziel = null
+	if neu != _ziel: _halten = 0; _x_halten = 0; _begonnen = false
 	_ziel = neu
-	var dauer: float = _ziel.dauer() if _ziel else 0.0
-	hud.zeige_hinweis(_ziel.hinweis(self) if _ziel else "", _halten / dauer if dauer > 0 else 0.0, dauer > 0)
-	if _ziel == null: return
+	if bauen.plan != &"":
+		hud.zeige_bau(); return
+	if _ziel == null: hud.zeige_hinweis("", "", 0.0, false); return
+	var eins: String = _ziel.hinweis(self); var zwei: String = _ziel.zweit(self)
+	var dauer: float = _ziel.dauer()
+	var anteil := _halten / dauer if dauer > 0 else 0.0
+	if _x_halten > 0: anteil = _x_halten / ZERLEGEN
+	hud.zeige_hinweis(eins, zwei, anteil, dauer > 0)
+	# X: zerlegen
+	if zwei != "" and not zwei.begins_with("!") and Input.is_action_pressed("zerlegen"):
+		if _x_halten == 0: ton("zerlegen", -8)
+		_x_halten += dt
+		if _x_halten >= ZERLEGEN: _x_halten = 0; zaehler.zerlegt += 1; _ziel.zerlegen(self); ton("zerlegen", -5); _ziel = null
+		return
+	_x_halten = 0
+	# E: benutzen. "!" am Anfang heisst: geht gerade nicht
+	if eins == "" or (eins.begins_with("!")): _halten = 0; return
 	if dauer <= 0:
 		if Input.is_action_just_pressed("benutzen"): _ziel.benutzen(self)
 	elif Input.is_action_pressed("benutzen"):
@@ -102,6 +133,64 @@ func _benutzen(dt: float) -> void:
 		_halten += dt
 		if _halten >= dauer: _halten = 0; _begonnen = false; _ziel.benutzen(self)
 	else: _halten = 0; _begonnen = false
+
+# ---- Ueberleben ----
+func vergehen(h: float, luft: float) -> void:
+	if not lebt: return
+	if schlaeft: luft += 5.0 # Unterlage und Decke
+	zustand.vergehen(h, luft, schlaeft, _rennt and not schlaeft)
+	if lampe.visible: zustand.lampe = maxf(zustand.lampe - 9.0 * h, 0)
+	if zustand.gesundheit <= 0: lebt = false; schlaeft = false; bedienbar = false; hud.ende(false)
+
+func nutze(art: StringName) -> void:
+	if not inventar.hat(art): return
+	if art in Zustand.WARM:
+		if art in zustand.an: meldung("Davon trägst du schon eins."); return
+		zustand.an.append(art); inventar.weg(art); ton("nehmen"); return
+	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); bekommen(&"stoff", global_position); bekommen(&"stoff", global_position); return
+	var warm := welt.feuer_nah(global_position)
+	zustand.nutze(art, warm); inventar.weg(art)
+	var w: Dictionary = Beute.daten(art).wirkung
+	if w.has("satt"): zaehler.gegessen += 1; ton("essen", -8)
+	else: ton("nehmen")
+	if warm and w.has("heiss"): meldung("Heiß vom Feuer. Das tut gut.")
+
+func ausziehen(art: StringName) -> void:
+	if not inventar.passt(art): meldung("Der Rucksack ist zu schwer dafür."); return
+	zustand.an.erase(art); inventar.hinzu(art); ton("nehmen")
+
+## Bekommt etwas. Was nicht in den Rucksack passt, faellt auf den Boden.
+func bekommen(art: StringName, ort: Vector3) -> void:
+	if inventar.hinzu(art): return
+	_fallen(art, ort + Vector3(randf_range(-0.3, 0.3), 0.5 + randf() * 0.4, randf_range(-0.3, 0.3)))
+	meldung("Rucksack voll. Der Rest liegt am Boden.")
+
+func _fallen(art: StringName, ort: Vector3) -> Gegenstand:
+	var g: Gegenstand = load("res://szenen/gegenstand.tscn").instantiate()
+	g.art = art
+	get_parent().add_child(g)
+	g.global_position = ort
+	g.rotation.y = randf() * TAU
+	g.reset_physics_interpolation()
+	return g
+
+func schlafen(bett: Node3D) -> void:
+	if schlaeft or not lebt: return
+	schlaeft = true; bedienbar = false; velocity = Vector3.ZERO; lampe.visible = false; _bett = bett
+	var bis: float = welt.stunde + fposmod(7.0 - welt.uhr(), 24.0)
+	await hud.blende(1.0, 0.8)
+	var warum := ""
+	while schlaeft and welt.stunde < bis:
+		var schritt := minf(get_process_delta_time() * 2.4, 0.1)
+		welt.vergehen(minf(schritt, bis - welt.stunde + 0.001))
+		hud.schlaf_uhr(welt.uhrzeit())
+		if zustand.waerme < 10: warum = "Du wachst zitternd auf. Hier ist es zu kalt."; break
+		await get_tree().process_frame
+	if not lebt: return
+	schlaeft = false
+	await hud.blende(0.0, 0.8)
+	if not hud.offen(): bedienbar = true
+	if warum != "": meldung(warum)
 
 func zeige_koffer(k: Node) -> void:
 	hud.oeffne_rucksack(k)
@@ -115,16 +204,11 @@ func meldung(t: String) -> void:
 
 func ablegen(art: StringName) -> void:
 	if not inventar.weg(art): return
-	var g: Gegenstand = load("res://szenen/gegenstand.tscn").instantiate()
-	g.art = art
-	get_parent().add_child(g)
 	var vor := -kamera.global_basis.z
 	# nicht durch eine Wand hindurch ablegen
 	var frage := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position + vor * 0.9, 1)
 	var treffer := get_world_3d().direct_space_state.intersect_ray(frage)
-	g.global_position = (treffer.position - vor * 0.3) if treffer else kamera.global_position + vor * 0.7
-	g.rotation.y = randf() * TAU
-	g.reset_physics_interpolation()
+	var g := _fallen(art, (treffer.position - vor * 0.3) if treffer else kamera.global_position + vor * 0.7)
 	g.linear_velocity = vor * 0.6
 	ton("nehmen")
 

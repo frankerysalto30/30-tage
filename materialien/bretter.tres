@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/bretter_farbe.png" id="1_njxgh"]
+[ext_resource type="Texture2D" path="res://texturen/bretter_normal.png" id="2_m77qg"]
+[ext_resource type="Texture2D" path="res://texturen/bretter_orm.png" id="3_0pnpm"]
+
+[resource]
+albedo_color = Color(0.9, 0.88, 0.85, 1)
+albedo_texture = ExtResource("1_njxgh")
+roughness_texture = ExtResource("3_0pnpm")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_m77qg")
+uv1_scale = Vector3(0.9090909, 0.9090909, 0.9090909)

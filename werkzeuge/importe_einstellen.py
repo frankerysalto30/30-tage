@@ -10,6 +10,7 @@ for f in glob.glob(R + "/modelle/*.glb"):
 for f in glob.glob(R + "/texturen/*.png.import"):
     s = open(f).read(); s = re.sub(r"compress/mode=\d", "compress/mode=2", s); s = s.replace("mipmaps/generate=false", "mipmaps/generate=true")
     s = re.sub(r"compress/normal_map=\d", f"compress/normal_map={1 if '_normal' in f else 0}", s); s = re.sub(r"detect_3d/compress_to=\d", "detect_3d/compress_to=0", s); open(f, "w").write(s)
-p = R + "/sounds/wind.wav.import"; s = open(p).read(); s = s.replace("edit/loop_mode=0", "edit/loop_mode=2"); open(p, "w").write(s)
+for p in (R + "/sounds/wind.wav.import", R + "/sounds/feuer.wav.import"):
+    s = open(p).read().replace("edit/loop_mode=0", "edit/loop_mode=2"); open(p, "w").write(s)
 for f in glob.glob(R + "/texturen/symbole/*.png.import"):
     s = open(f).read().replace("mipmaps/generate=false", "mipmaps/generate=true"); s = re.sub(r"detect_3d/compress_to=\d", "detect_3d/compress_to=0", s); open(f, "w").write(s)

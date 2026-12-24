@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://skripte/spieler.gd" id="1"]
 [ext_resource type="Script" path="res://skripte/hud.gd" id="2"]
+
+[ext_resource type="Script" path="res://skripte/bauen.gd" id="3"]
 
 [sub_resource type="CapsuleShape3D" id="kapsel"]
 resource_local_to_scene = true
@@ -39,7 +41,7 @@ far = 200.0
 
 [node name="Strahl" type="RayCast3D" parent="Kopf/Kamera"]
 target_position = Vector3(0, 0, -2.3)
-collision_mask = 3
+collision_mask = 11
 
 [node name="Lampe" type="SpotLight3D" parent="Kopf"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.16, -0.1)
@@ -52,6 +54,9 @@ spot_range = 22.0
 spot_attenuation = 1.1
 spot_angle = 27.0
 spot_angle_attenuation = 1.6
+
+[node name="Bauen" type="Node" parent="."]
+script = ExtResource("3")
 
 [node name="HUD" type="CanvasLayer" parent="."]
 script = ExtResource("2")

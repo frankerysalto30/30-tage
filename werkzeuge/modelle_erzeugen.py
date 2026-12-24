@@ -339,3 +339,63 @@ reset(); T = [box("g", (0, -.01, .009), (.028, .10, .018), "metall", .004), box(
 reset(); beute("buch", [box("s", (.002, 0, .015), (.125, .185, .026), "papier", 0), box("o", (0, 0, .029), (.135, .195, .003), "stoff_blau", .001), box("u", (0, 0, .0015), (.135, .195, .003), "stoff_blau", .001), box("r", (-.066, 0, .015), (.004, .195, .028), "stoff_blau", .001)])
 reset(); beute("powerbank", [box("k", (0, 0, .009), (.070, .14, .018), "schwarz", .006, 4), box("a", (0, .0695, .009), (.03, .002, .006), "metall", 0)])
 reset(); beute("golfschlaeger", [cyl("s", (0, -.52, .02), (0, .42, .02), .0055, "metall", 12, .007), cyl("g", (0, .20, .02), (0, .45, .02), .0115, "gummi", 14, .014), cyl("h", (0, -.55, .02), (0, -.49, .02), .008, "schwarz", 12), box("kopf", (.035, -.545, .022), (.085, .022, .045), "metall", .007, 3, (.45, "X"))])
+
+# ==================== Etappe 2 ====================
+def brett(n, c, s, rot=None, m="bretter"):
+    o = box(n, (0, 0, 0), s, m, .003, 1)
+    lang = max(range(3), key=lambda i: s[i])   # Maserung laengs legen, jedes Brett woanders in der Textur
+    q = random.random() * 3; me = o.data
+    for p in me.polygons:
+        a = max(range(3), key=lambda i: abs(p.normal[i])); quer = [i for i in range(3) if i != lang and i != a] or [(lang + 1) % 3]
+        for li in p.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co; me.uv_layers[0].data[li].uv = (v[quer[0]] + q, v[lang] + q * 1.7)
+    if rot: me.transform(Matrix.Rotation(rot[0], 4, rot[1]))
+    me.transform(Matrix.Translation(c)); return o
+# Palette 1,2 x 0,8
+reset(); T = []
+for y in (-.35, 0, .35): T.append(brett("k", (0, y, .011), (1.2, .10, .022))); T += [brett("kl", (x, y, .061), (.14, .10, .078)) for x in (-.53, 0, .53)]
+for x in (-.53, 0, .53): T.append(brett("q", (x, 0, .111), (.14, .80, .022)))
+for i in range(5): T.append(brett("d", (random.uniform(-.004, .004), -.34 + i * .17, .133), (1.2, .125 if i % 2 == 0 else .10, .022), (random.uniform(-.008, .008), "Z")))
+join("Palette", T); export("palette")
+# Feuertonne: halbes Fass mit Luftloechern und Feuerholz
+reset(); n = 48; bm = bmesh.new(); prof = [(.0, .02), (.285, .02), (.29, 0), (.29, .03), (.285, .05), (.285, .24), (.297, .255), (.285, .27), (.285, .47), (.297, .485), (.285, .50), (.285, .66), (.298, .67), (.298, .685), (.275, .685), (.272, .10), (0, .10)]
+rs = [[bm.verts.new((r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n), z)) for i in range(n)] for r, z in prof]
+for j, (a, b) in enumerate(zip(rs, rs[1:])):
+    for i in range(n):
+        if j == 5 and i % 6 in (0, 1): continue      # Loecher unten im Mantel
+        bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+T = [obj("fass", bm, "tonne", 40)]
+for i in range(9):
+    a = i * 2.4; T.append(brett("h", (.09 * math.cos(a), .09 * math.sin(a), .44 + .02 * (i % 4)), (.05, .035, .52), (.30 + .12 * (i % 3), "X" if i % 2 else "Y"), "kohle"))
+T.append(lathe("glut", [(.268, .30), (.20, .335), (.10, .35), (.02, .352)], "kohle", 24)); join("Feuertonne", T); export("feuertonne")
+# Schlafplatz: Unterlage aus Kleidern, Decke, Kissen
+def matte(w, l, h, z, m, seed, off=(0, 0), n=(26, 48), wulst=.02):
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=n[0], y_segments=n[1], size=.5)
+    for v in bm.verts:
+        x, y = v.co.x, v.co.y; e = min(1, (.5 - abs(x)) * w * 16) ** .5 * min(1, (.5 - abs(y)) * l * 16) ** .5 if max(abs(x), abs(y)) < .4999 else 0
+        q = Vector((x * w * 5 + seed, y * l * 3.5, seed * 2)); fa = 1 - abs(noise.noise(q + noise.noise_vector(q * .8) * .7)) * 2
+        v.co = (off[0] + x * w * (1 + .04 * noise.noise(q)), off[1] + y * l * (1 + .03 * noise.noise(q * 1.3)), z * (1 if e > 0 else .0) + e * (h + wulst * fa))
+    return obj("m", bm, m, 80)
+reset(); T = [matte(.92, 1.95, .055, 0, "kleid_c", 1), matte(.84, 1.80, .10, 0, "kleid_a", 4, (.01, .02)), matte(.90, 1.28, .145, 0, "kleid_b", 8, (0, -.28), wulst=.035), matte(.52, .34, .20, 0, "kleid_loot", 12, (0, .72), (22, 16), .03)]
+join("Schlafplatz", T); export("schlafplatz")
+# Windschutz: Bretterrahmen mit Plane, 2,0 x 1,9 m
+reset(); T = []
+for x in (-.97, 0, .97): T.append(brett("p", (x, .03, .95), (.08, .035, 1.9)))
+for z in (.10, .98, 1.82): T.append(brett("r", (0, .062, z), (2.0, .028, .10), (random.uniform(-.012, .012), "Y")))
+for x in (-.75, .75): T.append(brett("st", (x, .33, .42), (.07, .03, 1.0), (.62, "X"))); T.append(brett("f", (x, .36, .015), (.09, .75, .03)))
+bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=50, y_segments=46, size=.5)
+for v in bm.verts:
+    x, z = v.co.x, v.co.y + .5; q = Vector((x * 5, z * 4, 3)); f = noise.noise(q + noise.noise_vector(q) * .5); h = abs(math.sin(x * 2 * math.pi)) * math.sin(math.pi * z)
+    v.co = (x * 1.98, -.004 - .05 * h * (.6 + f) - .012 * abs(f), .04 + z * 1.84 - .03 * abs(math.sin(x * 2 * math.pi)) * (z > .97))
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces); T.append(obj("plane", bm, "plane", 80)); join("Windschutz", T); export("windschutz")
+# Bretter vor der kaputten Scheibe (2,5 x 3,0)
+reset(); T = []; z = .16; i = 0
+while z < 3.0:
+    b = random.uniform(.17, .24); T.append(brett("b", (random.uniform(-.03, .03), .03 + .03 * (i % 2), z + b / 2), (2.56, .028, b), (random.uniform(-.03, .03), "Y"))); z += b + random.uniform(-.005, .02); i += 1
+for x, r in ((-.7, .05), (.65, -.07)): T.append(brett("v", (x, .10, 1.55), (.12, .03, 2.8), (r, "Y")))
+join("Bretter", T); export("fensterbretter")
+# Baumaterial
+reset(); beute("holz", [brett("a", (-.045, 0, .012), (.08, .62, .022), (.05, "Z")), brett("b", (.045, .02, .012), (.07, .56, .022), (-.04, "Z")), brett("c", (0, -.01, .035), (.08, .60, .022), (.12, "Z"))])
+reset(); T = [box("w", (0, 0, .022), (.045, .52, .004), "metall", .001, rot=(.06, "Z")), box("w2", (.021, 0, .010), (.004, .52, .022), "metall", .001, rot=(.06, "Z")), cyl("r", (-.07, -.22, .014), (-.03, .24, .014), .013, "metall", 14), cyl("r2", (.06, -.20, .010), (.085, .20, .010), .009, "metall", 12), box("pl", (-.02, .05, .032), (.13, .20, .003), "metall", .001, rot=(-.4, "Z"))]; beute("metall", T)
+reset(); T = [matte(.24, .30, .05, 0, "kleid_loot", 21, n=(20, 24), wulst=.014), matte(.19, .22, .09, 0, "kleid_loot", 25, (.01, -.01), (18, 20), .016)]; beute("stoff", T)

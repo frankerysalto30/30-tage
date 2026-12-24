@@ -25,6 +25,7 @@ func _init() -> void:
 	m("gelb", "lack", Color(0.83, 0.57, 0.08), 0.9); m("rot", "lack", Color(0.50, 0.045, 0.035), 0.9, 0.8)
 	m("flugzeug", "lack", Color(0.80, 0.82, 0.84), 5.0); m("leitwerk", "lack", Color(0.10, 0.22, 0.36), 5.0)
 	m("gummi", "gummi", Color(1.1, 1.1, 1.1), 0.6); m("schwarz", "kunststoff", Color(0.035, 0.035, 0.038), 0.4, 1.0)
+	m("bretter", "bretter", Color(0.9, 0.88, 0.85), 1.1); m("tonne", "tonne", Color.WHITE, 0.9); m("kohle", "bretter", Color(0.10, 0.085, 0.075), 0.8); m("plane", "kunststoff", Color(0.075, 0.13, 0.115), 0.7, 1.1, 0, 0, 0.6)
 	# Kleinteile (Beute): feinere Oberflaeche ohne Abplatzer
 	m("rot_klein", "kunststoff", Color(0.44, 0.035, 0.03), 0.25, 0.9, 0, 0, 0.12); m("schwarz_klein", "kunststoff", Color(0.03, 0.03, 0.033), 0.25, 1.0, 0, 0, 0.12); m("gelb_klein", "kunststoff", Color(0.80, 0.52, 0.05), 0.25, 0.8, 0, 0, 0.12); m("metall_klein", "metall", Color(0.75, 0.76, 0.78), 0.5, 1.0, 1.0, 0, 0.25)
 	m("huelle", "kunststoff", Color(0.1, 0.16, 0.24), 0.5, 0.85); m("huelle_stoff", "stoff", Color(0.1, 0.1, 0.1), 0.22, 1.0, 0, 0, 1.3)

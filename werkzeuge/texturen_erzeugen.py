@@ -102,6 +102,16 @@ m = (np.sin((j * 14)) * .5 + .5)
 c = mix(rgb((.30, .20, .125)), rgb((.43, .30, .19)), m * .6 + fa * .4)
 save("holz", c, fa * .1, .48 + (fa - .5) * .2, .5)
 
+# Rohe Bretter (Fichte, verwittert)
+j = noise(1.3, 1, 200, 1, 18); fa = noise(.4, 40, 500, 1, 34); m = np.sin(j * 26) * .5 + .5; a = noise(1.6, 1, 60)
+c = mix(rgb((.42, .32, .215)), rgb((.60, .485, .345)), m * .55 + fa * .45) * (.72 + .56 * a[..., None])
+ri = ss(.80, .86, noise(.7, 5, 400, 1, 30)); c = mix(c, rgb((.12, .09, .065)), ri * .7)
+save("bretter", c, fa * .3 + m * .1 - ri * .4, .82 + (fa - .5) * .2, 1.0)
+# Rostiges Fass
+a = noise(1.5, 1, 300); r_ = ss(.40, .60, a * .75 + .25 * noise(.8, 10, 400)); b_ = noise(1.2, 4, 400)
+c = mix(rgb((.10, .135, .17)), rgb((.27, .135, .065)) * (.6 + .8 * b_[..., None]), r_); c = mix(c, rgb((.03, .027, .025)), ss(.55, .8, noise(1.6, 1, 40)) * .7)
+save("tonne", c, r_ * .3 + b_ * .3 * r_, .55 + r_ * .35, 1.2, (1 - r_) * .5)
+
 # Schnee
 a = noise(1.6, 2, 300); f = noise(.3, 60, 480); d = noise(1.9, 1, 14)
 c = rgb((.86, .885, .92)) + ((a - .5) * .06 + (f - .5) * .05)[..., None]
@@ -187,3 +197,16 @@ m = int(SR * .35); q = np.arange(m) / SR
 wav("deckel", nrm(band(m, 70, 500)) * np.exp(-q * 22) + .3 * nrm(band(m, 900, 3000)) * np.exp(-q * 60), .6)
 wav("nehmen", nrm(band(int(SR * .25), 500, 3800)) * np.exp(-((np.arange(int(SR * .25)) / SR - .09) / .05) ** 2), .35)
 m = int(SR * .06); q = np.arange(m) / SR; wav("klick", np.sin(2 * np.pi * 1900 * q) * np.exp(-q * 160) + .4 * nrm(band(m, 1000, 6000)) * np.exp(-q * 200), .35)
+
+# ---------- Etappe 2 ----------
+rng = np.random.default_rng(52)
+n = SR * 12
+k = np.zeros(n)
+for _ in range(210):   # Knacken
+    p_ = int(rng.integers(0, n - 3000)); l_ = int(rng.integers(150, 1400)); k[p_:p_ + l_] += band(l_, 700, 6500) * np.exp(-np.arange(l_) / l_ * 7) * rng.random() ** 3 * 9
+wav("feuer", nrm(band(n, 60, 480, .3)) * .33 + nrm(band(n, 500, 2400, .4)) * .07 + k, .7)
+m = int(SR * .5); q = np.arange(m) / SR
+kn = nrm(band(m, 200, 2600)); wav("zerlegen", kn * (np.exp(-q * 30) + .7 * np.exp(-np.clip(q - .17, 0, 9) * 34) * (q > .17) + .5 * np.exp(-np.clip(q - .30, 0, 9) * 26) * (q > .30)), .6)
+m = int(SR * .4); q = np.arange(m) / SR; wav("bauen", nrm(band(m, 90, 900)) * (np.exp(-q * 32) + .8 * np.exp(-np.clip(q - .2, 0, 9) * 32) * (q > .2)), .7)
+m = int(SR * .7); q = np.arange(m) / SR; wav("anzuenden", nrm(band(m, 1500, 6000)) * np.exp(-q * 45) + .8 * nrm(band(m, 120, 900)) * np.clip((q - .1) * 5, 0, 1) * np.exp(-np.clip(q - .3, 0, 9) * 7), .5)
+m = int(SR * .5); q = np.arange(m) / SR; wav("essen", nrm(band(m, 500, 3200)) * (.5 + .5 * np.sin(2 * np.pi * 7 * q)) ** 3 * np.exp(-q * 4), .35)

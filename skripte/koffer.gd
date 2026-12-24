@@ -87,10 +87,20 @@ func _auslegen() -> void:
 		else: n.rotation.y = 0.4 + i * 1.3
 		_auslage.add_child(n)
 
+# ---- Zerlegen (X halten): leere Koffer geben Baumaterial ----
+func _ergibt() -> Array:
+	return [[&"stoff", &"stoff", &"metall"], [&"stoff", &"metall"], [&"stoff", &"stoff", &"stoff"]][art]
+func zweit(_sp: Node) -> String:
+	if not offen or inhalt.size() > 0: return ""
+	return "Koffer zerlegen  (%s)" % Beute.liste(_ergibt())
+func zerlegen(sp: Node) -> void:
+	for a: StringName in _ergibt(): sp.bekommen(a, global_position)
+	queue_free()
+
 # ---- Benutzen (wird von der Spielfigur aufgerufen) ----
 func hinweis(_sp: Node) -> String:
 	if not offen: return "Koffer öffnen"
-	return "Koffer durchsuchen" if inhalt.size() > 0 else "Leer"
+	return "Koffer durchsuchen" if inhalt.size() > 0 else ""
 
 func dauer() -> float:
 	return 0.0 if offen else 1.1
@@ -100,9 +110,9 @@ func beginnt() -> void:
 
 func benutzen(sp: Node) -> void:
 	if offen:
-		if inhalt.size() > 0: sp.zeige_koffer(self)
+		sp.zeige_koffer(self)
 		return
-	offen = true; durchsucht = true
+	offen = true; durchsucht = true; sp.zaehler.koffer += 1
 	var tw := create_tween()
 	if steht:
 		tw.tween_method(_stellung, 1.0, 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

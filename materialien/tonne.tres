@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/tonne_farbe.png" id="1_uwmw0"]
+[ext_resource type="Texture2D" path="res://texturen/tonne_normal.png" id="2_dx24c"]
+[ext_resource type="Texture2D" path="res://texturen/tonne_orm.png" id="3_jstta"]
+
+[resource]
+albedo_texture = ExtResource("1_uwmw0")
+roughness_texture = ExtResource("3_jstta")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_dx24c")
+uv1_scale = Vector3(1.1111112, 1.1111112, 1.1111112)

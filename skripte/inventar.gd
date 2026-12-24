@@ -30,3 +30,6 @@ func weg(art: StringName) -> bool:
 
 func hat(art: StringName) -> bool:
 	return art in inhalt
+
+func anzahl(art: StringName) -> int:
+	return inhalt.count(art)
