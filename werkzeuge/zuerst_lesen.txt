@@ -1,0 +1,16 @@
+30 TAGE
+
+1. Diesen ZIP-Ordner zuerst entpacken (Rechtsklick > Alle extrahieren).
+2. 30Tage.exe doppelklicken. Die Datei 30Tage.pck muss daneben liegen bleiben.
+   Beim ersten Start laedt das Spiel sich selbst herunter, danach bei jedem
+   Start nur noch, was neu ist. Ohne Internet startet die letzte Version.
+3. Zeigt Windows "Der Computer wurde durch Windows geschuetzt":
+   "Weitere Informationen" > "Trotzdem ausfuehren". Das kommt, weil das Spiel
+   nicht signiert ist.
+
+WASD Laufen, Maus Umsehen, Umschalt Rennen, Strg Ducken, Leertaste Springen
+E Benutzen (bei Koffern halten)     X halten: leere Koffer und Paletten zerlegen
+B Bauen (Linksklick setzen, R oder Mausrad drehen, Rechtsklick abbrechen)
+Tab Rucksack (dort essen und anziehen), F Taschenlampe, Esc Pause
+
+Ruckelt es? Esc > Grafik > Niedrig.

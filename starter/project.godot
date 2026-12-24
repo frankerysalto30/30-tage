@@ -1,0 +1,22 @@
+; Starter: haelt das Spiel aktuell und startet es
+config_version=5
+
+[application]
+config/name="30 Tage"
+config/custom_user_dir_name="30Tage"
+config/use_custom_user_dir=true
+run/main_scene="res://starter.tscn"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+config/icon="res://icon.png"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.03, 0.037, 0.045, 1)
+run/low_processor_mode=true
+
+[display]
+window/size/viewport_width=720
+window/size/viewport_height=300
+window/size/resizable=false
+
+[rendering]
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

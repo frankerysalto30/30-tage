@@ -1,4 +1,11 @@
-# 30 Tage – Etappe 2
+# 30 Tage
+
+Koop-Survival am eingeschneiten Flughafen. Prototyp, Stand: Etappe 2 (ein Tag überleben, noch allein).
+
+**Spielen (Windows):** [Starter herunterladen](https://github.com/frankerysalto30/30-tage/releases/latest/download/30Tage_Starter.zip), entpacken, `30Tage.exe` starten. Der Starter holt sich bei jedem Start die neueste Version.
+
+## Entwickeln
+
 
 Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren", `project.godot` in diesem Ordner waehlen, dann F5.
 
@@ -14,3 +21,7 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 
 Alle Modelle, Texturen und Geraeusche sind selbst erzeugt. Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
 Fuer den Koop vorbereitet: Koffer geben Beute nur ueber `entnehmen()`/`hineinlegen()` ab, jede Figur hat ein eigenes `Inventar`.
+
+## Neue Version
+Jede Änderung auf `main` wird von GitHub getestet, gebaut und als Release veröffentlicht (`.github/workflows/version.yml`). Schlägt ein Test fehl, erscheint keine neue Version. Der Starter liegt in `starter/`, die Download-Adresse steht dort oben in `starter.gd` (`QUELLE`).
+Lizenzen von Engine und Schrift: `LIZENZEN.txt`.

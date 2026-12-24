@@ -302,7 +302,7 @@ func _baue_pause() -> void:
 	_pause = ColorRect.new(); _pause.color = Color(0.01, 0.015, 0.02, 0.72); _pause.set_anchors_preset(Control.PRESET_FULL_RECT); _pause.visible = false; _wurzel.add_child(_pause)
 	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _pause.add_child(m)
 	var a := _kasten(640); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); var v: VBoxContainer = a[1]
-	v.add_child(_text("Pause", 36))
+	v.add_child(_text("Pause", 36)); v.add_child(_text("Version %s" % ProjectSettings.get_setting("application/config/version", "lokal"), 17, MATT))
 	_knopf(v, "Weiter", func() -> void: _pausiere(false))
 	_regler(v, "Mausempfindlichkeit", 0.2, 3.0, Einstellungen.maus, func(w: float) -> void: Einstellungen.maus = w)
 	_regler(v, "Lautstärke", 0.0, 1.0, Einstellungen.laut, func(w: float) -> void: Einstellungen.laut = w; Einstellungen.anwenden())

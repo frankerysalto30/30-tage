@@ -2,7 +2,10 @@
 config_version=5
 
 [application]
-config/name="30 Tage – Etappe 2"
+config/name="30 Tage"
+config/version="lokal"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="30Tage"
 run/main_scene="res://szenen/raum.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.png"
