@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materialien/boden.gdshader" id="1_kujlb"]
+[ext_resource type="Texture2D" path="res://texturen/boden_farbe.png" id="2_4t8q8"]
+[ext_resource type="Texture2D" path="res://texturen/boden_normal.png" id="3_hjmpp"]
+[ext_resource type="Texture2D" path="res://texturen/boden_orm.png" id="4_hy5qt"]
+[ext_resource type="Texture2D" path="res://texturen/rauschen.png" id="5_f4cob"]
+[ext_resource type="Texture2D" path="res://texturen/schnee_farbe.png" id="6_lsu5n"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_kujlb")
+shader_parameter/farbe = ExtResource("2_4t8q8")
+shader_parameter/normale = ExtResource("3_hjmpp")
+shader_parameter/orm = ExtResource("4_hy5qt")
+shader_parameter/rauschen = ExtResource("5_f4cob")
+shader_parameter/schnee = ExtResource("6_lsu5n")
+shader_parameter/loch = null

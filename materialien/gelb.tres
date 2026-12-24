@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/lack_farbe.png" id="1_2ynxf"]
+[ext_resource type="Texture2D" path="res://texturen/lack_normal.png" id="2_uy5f0"]
+[ext_resource type="Texture2D" path="res://texturen/lack_orm.png" id="3_h1ywe"]
+
+[resource]
+albedo_color = Color(0.83, 0.57, 0.08, 1)
+albedo_texture = ExtResource("1_2ynxf")
+roughness_texture = ExtResource("3_h1ywe")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_uy5f0")
+uv1_scale = Vector3(1.1111112, 1.1111112, 1.1111112)

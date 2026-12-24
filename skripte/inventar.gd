@@ -1,0 +1,32 @@
+class_name Inventar
+extends RefCounted
+## Der Rucksack einer Spielfigur. Jede Figur bekommt spaeter im Koop ihren eigenen.
+
+signal geaendert
+
+const MAX_KG := 12.0
+var inhalt: Array[StringName] = []
+
+func gewicht() -> float:
+	var s := 0.0
+	for a in inhalt: s += Beute.daten(a).kg
+	return s
+
+func passt(art: StringName) -> bool:
+	return gewicht() + Beute.daten(art).kg <= MAX_KG + 0.001
+
+func hinzu(art: StringName) -> bool:
+	if not passt(art): return false
+	inhalt.append(art)
+	geaendert.emit()
+	return true
+
+func weg(art: StringName) -> bool:
+	var i := inhalt.find(art)
+	if i < 0: return false
+	inhalt.remove_at(i)
+	geaendert.emit()
+	return true
+
+func hat(art: StringName) -> bool:
+	return art in inhalt

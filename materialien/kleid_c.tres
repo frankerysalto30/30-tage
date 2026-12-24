@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/stoff_farbe.png" id="1_8l2e0"]
+[ext_resource type="Texture2D" path="res://texturen/stoff_normal.png" id="2_5aqom"]
+[ext_resource type="Texture2D" path="res://texturen/stoff_orm.png" id="3_fekbi"]
+
+[resource]
+albedo_color = Color(0.3, 0.1, 0.1, 1)
+albedo_texture = ExtResource("1_8l2e0")
+roughness_texture = ExtResource("3_fekbi")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_5aqom")
+uv1_scale = Vector3(6.25, 6.25, 6.25)

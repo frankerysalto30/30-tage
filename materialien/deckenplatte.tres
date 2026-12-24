@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/decke_farbe.png" id="1_jj6d4"]
+[ext_resource type="Texture2D" path="res://texturen/decke_normal.png" id="2_og6f8"]
+[ext_resource type="Texture2D" path="res://texturen/decke_orm.png" id="3_212je"]
+
+[resource]
+albedo_color = Color(0.8, 0.8, 0.8, 1)
+albedo_texture = ExtResource("1_jj6d4")
+roughness_texture = ExtResource("3_212je")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_og6f8")
+uv1_scale = Vector3(1.6666666, 1.6666666, 1.6666666)
+uv1_offset = Vector3(0.5, 0.5, 0.5)
+uv1_triplanar = true

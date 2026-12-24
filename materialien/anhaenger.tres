@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/anhaenger.png" id="1_kp65l"]
+
+[resource]
+cull_mode = 2
+albedo_texture = ExtResource("1_kp65l")
+roughness = 0.7

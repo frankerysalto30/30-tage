@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materialien/decke.gdshader" id="1_cln1t"]
+[ext_resource type="Texture2D" path="res://texturen/decke_farbe.png" id="2_vwb53"]
+[ext_resource type="Texture2D" path="res://texturen/decke_normal.png" id="3_2ifkp"]
+[ext_resource type="Texture2D" path="res://texturen/rauschen.png" id="4_ou631"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_cln1t")
+shader_parameter/farbe = ExtResource("2_vwb53")
+shader_parameter/normale = ExtResource("3_2ifkp")
+shader_parameter/rauschen = ExtResource("4_ou631")
+shader_parameter/loch = null

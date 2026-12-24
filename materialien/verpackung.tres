@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/kunststoff_farbe.png" id="1_xlhxr"]
+[ext_resource type="Texture2D" path="res://texturen/kunststoff_normal.png" id="2_sdj6m"]
+[ext_resource type="Texture2D" path="res://texturen/kunststoff_orm.png" id="3_l7p1m"]
+
+[resource]
+albedo_color = Color(0.55, 0.22, 0.04, 1)
+albedo_texture = ExtResource("1_xlhxr")
+roughness = 0.7
+roughness_texture = ExtResource("3_l7p1m")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_scale = 0.4
+normal_texture = ExtResource("2_sdj6m")
+uv1_scale = Vector3(4, 4, 4)

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materialien/eisglas.gdshader" id="1_0jy5c"]
+[ext_resource type="Texture2D" path="res://texturen/rauschen.png" id="2_756ca"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_0jy5c")
+shader_parameter/rauschen = ExtResource("2_756ca")
+shader_parameter/eis = null
+shader_parameter/mass = null

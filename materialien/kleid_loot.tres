@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/strick_farbe.png" id="1_3hfln"]
+[ext_resource type="Texture2D" path="res://texturen/strick_normal.png" id="2_du33e"]
+[ext_resource type="Texture2D" path="res://texturen/strick_orm.png" id="3_gf3gw"]
+
+[resource]
+albedo_color = Color(0.74509805, 0.74509805, 0.74509805, 1)
+albedo_texture = ExtResource("1_3hfln")
+roughness_texture = ExtResource("3_gf3gw")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_du33e")
+uv1_scale = Vector3(4, 4, 4)
