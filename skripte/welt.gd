@@ -1,6 +1,6 @@
 class_name Welt
 extends Node
-## Uhr, Temperatur und Tageslicht. Laeuft im Koop spaeter beim Host.
+## Uhr, Temperatur und Tageslicht. Der Host gibt die Zeit vor, die anderen ziehen nach.
 
 signal morgen
 signal strom_weg
@@ -19,7 +19,7 @@ var _wind: AudioStreamPlayer3D
 var _licht_takt := 0.0
 
 func _ready() -> void:
-	add_to_group("welt")
+	add_to_group("welt"); add_to_group("merkbar")
 	_einrichten.call_deferred()
 
 func _einrichten() -> void:
@@ -31,10 +31,35 @@ func _einrichten() -> void:
 	_wind = get_parent().get_node_or_null("Licht/WindAmLoch")
 	licht()
 
+var schnell := false                # alle schlafen: die Nacht vergeht in Sekunden
+var _voraus := 0.0
+var _takt := 0.0
+
 func _process(dt: float) -> void:
-	vergehen(dt / SEKUNDEN_PRO_STUNDE)
+	var raum := get_parent()
+	if raum.laeuft and not raum.vorbei:
+		if Netz.host():
+			schnell = _alle_schlafen()
+			vergehen(minf(dt * 2.4, 0.1) if schnell else dt / SEKUNDEN_PRO_STUNDE)
+			_takt -= dt
+			if _takt <= 0 and Netz.offen: _takt = 0.1 if schnell else 1.0; for z in Netz.dabei: _zeit.rpc_id(z, stunde, schnell)
+		elif not schnell:
+			var h := dt / SEKUNDEN_PRO_STUNDE
+			if _voraus < 0.05: vergehen(h); _voraus += h
 	_licht_takt -= dt
 	if _licht_takt <= 0: _licht_takt = 0.2; licht()
+@rpc("authority", "unreliable_ordered") func _zeit(s: float, schnell_: bool) -> void:
+	schnell = schnell_; var h := s - stunde; _voraus = -minf(h, 0)
+	if h > 0: vergehen(h)
+func _alle_schlafen() -> bool:
+	var einer := false
+	for f in Netz.alle_figuren():
+		if not f.lebt or f.liegt: continue
+		if not f.schlaeft: return false
+		einer = true
+	return einer
+func merken() -> Dictionary: return {"stunde": stunde}
+func erinnern(d: Dictionary) -> void: stunde = d.stunde; strom = uhr() >= 7.0 and uhr() < STROM_BIS; licht()
 
 func uhr() -> float: return fmod(stunde, 24.0)
 func tag() -> int: return int((stunde - 7.0) / 24.0) + 1
@@ -46,12 +71,21 @@ func vergehen(h: float) -> void:
 	var vorher := stunde
 	stunde += h
 	for f in get_tree().get_nodes_in_group("feuer"): f.brennen(h)
-	for s in get_tree().get_nodes_in_group("spieler"): s.vergehen(h, temperatur(s.global_position))
+	for s in get_tree().get_nodes_in_group("spieler"): s.vergehen(h, temperatur(s.global_position)) # nur die eigene Figur; Mitspieler rechnen selbst
 	var an := uhr() >= 7.0 and uhr() < STROM_BIS
 	if an != strom:
 		strom = an
 		if not strom: strom_weg.emit()
-	if int((vorher - 7.0) / 24.0) != int((stunde - 7.0) / 24.0): morgen.emit()
+	if int((vorher - 7.0) / 24.0) != int((stunde - 7.0) / 24.0) and Netz.host(): _morgen()
+
+## Ein neuer Tag beginnt: Tote kommen zurueck, der Spielstand wird gesichert
+func _morgen() -> void:
+	morgen.emit(); var ort := Vector3.ZERO
+	if tag() > Netz.tage: Netz.loeschen(); Netz.an_alle("ende", ["geschafft"]); return
+	for f in Netz.alle_figuren(): if f.lebt: ort = f.global_position
+	Netz.an_alle("morgen", [tag(), ort])
+	await get_tree().create_timer(1.0).timeout
+	if is_inside_tree(): Netz.sichern()
 
 # ---- Temperatur ----
 func draussen() -> float:

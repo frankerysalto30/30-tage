@@ -1,0 +1,54 @@
+extends "res://werkzeuge/test_etappe1.gd"
+# Zwei Spiele auf einem Rechner spielen zusammen. Aufruf wie die anderen Tests; das zweite Spiel startet von selbst.
+var n: Node
+func bis(k: Callable, s := 12.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < s * 1000:
+		if k.call(): return true
+		await process_frame
+	return false
+func _initialize() -> void:
+	await process_frame
+	n = root.get_node("Netz"); root.get_node("Einstellungen").vollbild = false
+	if OS.get_environment("ROLLE") == "gast": await _gast()
+	else: await _host()
+	n.verlassen(); quit(1 if fehler else 0)
+func zeichen(t: String) -> void: var f := FileAccess.open("user://koop_" + t, FileAccess.WRITE); f.store_string("1")
+func auf(t: String, s := 20.0) -> bool: return await bis(func() -> bool: return FileAccess.file_exists("user://koop_" + t), s)
+func _host() -> void:
+	for t in DirAccess.get_files_at("user://"): if t.begins_with("koop_"): DirAccess.remove_absolute("user://" + t)
+	root.get_node("Einstellungen").name_ = "Eins"
+	for a: String in ["192.168.178.23", "10.0.0.1", "255.255.255.255", "8.8.4.4"]: ok(n.adresse_von(n.code(a)) == a and n.code(a).length() == 7, "Code %s steht fuer %s" % [n.code(a), a])
+	ok(n.neu(5, {}, true), "Spiel eroeffnet"); await process_frame; for i in 30: await physics_frame
+	var r := current_scene; var sp := r.get_node("Spieler"); r.get_node("Welt").stunde = 12.0
+	n.erzeuge("bau", &"feuertonne", Vector3(2, 0, 5.8)); var k: Node = get_nodes_in_group("koffer")[0]; k.host_oeffne(1); k.inhalt.assign([&"suppe", &"messer"])
+	n.entferne(get_nodes_in_group("koffer")[3])
+	OS.set_environment("ROLLE", "gast"); var pid := OS.create_process(OS.get_executable_path(), ["--headless", "--path", ".", "-s", "werkzeuge/test_koop.gd"])
+	ok(await bis(func() -> bool: return n.figuren.size() == 1 and n.dabei.size() == 1, 25), "Mitspieler ist dabei: %s" % str(n.namen.values()))
+	ok(await auf("genommen"), "Gast hat etwas aus dem Koffer genommen"); ok(k.inhalt == [&"messer"], "Beim Host fehlt es im Koffer (%s)" % str(k.inhalt))
+	ok(await auf("gebaut") and get_nodes_in_group("schlafplatz").size() == 1, "Bauwerk des Gastes steht auch beim Host")
+	var m: Node = n.figuren.values()[0]; ok(await bis(func() -> bool: return m.global_position.distance_to(Vector3(2, 0, 7.6)) < 0.4), "Figur des Gastes steht am richtigen Ort (%s)" % m.global_position)
+	var f: Node = get_nodes_in_group("feuer")[0]; ok(await bis(func() -> bool: return f.vorrat > 1), "Gast hat Holz nachgelegt")
+	# Gegner: Gast trifft ihn
+	var g: Node = n.erzeuge("gegner", &"gestrandete", Vector3(2, 0, 3.0), 0.0, {"waffe": &"faust"}); g.set_physics_process(false); zeichen("gegner"); ok(await bis(func() -> bool: return not is_instance_valid(g) or g.is_queued_for_deletion()), "Gast hat den Gegner besiegt"); ok(get_nodes_in_group("leiche").size() == 1, "Besiegter laesst sich durchsuchen")
+	# Umfallen und Aufhelfen
+	await warte(0.6); n.an(m.id, "schaden", [500.0, Vector3.ZERO]); var gl: bool = await bis(func() -> bool: return m.liegt); ok(gl, "Gast liegt am Boden"); ok(not r.vorbei, "Runde laeuft weiter"); m.benutzen(sp); ok(await bis(func() -> bool: return not m.liegt), "Host hat aufgeholfen")
+	# Gemeinsam schlafen
+	r.get_node("Welt").stunde = 22.0; sp.zustand.waerme = 100; sp.zustand.an.assign([&"jacke", &"pullover"]); f.vorrat = 9; f.an = true; n.stand(f); sp.global_position = Vector3(2, 0.05, 7.0); sp.schlafen(null); await warte(0.6); ok(not r.get_node("Welt").schnell, "Nacht wartet auf den Zweiten"); zeichen("schlafen"); ok(await bis(func() -> bool: return r.get_node("Welt").schnell), "Beide schlafen, die Zeit laeuft schnell"); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 25), "Tag 2 erreicht (%s, Host %d Gast %s)" % [r.get_node("Welt").uhrzeit(), sp.zustand.waerme, str([sp.schlaeft, m.schlaeft, m.liegt])])
+	await warte(1.3); var s: Dictionary = n.spielstand(); ok(s.figuren.has("Eins") and s.figuren.has("Zwei"), "Beide Rucksaecke sind im Spielstand")
+	ok(await auf("fertig"), "Gast ist durch"); ok(FileAccess.get_file_as_string("user://koop_fertig") == "0", "Gast meldet %s Fehler" % FileAccess.get_file_as_string("user://koop_fertig"))
+	ok(await bis(func() -> bool: return n.figuren.is_empty()), "Abmelden raeumt die Figur weg"); print("Ergebnis: %d Fehler" % fehler)
+	if OS.is_process_running(pid): OS.kill(pid)
+func _gast() -> void:
+	root.get_node("Einstellungen").name_ = "Zwei"; n.beitreten("127.0.0.1"); ok(await bis(func() -> bool: return n.runde != null and n.namen.size() == 2, 20), "  Gast: verbunden")
+	for i in 30: await physics_frame
+	var r := current_scene; var sp := r.get_node("Spieler"); ok(absf(r.get_node("Welt").stunde - 12.0) < 0.5, "  Gast: gleiche Uhrzeit %s" % r.get_node("Welt").uhrzeit()); ok(get_nodes_in_group("koffer").size() == 17 and get_nodes_in_group("feuer").size() == 1, "  Gast: gleicher Stand wie beim Host")
+	var k: Node = get_nodes_in_group("koffer")[0]; ok(k.offen and k.inhalt == [&"suppe", &"messer"], "  Gast: gleicher Kofferinhalt"); sp.zeige_koffer(k); sp.hud._rein(&"suppe"); ok(await bis(func() -> bool: return sp.inventar.hat(&"suppe") and k.inhalt == [&"messer"]), "  Gast: Suppe im Rucksack"); sp.hud.schliesse(); zeichen("genommen")
+	sp.global_position = Vector3(2, 0.05, 7.6); for i in 3: sp.inventar.hinzu(&"stoff")
+	await schau(sp, Vector3(2, 0.05, 7.6), Vector3(4.0, 0, 7.4)); sp.bauen.waehle(&"schlafplatz"); await process_frame; await process_frame; ok(sp.bauen.setzen(), "  Gast: gebaut"); ok(await bis(func() -> bool: return get_nodes_in_group("schlafplatz").size() == 1), "  Gast: sieht sein Bauwerk"); zeichen("gebaut")
+	sp.inventar.hinzu(&"holz"); get_nodes_in_group("feuer")[0].benutzen(sp)
+	sp.zustand.waerme = 100; sp.zustand.an.assign([&"jacke", &"pullover"]); await auf("gegner"); ok(await bis(func() -> bool: return get_nodes_in_group("gegner").size() == 1), "  Gast: sieht den Gegner"); await warte(0.4); sp.netz_bekommen([&"pistole", &"munition"]); sp.nimm_waffe(&"pistole"); sp.magazin[&"pistole"] = 12; await schau(sp, Vector3(2, 0.05, 7.6), Vector3(2, 1.2, 3.0)); var d: Dictionary = load("res://skripte/waffen.gd").ARTEN[&"pistole"]
+	for i in 8: if get_nodes_in_group("gegner").size(): sp.schiesse(&"pistole", d); sp._blick.y = -0.1; await warte(0.05)
+	ok(await bis(func() -> bool: return sp.liegt), "  Gast: am Boden"); ok(await bis(func() -> bool: return not sp.liegt and sp.lebt), "  Gast: wieder auf den Beinen (%s)" % sp.zustand.gesundheit)
+	await auf("schlafen"); await warte(1.2); sp.zustand.waerme = 100; sp.zustand.gesundheit = 60; sp.schlafen(null); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 30), "  Gast: Tag 2"); await warte(0.5); ok(not sp.schlaeft and sp.lebt, "  Gast: aufgewacht, Waerme %d" % sp.zustand.waerme)
+	var x := FileAccess.open("user://koop_fertig", FileAccess.WRITE); x.store_string(str(fehler)); x.close(); await warte(0.5)

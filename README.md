@@ -1,6 +1,6 @@
 # 30 Tage
 
-Koop-Survival am eingeschneiten Flughafen. Prototyp, Stand: Etappe 2 (ein Tag überleben, noch allein).
+Koop-Survival am eingeschneiten Flughafen. Prototyp in Arbeit: allein oder mit bis zu vier Spielern, mehrere Tage, Waffen und Plünderer.
 
 **Spielen (Windows):** [Starter herunterladen](https://github.com/frankerysalto30/30-tage/releases/latest/download/30Tage_Starter.zip), entpacken, `30Tage.exe` starten. Der Starter holt sich bei jedem Start die neueste Version.
 
@@ -11,16 +11,19 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 
 - `szenen/raum.tscn` – der Raum. Koffer lassen sich anklicken, verschieben und rechts im Inspektor umstellen (Art, Farbe, Steht).
 - `skripte/beute.gd` – alle Gegenstaende und was in welchem Koffer liegen kann.
+- `skripte/waffen.gd` – alle Waffen mit Schaden, Tempo, Laerm, Magazin.
+- `skripte/gegner.gd` – die drei Gruppen (Leben, Sichtweite, Mut, Waffen) und ihr Verhalten.
+- `skripte/netz.gd` – zusammen spielen, Beitrittscode, Speichern. Oben steht, wie Dinge gemeinsam geaendert werden.
 - `skripte/spieler.gd` – Tempo, Sprung, Reichweite stehen ganz oben.
 - `skripte/welt.gd` – Uhr, Temperatur, Tageslicht. Tageslaenge: `SEKUNDEN_PRO_STUNDE`.
 - `skripte/zustand.gd` – Hunger, Waerme, Gesundheit (alle Raten oben).
 - `skripte/bauwerk.gd` – Bauplaene und Kosten. `feuertonne.gd` – Brennstoff und Brenndauer.
 - `skripte/zerlegbar.gd` – was Moebel beim Zerlegen ergeben.
 - `werkzeuge/` – erzeugt Texturen, Modelle und den Raum neu. Achtung: `2_raum.gd` ueberschreibt Aenderungen an `raum.tscn`.
-- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` und `test_etappe2.gd` (rechnet auch die Schwierigkeit durch)
+- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen)
 
-Alle Modelle, Texturen und Geraeusche sind selbst erzeugt. Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
-Fuer den Koop vorbereitet: Koffer geben Beute nur ueber `entnehmen()`/`hineinlegen()` ab, jede Figur hat ein eigenes `Inventar`.
+Modelle, Texturen und Geraeusche sind selbst erzeugt; die Menschen beruhen auf dem CC0-Grundkoerper von MakeHuman (`werkzeuge/figuren_erzeugen.py`). Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
+Beim Zusammenspielen entscheidet der Host. Gemeinsame Dinge haben `host_…`-Funktionen und `merken()`/`erinnern()`; damit funktionieren Dazukommen und Speichern von selbst.
 
 ## Neue Version
 Jede Änderung auf `main` wird von GitHub getestet, gebaut und als Release veröffentlicht (`.github/workflows/version.yml`). Schlägt ein Test fehl, erscheint keine neue Version. Der Starter liegt in `starter/`, die Download-Adresse steht dort oben in `starter.gd` (`QUELLE`).

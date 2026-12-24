@@ -14,6 +14,7 @@ func zweit(sp: Node) -> String:
 	if braucht_multitool and not sp.inventar.hat(&"multitool"): return "!%s: zum Zerlegen fehlt ein Multitool" % bezeichnung
 	return "%s zerlegen  (%s)" % [bezeichnung, Beute.liste(ergibt)]
 
-func zerlegen(sp: Node) -> void:
-	for a in ergibt: sp.bekommen(a, get_parent().global_position)
-	get_parent().queue_free()
+func zerlegen(_sp: Node) -> void: Netz.bitte(self, "zerlege")
+func host_zerlege(id: int) -> void:
+	if get_parent().is_queued_for_deletion(): return
+	Netz.an(id, "bekommen", [ergibt, get_parent().global_position]); Netz.entferne(get_parent()); Netz.runde.laerm(global_position, 9.0)

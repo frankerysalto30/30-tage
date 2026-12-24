@@ -1,18 +1,42 @@
 extends Node3D
-## Startet eine Runde: verteilt die Beute und laesst defekte Lampen flackern.
+## Eine laufende Runde: verteilt die Beute, baut neue Dinge in die Welt, zeigt Schuesse und fuehrt die Gegner.
 
 ## 0 = jede Runde anders. Eine feste Zahl ergibt immer dieselbe Beute.
 @export var startwert := 0
+var laeuft := false
+var vorbei := false
+var netz_fertig := false
+var _neu_backen := -1.0
+var _backt := false
+var _pruef := 0.0
+var _gegner_takt := 0.0
+var _spuren: Array[Node3D] = []
+var zufall := RandomNumberGenerator.new()
 
 func _ready() -> void:
-	var z := RandomNumberGenerator.new()
-	if startwert == 0: z.randomize()
-	else: z.seed = startwert
-	var alle := get_tree().get_nodes_in_group("koffer")
-	for k: Koffer in alle: k.fuellen(z)
-	Beute.absichern(alle, z)
+	if startwert == 0: zufall.randomize()
+	else: zufall.seed = startwert
+	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
+	var nav := NavigationRegion3D.new(); nav.name = "Wege"; add_child(nav)
+	Netz.bereit(self, $Spieler)
+	if Netz.host():
+		if Netz.laden: _fortsetzen.call_deferred()
+		else: _verteilen()
+		_neu_backen = 0.1
+	set_deferred("laeuft", true)
 
-func _process(_dt: float) -> void:
+func _verteilen() -> void:
+	var alle := get_tree().get_nodes_in_group("behaelter")
+	for k: Behaelter in alle: k.fuellen(zufall)
+	Beute.absichern(get_tree().get_nodes_in_group("koffer"), zufall)
+func _fortsetzen() -> void:
+	laeuft = false; var s := Netz.laden; Netz.laden = {}
+	Netz.einlesen(s)
+	var f: Dictionary = Netz.gesichert.get(Einstellungen.name_, Netz.gesichert.get(s.host, {}))
+	if f: $Spieler.erinnern(f)
+	laeuft = true; $Spieler.hud.neuer_tag($Welt.tag())
+
+func _process(dt: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	for l: Light3D in get_tree().get_nodes_in_group("flackern"):
 		var n := sin(t * 1.7 + l.position.x) + sin(t * 4.3) * 0.6 + sin(t * 0.37) * 1.2
@@ -21,3 +45,132 @@ func _process(_dt: float) -> void:
 		l.light_energy = l.get_meta("kraft") * an
 		var r := l.get_node_or_null(^"Roehre") as MeshInstance3D
 		if r: r.transparency = 0.0 if an > 0.6 else 0.6; r.visible = an > 0
+	if not Netz.host(): return
+	if _neu_backen > 0:
+		_neu_backen -= dt
+		if _neu_backen <= 0: _backen()
+	_pruef -= dt
+	if _pruef <= 0: _pruef = 0.5; _pruefe_ende()
+	_besuch()
+	_gegner_takt -= dt
+	if _gegner_takt <= 0 and Netz.dabei.size() > 0:
+		_gegner_takt = 0.1; var l := []
+		for g: Gegner in get_tree().get_nodes_in_group("gegner"): l.append([str(g.name), g.global_position, g.rotation.y, g.zeichen(), g.velocity])
+		for z in Netz.dabei: _gegner.rpc_id(z, l)
+@rpc("authority", "unreliable_ordered") func _gegner(l: Array) -> void:
+	for e: Array in l: var g := get_node_or_null("Dynamik/" + e[0]) as Gegner; if g: g.lage(e)
+
+## Jeden Tag kommt irgendwann jemand vorbei, von Tag zu Tag mehr
+var _besuch_um := -1.0
+func _besuch() -> void:
+	if not laeuft or vorbei: return
+	var w: Welt = $Welt; var tag := w.tag()
+	if _besuch_um < 0: _besuch_um = (tag - 1) * 24.0 + (zufall.randf_range(13.0, 16.0) if tag == 1 else zufall.randf_range(9.0, 21.0)); if _besuch_um < w.stunde: _besuch_um += 24.0
+	if w.stunde < _besuch_um or w.schnell: return
+	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0)
+	ueberfall(&"gestrandete", mini(1 + (tag - 1) / 2, 4), [&"faust"] if tag == 1 else []); Netz.melde("An der Tür im Westen rüttelt jemand." if tag == 1 else "Da kommt jemand. Leise.")
+
+## Alle liegen oder sind tot: Runde verloren
+func _pruefe_ende() -> void:
+	if vorbei or not laeuft or Netz.allein(): return
+	for f in Netz.alle_figuren(): if f.lebt and not f.liegt: return
+	vorbei = true; Netz.loeschen(); Netz.an_alle("ende", ["tot"])
+
+# ---------- Neue Dinge ----------
+func dyn(typ: String, art: StringName, extra: Dictionary) -> Node3D:
+	match typ:
+		"ding":
+			var g: Gegenstand = load("res://szenen/gegenstand.tscn").instantiate(); g.art = art; g.linear_velocity = extra.get("v", Vector3.ZERO); return g
+		"bau": geaendert(); return Bauwerk.neu(art)
+		"beutel":
+			var k: Koffer = load("res://szenen/koffer.tscn").instantiate(); k.art = Koffer.Art.STOFF; k.farbe = Color(0.13, 0.12, 0.09); k.inhalt.assign(extra.inhalt); return k
+		"leiche": var l := Leiche.new(); l.einrichten(art, extra); return l
+		"gegner": var g := Gegner.new(); g.einrichten(art, extra); return g
+	return Node3D.new()
+func host_fallen(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("ding", art, ort, randf() * TAU, {"v": v})
+func host_bauen(_id: int, art: StringName, ort: Vector3, dreh: float) -> void: Netz.erzeuge("bau", art, ort, dreh)
+func host_beutel(_id: int, inhalt: Array, ort: Vector3) -> void: Netz.erzeuge("beutel", &"", ort, 0.0, {"inhalt": inhalt})
+
+# ---------- Wege der Gegner ----------
+## Etwas Festes wurde gebaut oder entfernt: Wegenetz bald neu berechnen
+func geaendert() -> void: _neu_backen = 1.0
+func _backen() -> void:
+	if _backt: _neu_backen = 0.5; return
+	_backt = true
+	var n := NavigationMesh.new(); n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.cell_size = 0.2; n.cell_height = 0.2; n.agent_radius = 0.4; n.agent_height = 1.8; n.agent_max_climb = 0.4; n.agent_max_slope = 40.0; n.filter_ledge_spans = true; n.filter_low_hanging_obstacles = true
+	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.2); NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.2)
+	var q := NavigationMeshSourceGeometryData3D.new(); NavigationServer3D.parse_source_geometry_data(n, q, self)
+	NavigationServer3D.bake_from_source_geometry_data_async(n, q, func() -> void:
+		_backt = false; if is_inside_tree(): $Wege.navigation_mesh = n; netz_fertig = true)
+
+# ---------- Geraeusche, die Gegner hoeren ----------
+func host_laerm(_id: int, ort: Vector3, weite: float) -> void: laerm(ort, weite)
+func laerm(ort: Vector3, weite: float) -> void:
+	if not Netz.host(): return
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"): g.hoert(ort, weite)
+func ueberfall(gruppe: StringName, zahl: int, waffen: Array = []) -> void:
+	var tore := get_tree().get_nodes_in_group("eingang")
+	if tore.is_empty() or not Netz.host(): return
+	var figuren := Netz.alle_figuren(); var ziel: Vector3 = figuren[zufall.randi() % figuren.size()].global_position
+	# dort herein, wo gerade niemand direkt danebensteht
+	tore.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ziel) > b.global_position.distance_to(ziel))
+	var t: Node3D = tore[zufall.randi() % mini(2, tore.size())]
+	for i in zahl:
+		var g: Gegner = Netz.erzeuge("gegner", gruppe, t.global_position + Vector3(zufall.randf_range(-0.8, 0.8), 0.05, zufall.randf_range(-0.8, 0.8)), t.rotation.y, {"variante": zufall.randi() % 20, "waffe": waffen[i % waffen.size()] if waffen else Gegner.wuerfle_waffe(gruppe, zufall, $Welt.tag())})
+		g.suche(ziel, true)
+
+# ---------- Zeigen, was andere tun ----------
+func _figur(id: int) -> Node: return Netz.figuren.get(id)
+func zeige_hieb(id: int, dauer: float) -> void: var f := _figur(id); if f: f.schlag(dauer); Ton.ort(f, "hieb", -8.0, 0.1)
+func zeige_treffer(ort: Vector3, was: String) -> void:
+	_klang(ort, "treffer" if was == "koerper" else "treffer_hart", -4.0)
+	if was == "koerper": _wolke(ort, Vector3.UP, Color(0.20, 0.012, 0.01), 9, 0.9)
+	else: _wolke(ort, Vector3.UP, Color(0.5, 0.5, 0.5), 5, 0.8)
+## Schuss von einer Figur (id) oder einem Gegner (Name). enden: [[ort, normale, koerper], ..]
+func zeige_schuss(wer: Variant, waffe: StringName, enden: Array) -> void:
+	var von := Vector3.INF; var d: Dictionary = Waffen.ARTEN[waffe]
+	if wer is int and wer == Netz.id(): von = $Spieler.haende.muendung(); $Spieler.ton(d.ton, -7 if waffe != &"taser" else -12, 0.04)
+	else:
+		var f: Node = _figur(wer) if wer is int else get_node_or_null("Dynamik/" + str(wer))
+		if f == null: return
+		f.rueckstoss(); von = f.muendung(); _klang(von, d.ton, 4.0 if waffe != &"taser" else -6.0, 14.0)
+	if waffe != &"taser": _blitz(von)
+	for e: Array in enden:
+		_strich(von, e[0], Color(0.5, 0.75, 1.0) if waffe == &"taser" else Color(1.0, 0.82, 0.5), 0.12 if waffe == &"taser" else 0.05)
+		if e[2]: _wolke(e[0], (von - e[0]).normalized(), Color(0.20, 0.012, 0.01), 10, 1.2)
+		elif e[1] != Vector3.ZERO: _wolke(e[0], e[1], Color(0.45, 0.44, 0.42), 9, 1.6); _loch(e[0], e[1])
+	if enden and enden[0][1] != Vector3.ZERO and not enden[0][2]: _klang(enden[0][0], "einschlag", -6.0)
+
+func _klang(ort: Vector3, n: String, db: float, weite := 6.0) -> void:
+	var k := Node3D.new(); add_child(k); k.global_position = ort; Ton.ort(k, n, db, 0.07, weite); get_tree().create_timer(4.0).timeout.connect(k.queue_free)
+func _blitz(ort: Vector3) -> void:
+	var l := OmniLight3D.new(); l.light_color = Color(1, 0.72, 0.38); l.light_energy = 5.0; l.omni_range = 9.0; l.light_volumetric_fog_energy = 2.0; add_child(l); l.global_position = ort
+	var m := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2.ONE * randf_range(0.13, 0.22); m.mesh = q; m.material_override = _leucht(Color(6, 3.6, 1.6)); m.rotation.z = randf() * TAU; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; l.add_child(m)
+	get_tree().create_timer(0.045).timeout.connect(l.queue_free)
+static var _leuchtmat := {}
+func _leucht(f: Color) -> StandardMaterial3D:
+	if _leuchtmat.has(f): return _leuchtmat[f]
+	var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_color = f; s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; s.billboard_keep_scale = true
+	var gt := GradientTexture2D.new(); gt.width = 64; gt.height = 64; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1, 0.5); var g := Gradient.new(); g.set_color(0, Color.WHITE); g.set_color(1, Color(1, 1, 1, 0)); gt.gradient = g; s.albedo_texture = gt
+	_leuchtmat[f] = s; return s
+func _strich(a: Vector3, b: Vector3, f: Color, dauer: float) -> void:
+	if a.distance_to(b) < 0.5: return
+	var m := MeshInstance3D.new(); var z := BoxMesh.new(); z.size = Vector3(0.006, 0.006, a.distance_to(b)); m.mesh = z; var s := StandardMaterial3D.new(); s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.albedo_color = Color(f, 0.5); s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; m.material_override = s; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(m); m.global_position = (a + b) / 2; m.look_at(b, Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT); get_tree().create_timer(dauer).timeout.connect(m.queue_free)
+func _wolke(ort: Vector3, richtung: Vector3, f: Color, n: int, v: float) -> void:
+	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = n; p.lifetime = 0.5; p.direction = richtung; p.spread = 38; p.initial_velocity_min = v * 0.4; p.initial_velocity_max = v * 1.6; p.gravity = Vector3(0, -5, 0); p.scale_amount_min = 0.5; p.scale_amount_max = 1.5
+	var q := QuadMesh.new(); q.size = Vector2(0.035, 0.035); var s := StandardMaterial3D.new(); s.albedo_color = f; s.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; s.billboard_keep_scale = true; q.material = s; p.mesh = q; add_child(p); p.global_position = ort; p.emitting = true; get_tree().create_timer(1.0).timeout.connect(p.queue_free)
+func _loch(ort: Vector3, n: Vector3) -> void:
+	var d := Decal.new(); d.size = Vector3(0.07, 0.12, 0.07); d.texture_albedo = _lochbild(); add_child(d); d.global_position = ort
+	d.basis = Basis(Quaternion(Vector3.UP, n)) if n.dot(Vector3.UP) > -0.99 else Basis(Vector3.RIGHT, PI); _spuren.append(d)
+	if _spuren.size() > 60: _spuren.pop_front().queue_free()
+static var _lb: GradientTexture2D
+func _lochbild() -> Texture2D:
+	if _lb == null: _lb = GradientTexture2D.new(); _lb.width = 32; _lb.height = 32; _lb.fill = GradientTexture2D.FILL_RADIAL; _lb.fill_from = Vector2(0.5, 0.5); _lb.fill_to = Vector2(1, 0.5); var g := Gradient.new(); g.offsets = [0.0, 0.35, 0.6, 1.0]; g.colors = [Color(0.01, 0.01, 0.01, 1), Color(0.02, 0.02, 0.02, 1), Color(0.3, 0.29, 0.28, 0.6), Color(0.4, 0.4, 0.4, 0)]; _lb.gradient = g
+	return _lb
+func zeige_gegnerhieb(n: String, dauer: float) -> void: var g := get_node_or_null("Dynamik/" + n); if g: g.schlag(dauer); Ton.ort(g, "hieb", -8.0, 0.1)
+func zeige_ruf(n: String, was: int) -> void:
+	var g := get_node_or_null("Dynamik/" + n); if g == null: return
+	if was == 0: g.treffer(); Ton.ort(g, "schmerz%d" % randi_range(1, 3), 0.0, 0.12)
+	elif was == 9: _klang(g.global_position, "tod", 0.0); _klang(g.global_position, "umfallen", -4.0)
+	else: Ton.ort(g, "ruf%d" % was, 0.0, 0.12)

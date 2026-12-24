@@ -1,6 +1,6 @@
 class_name Inventar
 extends RefCounted
-## Der Rucksack einer Spielfigur. Jede Figur bekommt spaeter im Koop ihren eigenen.
+## Der Rucksack einer Spielfigur. Im Koop hat jede Figur ihren eigenen.
 
 signal geaendert
 
@@ -33,3 +33,6 @@ func hat(art: StringName) -> bool:
 
 func anzahl(art: StringName) -> int:
 	return inhalt.count(art)
+
+func leeren() -> void:
+	inhalt.clear(); geaendert.emit()

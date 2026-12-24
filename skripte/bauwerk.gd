@@ -12,7 +12,7 @@ var art: StringName
 
 static func neu(a: StringName) -> Bauwerk:
 	var b: Bauwerk = (load("res://skripte/feuertonne.gd") if a == &"feuertonne" else load("res://skripte/bauwerk.gd")).new()
-	b.art = a; b.name = String(a).capitalize()
+	b.art = a
 	return b
 
 func _ready() -> void:
@@ -33,8 +33,10 @@ func benutzen(sp: Node) -> void:
 	if art == &"schlafplatz" and sp.welt.ist_nacht(): sp.schlafen(self)
 
 func zweit(_sp: Node) -> String: return "%s abbauen" % PLAENE[art].name
-func zerlegen(sp: Node) -> void:
+func zerlegen(_sp: Node) -> void: Netz.bitte(self, "zerlege")
+func host_zerlege(id: int) -> void:
+	if is_queued_for_deletion(): return
+	var l: Array[StringName] = []
 	var k: Dictionary = PLAENE[art].kosten
-	for a: StringName in k:
-		for i in k[a]: sp.bekommen(a, global_position)
-	queue_free()
+	for a: StringName in k: for i in k[a]: l.append(a)
+	Netz.an(id, "bekommen", [l, global_position]); Netz.entferne(self)

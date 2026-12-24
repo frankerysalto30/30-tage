@@ -9,6 +9,7 @@ extends RigidBody3D
 		if is_node_ready(): _bauen()
 
 func _ready() -> void:
+	if not Engine.is_editor_hint(): add_to_group("ding")
 	collision_layer = 2; collision_mask = 3
 	_bauen()
 
@@ -38,11 +39,11 @@ func dauer() -> float:
 
 func benutzen(sp: Node) -> void:
 	if is_queued_for_deletion(): return
-	if sp.inventar.hinzu(art):
-		sp.aufgehoben(art)
-		queue_free()
-	else:
-		sp.meldung("Der Rucksack ist zu schwer. Mit Tab öffnen und etwas ablegen.")
+	if sp.inventar.passt(art): Netz.bitte(self, "nimm")
+	else: sp.meldung("Der Rucksack ist zu schwer. Mit Tab öffnen und etwas ablegen.")
+func host_nimm(id: int) -> void:
+	if is_queued_for_deletion(): return
+	Netz.entferne(self); Netz.an(id, "aufgehoben", [art])
 
 func zweit(_sp: Node) -> String: return ""
 func beginnt() -> void: pass

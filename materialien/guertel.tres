@@ -1,0 +1,14 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/leder_farbe.png" id="1_hxh1w"]
+[ext_resource type="Texture2D" path="res://texturen/leder_normal.png" id="2_hfigi"]
+[ext_resource type="Texture2D" path="res://texturen/leder_orm.png" id="3_6eliw"]
+
+[resource]
+albedo_color = Color(0.03, 0.028, 0.026, 1)
+albedo_texture = ExtResource("1_hxh1w")
+roughness_texture = ExtResource("3_6eliw")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_hfigi")
+uv1_scale = Vector3(5, 5, 5)

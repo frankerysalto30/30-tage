@@ -1,0 +1,65 @@
+class_name Mitspieler
+extends StaticBody3D
+## Die Figur eines anderen Spielers, so wie man sie von aussen sieht. Bekommt ihre Lage 20-mal pro Sekunde.
+
+var id := 0
+var bezeichnung := ""
+var letzter_stand := {}
+var liegt := false
+var lebt := true
+var schlaeft := false
+var laut := 0.0                 # Hoerweite der letzten Schritte, fuer Gegner
+var ducken := false
+var lampe_an := false
+var tempo := Vector3.ZERO
+var _ziel := Vector3.ZERO
+var _dreh := 0.0
+var _neu := true
+var _g: Gestalt
+var _schild: Label3D
+var _form: CollisionShape3D
+var _schritt := 0.0
+
+func _ready() -> void:
+	add_to_group("mitspieler")
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	collision_layer = 4; collision_mask = 0
+	_g = Gestalt.new(); _g.modell = "mensch_spieler"; _g.variante = Netz.namen.keys().find(id); add_child(_g)
+	_form = CollisionShape3D.new(); var k := CapsuleShape3D.new(); k.radius = 0.32; k.height = 1.8; _form.shape = k; _form.position.y = 0.9; add_child(_form)
+	_schild = Label3D.new(); _schild.text = bezeichnung; _schild.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _schild.font = load("res://schriften/Inter-Medium.otf"); _schild.font_size = 40; _schild.pixel_size = 0.0026; _schild.outline_size = 10; _schild.modulate = Color(0.92, 0.92, 0.88, 0.85); _schild.position.y = 2.05; add_child(_schild)
+
+func lage(l: Array) -> void:
+	_ziel = l[0]; _dreh = l[1].x; _g.neigung = l[1].y; tempo = l[2]; _g.tempo = l[2]
+	var f: int = l[3]; ducken = f & 1; liegt = f & 2; schlaeft = f & 4; lebt = not (f & 8); lampe_an = f & 16; _g.zielen = f & 32
+	_g.liegt = liegt; _g.schlaeft = schlaeft; _g.tot = not lebt; _g.waffe(l[4])
+	# Wer am Boden liegt, kann angesprochen werden (Ebene 8 = nur benutzbar)
+	collision_layer = 12 if liegt and lebt else (4 if lebt and not schlaeft else 0); visible = lebt
+	var h := 0.5 if liegt else 1.8; (_form.shape as CapsuleShape3D).height = maxf(h, 0.65); _form.position.y = maxf(h, 0.65) / 2
+	if _neu: _neu = false; global_position = _ziel; rotation.y = _dreh
+
+func _process(dt: float) -> void:
+	if _neu: return
+	if global_position.distance_to(_ziel) > 4.0: global_position = _ziel
+	global_position = global_position.lerp(_ziel, 1 - exp(-14 * dt)); rotation.y = lerp_angle(rotation.y, _dreh, 1 - exp(-16 * dt))
+	_g.ducken = move_toward(_g.ducken, 1.0 if ducken else 0.0, dt * 5); _g.lampe(lampe_an)
+	_schild.text = bezeichnung + ("  (am Boden)" if liegt else ("  (schläft)" if schlaeft else ""))
+	_schild.modulate = Color(1.0, 0.45, 0.35) if liegt else Color(0.92, 0.92, 0.88, 0.85)
+	var v := tempo.length(); laut = 0.0 if v < 0.5 else (2.0 if ducken else (12.0 if v > 3.4 else 6.0))
+	_schritt += v * dt
+	if v > 0.5 and _schritt > (1.45 if v < 3.2 else 1.95):
+		_schritt = 0; Ton.ort(self, "schritt%d" % randi_range(1, 4), -22.0 if ducken else (-8.0 if v < 3.2 else -3.0), 0.12)
+
+func schlag(dauer: float) -> void: _g.schlag(dauer)
+func rueckstoss() -> void: _g.rueckstoss()
+func treffer() -> void: _g.treffer()
+func muendung() -> Vector3: return _g.muendung()
+
+# ---- Aufhelfen ----
+func hinweis(_sp: Node) -> String: return "%s aufhelfen" % bezeichnung if liegt else ""
+func dauer() -> float: return 4.0
+func beginnt() -> void: pass
+func zweit(_sp: Node) -> String: return ""
+func benutzen(sp: Node) -> void:
+	if liegt: Netz.bitte(self, "aufhelfen"); sp.ton("nehmen")
+func host_aufhelfen(von: int) -> void:
+	if liegt: Netz.an(id, "aufhelfen", [Netz.namen.get(von, "")])

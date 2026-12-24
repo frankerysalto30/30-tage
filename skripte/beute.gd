@@ -20,17 +20,32 @@ const ARTEN := {
 	&"multitool": {"name": "Multitool", "kg": 0.25, "modell": "multitool", "info": "Damit lassen sich Sitzbänke zerlegen."},
 	&"powerbank": {"name": "Powerbank", "kg": 0.35, "modell": "powerbank", "info": "Noch zwei Striche."},
 	&"buch": {"name": "Taschenbuch", "kg": 0.4, "modell": "buch", "info": "Lesestoff oder Brennstoff. Brennt kurz."},
-	&"golfschlaeger": {"name": "Golfschläger", "kg": 0.6, "modell": "golfschlaeger", "info": "Eisen 7. Liegt gut in der Hand."},
+	&"golfschlaeger": {"name": "Golfschläger", "kg": 0.6, "modell": "golfschlaeger", "info": "Eisen 7. Liegt gut in der Hand.", "nutzen": "Ziehen"},
+	&"messer": {"name": "Jagdmesser", "kg": 0.3, "modell": "=waffe_messer", "info": "Schnell und leise. Von hinten tödlich.", "nutzen": "Ziehen"},
+	&"skistock": {"name": "Skistock-Speer", "kg": 0.6, "modell": "=waffe_skistock", "info": "Angespitzt und getapt. Große Reichweite.", "nutzen": "Ziehen"},
+	&"brechstange": {"name": "Brechstange", "kg": 1.6, "modell": "=waffe_brechstange", "info": "Waffe und Dosenöffner für verschlossene Kisten.", "nutzen": "Ziehen"},
+	&"feueraxt": {"name": "Feueraxt", "kg": 2.4, "modell": "=waffe_feueraxt", "info": "Langsam, aber ein Treffer reicht meistens.", "nutzen": "Ziehen"},
+	&"taser": {"name": "Taser", "kg": 0.4, "modell": "=waffe_taser", "info": "Legt einen Gegner für Sekunden lahm. Fast lautlos.", "nutzen": "Ziehen"},
+	&"pistole": {"name": "Dienstpistole", "kg": 1.0, "modell": "=waffe_pistole", "info": "9 mm, 12 Schuss. Jeder im Umkreis hört das.", "nutzen": "Ziehen"},
+	&"schrotflinte": {"name": "Schrotflinte", "kg": 3.2, "modell": "=waffe_schrotflinte", "info": "Fünf Schuss. Auf kurze Entfernung verheerend.", "nutzen": "Ziehen"},
+	&"sturmgewehr": {"name": "Sturmgewehr", "kg": 3.6, "modell": "=waffe_sturmgewehr", "info": "Aus dem Waffencontainer. 30 Schuss, 9 mm.", "nutzen": "Ziehen"},
+	&"munition": {"name": "9-mm-Munition", "kg": 0.0, "modell": "munition", "patronen": 12, "info": "Für Dienstpistole und Sturmgewehr."},
+	&"schrot": {"name": "Schrotpatronen", "kg": 0.0, "modell": "schrot", "patronen": 6, "info": "Für die Schrotflinte."},
+	&"kartusche": {"name": "Taser-Kartuschen", "kg": 0.0, "modell": "kartusche", "patronen": 2, "info": "Für den Taser."},
+	&"weste": {"name": "Schutzweste", "kg": 2.5, "modell": "kleidung", "farbe": Color(0.03, 0.032, 0.036), "info": "Schluckt ein Drittel des Schadens.", "nutzen": "Anziehen"},
 	&"holz": {"name": "Holz", "kg": 0.8, "modell": "holz", "info": "Zum Bauen oder Heizen."},
 	&"metall": {"name": "Metall", "kg": 0.8, "modell": "metall", "info": "Bleche und Rohre."},
 	&"stoff": {"name": "Stoff", "kg": 0.25, "modell": "stoff", "farbe": Color(0.24, 0.25, 0.24), "info": "Zum Bauen, brennt zur Not."},
 }
 
-## Kofferart -> Gegenstand -> Gewichtung (hoeher = haeufiger)
-const KOFFER_INHALT := {
-	0: {&"jacke": 5, &"pullover": 6, &"whisky": 3, &"decke": 3, &"suppe": 4, &"buch": 4, &"klebeband": 3, &"verband": 3, &"kekse": 4, &"wasser": 3},
-	1: {&"powerbank": 5, &"riegel": 6, &"tabletten": 5, &"buch": 4, &"wasser": 5, &"batterien": 4, &"pullover": 3, &"feuerzeug": 2},
-	2: {&"multitool": 3, &"klebeband": 4, &"batterien": 4, &"feuerzeug": 4, &"suppe": 4, &"riegel": 5, &"decke": 4, &"verband": 3, &"jacke": 2, &"wasser": 4},
+## Tabelle -> Gegenstand -> Gewichtung (hoeher = haeufiger). "_zahl" = von bis wie viele Stuecke
+const TABELLEN := {
+	"koffer_gross": {"_zahl": [1, 4], &"jacke": 5, &"pullover": 6, &"whisky": 3, &"decke": 3, &"suppe": 4, &"buch": 4, &"klebeband": 3, &"verband": 3, &"kekse": 4, &"wasser": 3, &"messer": 1, &"skistock": 1},
+	"koffer_kabine": {"_zahl": [1, 4], &"powerbank": 5, &"riegel": 6, &"tabletten": 5, &"buch": 4, &"wasser": 5, &"batterien": 4, &"pullover": 3, &"feuerzeug": 2},
+	"koffer_stoff": {"_zahl": [1, 4], &"multitool": 3, &"klebeband": 4, &"batterien": 4, &"feuerzeug": 4, &"suppe": 4, &"riegel": 5, &"decke": 4, &"verband": 3, &"jacke": 2, &"wasser": 4, &"messer": 2, &"golfschlaeger": 1, &"skistock": 2},
+	"gestrandete": {"_zahl": [1, 3], &"riegel": 5, &"kekse": 4, &"suppe": 4, &"wasser": 4, &"tabletten": 3, &"feuerzeug": 2, &"batterien": 2, &"verband": 1},
+	"security": {"_zahl": [1, 3], &"munition": 6, &"kartusche": 4, &"verband": 4, &"batterien": 3, &"suppe": 3, &"schrot": 2},
+	"arbeiter": {"_zahl": [1, 3], &"suppe": 5, &"klebeband": 3, &"multitool": 2, &"schrot": 2, &"feuerzeug": 2, &"verband": 2, &"whisky": 3},
 }
 
 func daten(art: StringName) -> Dictionary:
@@ -38,7 +53,7 @@ func daten(art: StringName) -> Dictionary:
 
 func modell(art: StringName) -> Node3D:
 	var d: Dictionary = ARTEN[art]
-	var szene: PackedScene = load("res://modelle/beute_%s.glb" % d.modell)
+	var szene: PackedScene = load("res://modelle/%s.glb" % (d.modell.substr(1) if d.modell.begins_with("=") else "beute_" + d.modell))
 	var n: Node3D = szene.instantiate()
 	if d.has("farbe"):
 		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
@@ -50,18 +65,21 @@ func modell(art: StringName) -> Node3D:
 func symbol(art: StringName) -> Texture2D:
 	return load("res://texturen/symbole/%s.png" % art)
 
-func wuerfle(kofferart: int, zufall: RandomNumberGenerator) -> Array[StringName]:
-	var tabelle: Dictionary = KOFFER_INHALT[kofferart].duplicate()
+## reichlich > 1 legt mehr hinein, < 1 weniger
+func wuerfle(name_: String, zufall: RandomNumberGenerator, reichlich := 1.0) -> Array[StringName]:
 	var erg: Array[StringName] = []
-	for i in zufall.randi_range(1, 4):
+	if not TABELLEN.has(name_): return erg
+	var tabelle: Dictionary = TABELLEN[name_].duplicate(); var zahl: Array = tabelle["_zahl"]; tabelle.erase("_zahl")
+	for i in maxi(1, roundi(zufall.randi_range(zahl[0], zahl[1]) * reichlich)):
 		var summe := 0
 		for g: int in tabelle.values(): summe += g
+		if summe == 0: break
 		var wurf := zufall.randi_range(1, summe)
 		for art: StringName in tabelle:
 			wurf -= tabelle[art]
 			if wurf <= 0:
 				erg.append(art)
-				tabelle.erase(art) # nichts doppelt im selben Koffer
+				tabelle.erase(art) # nichts doppelt im selben Behaelter
 				break
 	return erg
 

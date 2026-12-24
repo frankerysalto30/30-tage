@@ -1,18 +1,33 @@
 class_name Spieler
 extends CharacterBody3D
-## Ich-Perspektive: laufen, umsehen, ducken, springen, Dinge benutzen.
+## Ich-Perspektive: laufen, umsehen, ducken, springen, Dinge benutzen, kaempfen.
 
 const GEHEN := 2.7
 const RENNEN := 4.8
 const SCHLEICHEN := 1.4
 const SPRUNG := 3.9
 const ZERLEGEN := 1.6
+const VERBLUTEN := 75.0        # Sekunden am Boden, bis niemand mehr helfen kann
 
 var inventar := Inventar.new()
 var zustand := Zustand.new()
-var zaehler := {"koffer": 0, "gebaut": 0, "zerlegt": 0, "gegessen": 0}
+var zaehler := {"koffer": 0, "gebaut": 0, "zerlegt": 0, "gegessen": 0, "besiegt": 0}
 var schlaeft := false
 var lebt := true
+var liegt := false              # am Boden, ein Mitspieler kann aufhelfen
+var rest := 0.0                 # Sekunden, bis es am Boden zu spaet ist
+var ausdauer := 100.0
+var waffe: StringName = &""
+var guertel: Array[StringName] = [&"", &""]   # Taste 1: Nahkampf, Taste 2: Schusswaffe
+var magazin := {}               # Waffe -> Schuss im Magazin
+var patronen := {&"munition": 0, &"schrot": 0, &"kartusche": 0}
+var laut := 0.0                 # Hoerweite der eigenen Schritte
+var betaeubt := 0.0
+var _abkling := 0.0
+var _laden := -1.0
+var _treffer_in := -1.0
+var _streu := 0.0
+var _ruettel := Vector2.ZERO
 var _bett: Node3D
 var _x_halten := 0.0
 var _rennt := false
@@ -26,6 +41,8 @@ var _schwank := 0.0
 var _kopf_y := 1.68
 var _blick := Vector2.ZERO
 var _ziel: Node
+var _herz := 0.0
+var _sicher := 0.0
 
 @onready var kopf: Node3D = $Kopf
 @onready var kamera: Camera3D = $Kopf/Kamera
@@ -35,19 +52,21 @@ var _ziel: Node
 @onready var decke: ShapeCast3D = $Decke
 @onready var hud: Node = $HUD
 @onready var bauen: Bauen = $Bauen
+var haende: Haende
 
 func _ready() -> void:
 	_blick = Vector2(rotation.y, 0)
 	kopf.top_level = true
 	add_to_group("spieler")
 	welt = get_parent().get_node("Welt")
+	haende = Haende.new(); kamera.add_child(haende)
 	hud.einrichten(self)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not bedienbar: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_blick -= (e as InputEventMouseMotion).screen_relative * 0.0022 * Einstellungen.maus
+		_blick -= (e as InputEventMouseMotion).screen_relative * 0.0022 * Einstellungen.maus * (0.6 if zielt() else 1.0)
 		_blick.y = clampf(_blick.y, -1.5, 1.5)
 	elif e.is_action_pressed("lampe"):
 		if inventar.hat(&"lampe"):
@@ -55,29 +74,52 @@ func _unhandled_input(e: InputEvent) -> void:
 			if zustand.lampe <= 0: meldung("Die Batterien sind leer.")
 			else: lampe.visible = not lampe.visible
 		else: meldung("Du hast keine Taschenlampe. Vielleicht liegt hier irgendwo eine.")
+	elif liegt: return
+	elif e.is_action_pressed("waffe1"): nimm_waffe(&"" if waffe == guertel[0] else guertel[0])
+	elif e.is_action_pressed("waffe2"): nimm_waffe(&"" if waffe == guertel[1] else guertel[1])
+	elif e.is_action_pressed("waffe_weg"): nimm_waffe(&"")
+	elif e.is_action_pressed("alles"): nachladen()
 
 func _process(dt: float) -> void:
 	# Der Kopf haengt nicht an der Physik (60x pro Sekunde), sonst ruckelt das Umsehen
-	kopf.global_position = get_global_transform_interpolated().origin + Vector3(0, _kopf_y, 0)
-	kopf.rotation = Vector3(_blick.y, _blick.x, 0)
+	_ruettel = _ruettel.lerp(Vector2.ZERO, 1 - exp(-9 * dt))
+	if lebt:
+		kopf.global_position = get_global_transform_interpolated().origin + Vector3(0, _kopf_y, 0)
+		kopf.rotation = Vector3(clampf(_blick.y + _ruettel.y, -1.55, 1.55), _blick.x + _ruettel.x, 0.5 if liegt else _ruettel.x * 0.6)
+	else: _zuschauen(dt)
 	if lampe.visible and (zustand.lampe <= 0 or not inventar.hat(&"lampe")): lampe.visible = false
 	lampe.light_energy = 9.0 * (1.0 if zustand.lampe > 12 else 0.35 + 0.3 * randf())
-	_benutzen(dt)
+	kamera.fov = lerpf(kamera.fov, 72.0 - (22.0 if zielt() and waffe == &"sturmgewehr" else (12.0 if zielt() else 0.0)), 1 - exp(-14 * dt))
+	_benutzen(dt); _kaempfen(dt); _schlafend(dt)
+	if liegt and lebt:
+		rest -= dt
+		if rest <= 0: sterben()
+	if zustand.gesundheit < 30 and lebt:
+		_herz -= dt
+		if _herz <= 0: _herz = 0.95; ton("herz", -14.0 + (30 - zustand.gesundheit) * 0.25)
+	_sicher -= dt
+	if _sicher <= 0: _sicher = 5.0; Netz.figurstand()
 
 func _physics_process(dt: float) -> void:
 	var r := Vector2.ZERO
 	var ducken: bool = form.shape.height < 1.5
-	if bedienbar:
+	if bedienbar and not liegt:
 		r = Input.get_vector("links", "rechts", "vor", "zurueck")
 		ducken = Input.is_action_pressed("ducken") or (ducken and decke.is_colliding())
 	elif not decke.is_colliding(): ducken = false
 	rotation.y = _blick.x
 	var h := 1.05 if ducken else 1.8
 	form.shape.height = h; form.position.y = h / 2
-	_hoehe = lerpf(_hoehe, h - 0.12, 1.0 - exp(-12 * dt))
-	var tempo := SCHLEICHEN if ducken else (RENNEN if Input.is_action_pressed("rennen") and r.y < 0 else GEHEN)
+	_hoehe = lerpf(_hoehe, 0.35 if liegt else h - 0.12, 1.0 - exp(-(4 if liegt else 12) * dt))
+	betaeubt = maxf(betaeubt - dt, 0)
+	var will_rennen: bool = Input.is_action_pressed("rennen") and r.y < 0 and not zielt() and _laden < 0 and betaeubt <= 0
+	if will_rennen and ausdauer <= 0: _rennt = false
+	var tempo := SCHLEICHEN if ducken else (RENNEN if will_rennen and ausdauer > (0.0 if _rennt else 15.0) else GEHEN)
 	_rennt = tempo == RENNEN and r != Vector2.ZERO
+	ausdauer = clampf(ausdauer + (-7.0 if _rennt else (13.0 if zustand.satt > 15 else 6.0)) * dt, 0, 100)
 	if zustand.waerme < 25 or zustand.gesundheit < 30: tempo *= 0.78
+	if zielt(): tempo *= 0.55
+	if betaeubt > 0: tempo *= 0.25
 	# schweres Gepaeck bremst etwas
 	tempo *= 1.0 - 0.15 * inventar.gewicht() / Inventar.MAX_KG
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
@@ -85,14 +127,16 @@ func _physics_process(dt: float) -> void:
 	velocity.x = lerpf(velocity.x, ziel.x, zug)
 	velocity.z = lerpf(velocity.z, ziel.z, zug)
 	if not is_on_floor(): velocity.y -= 11.0 * dt
-	elif bedienbar and Input.is_action_just_pressed("springen") and not ducken: velocity.y = SPRUNG
-	move_and_slide()
+	elif bedienbar and not liegt and Input.is_action_just_pressed("springen") and not ducken and ausdauer > 8: velocity.y = SPRUNG; ausdauer -= 8
+	if lebt: move_and_slide()
 	# herumliegende Dinge leicht wegschieben
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i)
 		if k.get_collider() is RigidBody3D: k.get_collider().apply_impulse(-k.get_normal() * 0.05, k.get_position() - k.get_collider().global_position)
 	var v := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and v > 0.4:
+	laut = 0.0
+	if is_on_floor() and v > 0.4 and lebt:
+		laut = 2.0 if ducken else (12.0 if v > 3.4 else 6.0)
 		_schritt += v * dt
 		_schwank = lerpf(_schwank, minf(v / RENNEN, 1), 0.1)
 		if _schritt > (1.45 if v < 3.2 else 1.95):
@@ -100,10 +144,17 @@ func _physics_process(dt: float) -> void:
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
 	var p := _schritt / (1.45 if v < 3.2 else 1.95) * PI
 	_kopf_y = _hoehe - sin(p) * 0.028 * _schwank
+	haende.gehen = clampf(v / RENNEN, 0, 1); haende.rennt = _rennt; haende.umsehen(_blick, dt)
+
+func geduckt() -> bool: return form.shape.height < 1.5
+## Was die anderen von mir sehen
+func lage() -> Array:
+	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0)
+	return [global_position, _blick, velocity, f, waffe]
 
 func _benutzen(dt: float) -> void:
 	var neu: Node = null
-	if bedienbar and bauen.plan == &"" and strahl.is_colliding():
+	if bedienbar and not liegt and bauen.plan == &"" and strahl.is_colliding():
 		var k := strahl.get_collider() as Node
 		if k and k.has_method("benutzen") and not k.is_queued_for_deletion(): neu = k
 	if not is_instance_valid(_ziel): _ziel = null
@@ -121,7 +172,7 @@ func _benutzen(dt: float) -> void:
 	if zwei != "" and not zwei.begins_with("!") and Input.is_action_pressed("zerlegen"):
 		if _x_halten == 0: ton("zerlegen", -8)
 		_x_halten += dt
-		if _x_halten >= ZERLEGEN: _x_halten = 0; zaehler.zerlegt += 1; _ziel.zerlegen(self); ton("zerlegen", -5); _ziel = null
+		if _x_halten >= ZERLEGEN: _x_halten = 0; zaehler.zerlegt += 1; ton("zerlegen", -5); _ziel.zerlegen(self); _ziel = null
 		return
 	_x_halten = 0
 	# E: benutzen. "!" am Anfang heisst: geht gerade nicht
@@ -134,20 +185,144 @@ func _benutzen(dt: float) -> void:
 		if _halten >= dauer: _halten = 0; _begonnen = false; _ziel.benutzen(self)
 	else: _halten = 0; _begonnen = false
 
+# ---- Waffen ----
+func zielt() -> bool: return bedienbar and not liegt and Waffen.ist_schuss(waffe) and _laden < 0 and Input.is_action_pressed("zielen")
+func nimm_waffe(a: StringName) -> void:
+	if a != &"" and not inventar.hat(a): a = &""
+	if a == waffe: return
+	waffe = a; _laden = -1; haende.waffe(a); _abkling = 0.35; _treffer_in = -1; ton("nehmen", -16)
+	if a != &"": guertel[1 if Waffen.ist_schuss(a) else 0] = a
+func _einstecken(a: StringName) -> void:
+	if not Waffen.ist_waffe(a): return
+	var p := 1 if Waffen.ist_schuss(a) else 0
+	if guertel[p] == &"" or not inventar.hat(guertel[p]): guertel[p] = a
+func vorrat() -> int: return patronen.get(Waffen.ARTEN[waffe].munition, 0) if Waffen.ist_schuss(waffe) else 0
+func nachladen() -> void:
+	if not Waffen.ist_schuss(waffe) or _laden >= 0: return
+	var d: Dictionary = Waffen.ARTEN[waffe]
+	if magazin.get(waffe, 0) >= d.magazin: return
+	if vorrat() <= 0: meldung("Keine %s mehr." % Beute.daten(d.munition).name); return
+	_laden = 0.0; ton("laden", -8)
+
+func _kaempfen(dt: float) -> void:
+	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
+	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
+	if waffe != &"" and not inventar.hat(waffe): nimm_waffe(&"")
+	var a: StringName = waffe if waffe != &"" else &"faust"; var d: Dictionary = Waffen.ARTEN[a]
+	var wand := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position - kamera.global_basis.z * 0.75, 1)
+	haende.eng = move_toward(haende.eng, 1.0 if d.halt == "gewehr" and get_world_3d().direct_space_state.intersect_ray(wand) else 0.0, dt * 6)
+	if _laden >= 0:
+		_laden += dt / d.laden
+		if _laden >= 1:
+			_laden = -1; var n: int = mini(d.magazin - magazin.get(waffe, 0), patronen[d.munition]); patronen[d.munition] -= n; magazin[waffe] = magazin.get(waffe, 0) + n
+	if _treffer_in >= 0:
+		_treffer_in -= dt
+		if _treffer_in < 0: _hieb_trifft(d)
+	if not bedienbar or liegt or schlaeft or bauen.plan != &"" or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not OS.has_environment("SPIEL_TEST"): return
+	if Waffen.ist_schuss(a):
+		if (Input.is_action_pressed("angriff") if d.get("auto", false) else Input.is_action_just_pressed("angriff")) and _abkling <= 0:
+			if _laden >= 0 and a == &"schrotflinte" and magazin.get(a, 0) > 0: _laden = -1
+			if _laden < 0: schiesse(a, d)
+	elif Input.is_action_pressed("angriff") and _abkling <= 0:
+		if ausdauer < 5: return
+		var muede := 1.0 + 0.6 * (1.0 - clampf(ausdauer / 40.0, 0, 1)); _abkling = d.dauer * muede; _treffer_in = _abkling * 0.42; ausdauer = maxf(ausdauer - d.ausdauer, 0)
+		haende.schlag(_abkling); ton("hieb", -12.0, 0.1); Netz.zeige("hieb", [Netz.id(), _abkling], false)
+	elif Input.is_action_just_pressed("zielen") and _abkling <= 0 and ausdauer > 10:
+		_abkling = 0.7; ausdauer -= 10; haende.schlag(0.45); ton("hieb", -16.0, 0.1)
+		var z := _vor_mir(1.9, 0.35)
+		if z.has("collider") and z.collider.has_method("host_treffer"): Netz.bitte(z.collider, "treffer", [4.0, -kamera.global_basis.z, false, 1.3, true]); ton("treffer", -12)
+
+## Naechstes Ziel vor der Figur, mit etwas Breite, damit Schlaege nicht pixelgenau sein muessen
+func _vor_mir(weite: float, breite: float) -> Dictionary:
+	var raum := get_world_3d().direct_space_state; var von := kamera.global_position; var b := kamera.global_basis; var erstes := {}
+	for v: Vector2 in [Vector2.ZERO, Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(-0.5, -0.5), Vector2(0.5, -0.5)]:
+		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * v.x + b.y * v.y) * breite).normalized() * weite, 1 | 2 | 16); f.exclude = [get_rid()]
+		var t := raum.intersect_ray(f)
+		if t and t.collider.has_method("host_treffer"): return t
+		if t and erstes.is_empty() and v == Vector2.ZERO: erstes = t
+	return erstes
+func _hieb_trifft(d: Dictionary) -> void:
+	var t := _vor_mir(d.weite, 0.28)
+	if t.is_empty(): return
+	if t.collider.has_method("host_treffer"):
+		var hinten: bool = d.has("hinten") and t.collider.ahnungslos()
+		Netz.bitte(t.collider, "treffer", [d.schaden * (d.hinten if hinten else 1.0) * randf_range(0.9, 1.1), -kamera.global_basis.z, t.position.y > t.collider.global_position.y + 1.5, 0.45, true]); hud.treffer(); Netz.zeige("treffer", [t.position, "koerper"])
+	else: Netz.zeige("treffer", [t.position, "hart"]); Netz.bitte(Netz.runde, "laerm", [global_position, d.laerm])
+	_ruettel += Vector2(0.012, -0.014)
+
+func schiesse(a: StringName, d: Dictionary) -> void:
+	_abkling = d.dauer
+	if magazin.get(a, 0) <= 0:
+		ton("leer", -10); _abkling = 0.3
+		if vorrat() > 0: nachladen()
+		return
+	magazin[a] -= 1; haende.rueckstoss(); var raum := get_world_3d().direct_space_state; var von := kamera.global_position; var enden: Array = []
+	var weit := deg_to_rad(d.streuung * (0.35 if zielt() else 1.0) * (0.8 if geduckt() else 1.0) + (0.0 if a == &"schrotflinte" else _streu) + minf(velocity.length(), 5) * (0.1 if zielt() else 0.5))
+	var schaden := {}
+	for i in d.get("kugeln", 1):
+		var b := kamera.global_basis; var w := randf() * TAU; var q := sqrt(randf()) * weit
+		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * cos(w) + b.y * sin(w)) * tan(q)) * d.weite, 1 | 2 | 16); f.exclude = [get_rid()]
+		var t := raum.intersect_ray(f)
+		if t.is_empty(): enden.append([f.to, Vector3.ZERO, false]); continue
+		var g: bool = t.collider.has_method("host_treffer"); enden.append([t.position, t.normal, g])
+		if g:
+			var kopf_: bool = (t.position as Vector3).y > t.collider.global_position.y + (1.5 if not t.collider.geduckt else 1.0); var s: float = d.schaden * (2.6 if kopf_ else 1.0) * lerpf(1.0, 0.45, clampf(von.distance_to(t.position) / d.weite, 0, 1))
+			var alt: Array = schaden.get(t.collider, [0.0, false]); schaden[t.collider] = [alt[0] + s, alt[1] or kopf_]
+	for g: Node in schaden: Netz.bitte(g, "treffer", [schaden[g][0], -kamera.global_basis.z, schaden[g][1], d.get("betaeubt", 0.35), false]); hud.treffer(schaden[g][1])
+	Netz.zeige("schuss", [Netz.id(), a, enden]); Netz.bitte(Netz.runde, "laerm", [global_position, d.laerm])
+	_streu = minf(_streu + d.stoss * 0.55, 3.0); var st: float = d.stoss * (0.7 if zielt() else 1.0)
+	_blick += Vector2(randf_range(-0.4, 0.4), 0.7) * 0.011 * st; _ruettel += Vector2(randf_range(-0.4, 0.4), 1) * 0.012 * st
+	if a == &"schrotflinte" and magazin[a] > 0: get_tree().create_timer(0.35).timeout.connect(func() -> void: ton("pumpen", -10))
+
 # ---- Ueberleben ----
 func vergehen(h: float, luft: float) -> void:
-	if not lebt: return
+	if not lebt or liegt: return
 	if schlaeft: luft += 5.0 # Unterlage und Decke
 	zustand.vergehen(h, luft, schlaeft, _rennt and not schlaeft)
 	if lampe.visible: zustand.lampe = maxf(zustand.lampe - 9.0 * h, 0)
-	if zustand.gesundheit <= 0: lebt = false; schlaeft = false; bedienbar = false; hud.ende(false)
+	if zustand.gesundheit <= 0: umfallen()
+
+func umfallen() -> void:
+	if not lebt or liegt: return
+	schlaeft = false; bauen.abbrechen(); hud.schliesse_alles(); haende.waffe(&""); waffe = &""
+	if Netz.allein() or Netz.namen.size() < 2: sterben(); return
+	liegt = true; rest = VERBLUTEN; hud.am_boden(true); Netz.melde_von(self, "%s liegt am Boden und braucht Hilfe!")
+func sterben() -> void:
+	if not lebt: return
+	lebt = false; liegt = false; bedienbar = false; hud.am_boden(false)
+	if not inventar.inhalt.is_empty(): Netz.bitte(Netz.runde, "beutel", [inventar.inhalt.duplicate(), global_position])
+	inventar.leeren(); collision_layer = 0
+	if Netz.allein(): Netz.loeschen(); hud.ende("tot")
+	else: hud.tot(true); Netz.melde_von(self, "%s ist tot.")
+func _zuschauen(dt: float) -> void:
+	for f in Netz.alle_figuren():
+		if f != self and f.lebt:
+			kopf.rotation = Vector3(_blick.y * 0.5 - 0.15, _blick.x, 0); kopf.global_position = kopf.global_position.lerp(f.global_position + Vector3(0, 1.75, 0) + kopf.basis.z * 2.0, 1 - exp(-10 * dt)); return
+
+func netz_schaden(menge: float, von: Vector3, betaeubt_ := 0.0) -> void:
+	if not lebt or liegt: return
+	menge *= 1.0 - zustand.schutz(); zustand.gesundheit = maxf(zustand.gesundheit - menge, 0); zustand.grund = "im Kampf gestorben"; zustand.wunde()
+	betaeubt = maxf(betaeubt, betaeubt_); _ruettel += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.05; hud.getroffen(von, menge); ton("schmerz%d" % randi_range(1, 3), -8); ton("treffer", -8)
+	if schlaeft: aufwachen("Du wirst angegriffen!")
+	if zustand.gesundheit <= 0: umfallen()
+func netz_aufhelfen(wer: String) -> void:
+	if not liegt: return
+	liegt = false; zustand.gesundheit = 30; zustand.waerme = maxf(zustand.waerme, 30); zustand.satt = maxf(zustand.satt, 15); hud.am_boden(false); meldung("%s hat dir aufgeholfen." % wer)
+## Neuer Tag. Wer gestern gestorben ist, schleppt sich zurueck.
+func netz_morgen(tag: int, ort: Vector3) -> void:
+	if not lebt:
+		lebt = true; collision_layer = 4; zustand = Zustand.new(); zustand.gesundheit = 45; zustand.satt = 40; zustand.waerme = 60; global_position = ort + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)); velocity = Vector3.ZERO; reset_physics_interpolation(); hud.tot(false); bedienbar = true
+	if schlaeft: aufwachen("")
+	hud.neuer_tag(tag); Netz.figurstand()
 
 func nutze(art: StringName) -> void:
 	if not inventar.hat(art): return
+	if Waffen.ist_waffe(art): nimm_waffe(art); return
 	if art in Zustand.WARM:
 		if art in zustand.an: meldung("Davon trägst du schon eins."); return
 		zustand.an.append(art); inventar.weg(art); ton("nehmen"); return
-	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); bekommen(&"stoff", global_position); bekommen(&"stoff", global_position); return
+	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); netz_bekommen([&"stoff", &"stoff"]); return
+	if not Beute.daten(art).has("wirkung"): return
 	var warm := welt.feuer_nah(global_position)
 	zustand.nutze(art, warm); inventar.weg(art)
 	var w: Dictionary = Beute.daten(art).wirkung
@@ -159,59 +334,69 @@ func ausziehen(art: StringName) -> void:
 	if not inventar.passt(art): meldung("Der Rucksack ist zu schwer dafür."); return
 	zustand.an.erase(art); inventar.hinzu(art); ton("nehmen")
 
-## Bekommt etwas. Was nicht in den Rucksack passt, faellt auf den Boden.
-func bekommen(art: StringName, ort: Vector3) -> void:
-	if inventar.hinzu(art): return
-	_fallen(art, ort + Vector3(randf_range(-0.3, 0.3), 0.5 + randf() * 0.4, randf_range(-0.3, 0.3)))
-	meldung("Rucksack voll. Der Rest liegt am Boden.")
+## Bekommt Dinge. Was nicht in den Rucksack passt, faellt auf den Boden.
+func netz_bekommen(dinge: Array, ort := Vector3.INF) -> void:
+	var rest_ := false
+	for art: StringName in dinge:
+		if _munition(art): continue
+		if inventar.hinzu(art): _einstecken(art); continue
+		rest_ = true; _fallen(art, (global_position if ort == Vector3.INF else ort) + Vector3(randf_range(-0.3, 0.3), 0.5 + randf() * 0.4, randf_range(-0.3, 0.3)), Vector3.ZERO)
+	if rest_: meldung("Rucksack voll. Der Rest liegt am Boden.")
+func _munition(art: StringName) -> bool:
+	if not Beute.daten(art).has("patronen"): return false
+	patronen[art] += Beute.daten(art).patronen; inventar.geaendert.emit(); return true
 
-func _fallen(art: StringName, ort: Vector3) -> Gegenstand:
-	var g: Gegenstand = load("res://szenen/gegenstand.tscn").instantiate()
-	g.art = art
-	get_parent().add_child(g)
-	g.global_position = ort
-	g.rotation.y = randf() * TAU
-	g.reset_physics_interpolation()
-	return g
+func _fallen(art: StringName, ort: Vector3, v: Vector3) -> void: Netz.bitte(Netz.runde, "fallen", [art, ort, v])
 
+# ---- Schlafen: die Nacht vergeht schnell, sobald alle liegen ----
 func schlafen(bett: Node3D) -> void:
-	if schlaeft or not lebt: return
-	schlaeft = true; bedienbar = false; velocity = Vector3.ZERO; lampe.visible = false; _bett = bett
-	var bis: float = welt.stunde + fposmod(7.0 - welt.uhr(), 24.0)
-	await hud.blende(1.0, 0.8)
-	var warum := ""
-	while schlaeft and welt.stunde < bis:
-		var schritt := minf(get_process_delta_time() * 2.4, 0.1)
-		welt.vergehen(minf(schritt, bis - welt.stunde + 0.001))
-		hud.schlaf_uhr(welt.uhrzeit())
-		if zustand.waerme < 10: warum = "Du wachst zitternd auf. Hier ist es zu kalt."; break
-		await get_tree().process_frame
-	if not lebt: return
-	schlaeft = false
-	await hud.blende(0.0, 0.8)
+	if schlaeft or not lebt or liegt: return
+	schlaeft = true; bedienbar = false; velocity = Vector3.ZERO; lampe.visible = false; _bett = bett; hud.blende(1.0, 0.8)
+func _schlafend(_dt: float) -> void:
+	if not schlaeft: return
+	hud.schlaf_uhr(welt.uhrzeit() + ("" if welt.schnell else "\nWarte auf die anderen …"))
+	if Input.is_action_just_pressed("springen") and not welt.schnell: aufwachen("")
+	elif zustand.waerme < 10: aufwachen("Du wachst zitternd auf. Hier ist es zu kalt.")
+	elif not welt.ist_nacht() and welt.uhr() >= 7.0 and welt.uhr() < 12: aufwachen("")
+func aufwachen(warum: String) -> void:
+	if not schlaeft: return
+	schlaeft = false; hud.blende(0.0, 0.8)
 	if not hud.offen(): bedienbar = true
 	if warum != "": meldung(warum)
 
 func zeige_koffer(k: Node) -> void:
 	hud.oeffne_rucksack(k)
 
-func aufgehoben(art: StringName) -> void:
-	ton("nehmen")
-	meldung("%s eingesteckt" % Beute.daten(art).name)
+func netz_aufgehoben(art: StringName) -> void:
+	netz_bekommen([art]); ton("nehmen")
+	meldung("%s eingesteckt" % Beute.daten(art).name if not Beute.daten(art).has("patronen") else "%d × %s" % [Beute.daten(art).patronen, Beute.daten(art).name])
+func netz_meldung(t: String) -> void: meldung(t)
+func netz_ende(wie: String) -> void: hud.ende(wie)
 
 func meldung(t: String) -> void:
 	hud.meldung(t)
 
 func ablegen(art: StringName) -> void:
-	if not inventar.weg(art): return
+	if Beute.daten(art).has("patronen"):
+		if patronen[art] < Beute.daten(art).patronen: return
+		patronen[art] -= Beute.daten(art).patronen
+	elif not inventar.weg(art): return
 	var vor := -kamera.global_basis.z
 	# nicht durch eine Wand hindurch ablegen
 	var frage := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position + vor * 0.9, 1)
-	var treffer := get_world_3d().direct_space_state.intersect_ray(frage)
-	var g := _fallen(art, (treffer.position - vor * 0.3) if treffer else kamera.global_position + vor * 0.7)
-	g.linear_velocity = vor * 0.6
+	var treffer_ := get_world_3d().direct_space_state.intersect_ray(frage)
+	_fallen(art, (treffer_.position - vor * 0.3) if treffer_ else kamera.global_position + vor * 0.7, vor * 0.6)
 	ton("nehmen")
+
+# ---- Speichern ----
+func merken() -> Dictionary:
+	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt}
+func erinnern(d: Dictionary) -> void:
+	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
+	patronen.merge(d.patronen, true); magazin = d.magazin; guertel.assign(d.guertel); zaehler.merge(d.zaehler, true)
+	global_position = d.ort + Vector3(0, 0.05, 0); _blick = d.blick; velocity = Vector3.ZERO; reset_physics_interpolation(); inventar.geaendert.emit()
 
 func ton(n: String, db := -10.0, streu := 0.05) -> void:
 	var t := AudioStreamPlayer.new(); t.stream = load("res://sounds/%s.wav" % n); t.volume_db = db; t.pitch_scale = randf_range(1 - streu, 1 + streu)
 	add_child(t); t.finished.connect(t.queue_free); t.play()
+func netz_besiegt(_wer: String) -> void: zaehler.besiegt += 1

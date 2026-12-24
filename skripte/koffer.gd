@@ -1,9 +1,7 @@
 @tool
 class_name Koffer
-extends StaticBody3D
+extends Behaelter
 ## Ein Koffer zum Durchsuchen. Art und Farbe lassen sich rechts im Inspektor einstellen.
-
-signal geaendert
 
 enum Art { GROSS, KABINE, STOFF }
 const MODELLE := ["koffer_gross", "koffer_kabine", "koffer_stoff"]
@@ -18,16 +16,14 @@ const KLEIDER := [Color(0.13, 0.17, 0.25), Color(0.36, 0.35, 0.33), Color(0.30, 
 @export var steht := false:
 	set(w): steht = w; _neu()
 
-var inhalt: Array[StringName] = []
-var offen := false
-var durchsucht := false
 var _deckel: Node3D
 var _kipp: Node3D
 var _form: CollisionShape3D
 var _auslage: Node3D
 
 func _ready() -> void:
-	_bauen()
+	titel = "Koffer"; suchzeit = 1.1; tabelle = ["koffer_gross", "koffer_kabine", "koffer_stoff"][art]; geraeusch = "reissverschluss" if art == Art.STOFF else "deckel"
+	_bauen(); super()
 	if not Engine.is_editor_hint(): add_to_group("koffer")
 
 func _neu() -> void:
@@ -71,10 +67,6 @@ func _stellung(t: float) -> void:
 	_kipp.position = kante - _kipp.basis * kante
 	_form.transform = _kipp.transform * Transform3D(Basis(), Vector3(0, m.y / 2, 0))
 
-func fuellen(zufall: RandomNumberGenerator) -> void:
-	inhalt = Beute.wuerfle(art, zufall)
-	_auslegen()
-
 func _auslegen() -> void:
 	for k in _auslage.get_children(): k.queue_free()
 	var m: Vector3 = MASSE[art]
@@ -93,44 +85,25 @@ func _ergibt() -> Array:
 func zweit(_sp: Node) -> String:
 	if not offen or inhalt.size() > 0: return ""
 	return "Koffer zerlegen  (%s)" % Beute.liste(_ergibt())
-func zerlegen(sp: Node) -> void:
-	for a: StringName in _ergibt(): sp.bekommen(a, global_position)
-	queue_free()
+func zerlegen(_sp: Node) -> void: Netz.bitte(self, "zerlege")
+func host_zerlege(id: int) -> void:
+	if not offen or inhalt.size() > 0: return
+	Netz.an(id, "bekommen", [_ergibt(), global_position]); Netz.entferne(self)
 
-# ---- Benutzen (wird von der Spielfigur aufgerufen) ----
 func hinweis(_sp: Node) -> String:
 	if not offen: return "Koffer öffnen"
 	return "Koffer durchsuchen" if inhalt.size() > 0 else ""
 
-func dauer() -> float:
-	return 0.0 if offen else 1.1
-
-func beginnt() -> void:
-	_ton("reissverschluss" if art == Art.STOFF else "deckel")
-
 func benutzen(sp: Node) -> void:
-	if offen:
-		sp.zeige_koffer(self)
-		return
-	offen = true; durchsucht = true; sp.zaehler.koffer += 1
+	if offen: sp.zeige_koffer(self); return
+	sp.zaehler.koffer += 1; Netz.bitte(self, "oeffne")
+	await get_tree().create_timer(1.15 if steht else 0.6).timeout
+	if is_instance_valid(sp) and is_inside_tree(): sp.zeige_koffer(self)
+
+func _aufgehen(frisch: bool) -> void:
+	if not frisch: _stellung(0.0); _deckel.rotation.z = deg_to_rad(112); return
 	var tw := create_tween()
 	if steht:
 		tw.tween_method(_stellung, 1.0, 0.0, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tw.tween_callback(_ton.bind("deckel"))
 	tw.tween_property(_deckel, "rotation:z", deg_to_rad(112), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_callback(func() -> void: sp.zeige_koffer(self))
-
-## Einzige Stelle, an der etwas den Koffer verlaesst. Im Koop entscheidet hier spaeter der Host.
-func entnehmen(ding: StringName, ziel: Inventar) -> bool:
-	if ding not in inhalt or not ziel.hinzu(ding): return false
-	inhalt.erase(ding); _auslegen(); geaendert.emit()
-	return true
-
-func hineinlegen(ding: StringName, quelle: Inventar) -> bool:
-	if not quelle.weg(ding): return false
-	inhalt.append(ding); _auslegen(); geaendert.emit()
-	return true
-
-func _ton(n: String) -> void:
-	var t := AudioStreamPlayer3D.new(); t.stream = load("res://sounds/%s.wav" % n); t.pitch_scale = randf_range(0.92, 1.08)
-	add_child(t); t.finished.connect(t.queue_free); t.play()

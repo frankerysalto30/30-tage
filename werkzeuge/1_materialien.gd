@@ -26,6 +26,11 @@ func _init() -> void:
 	m("flugzeug", "lack", Color(0.80, 0.82, 0.84), 5.0); m("leitwerk", "lack", Color(0.10, 0.22, 0.36), 5.0)
 	m("gummi", "gummi", Color(1.1, 1.1, 1.1), 0.6); m("schwarz", "kunststoff", Color(0.035, 0.035, 0.038), 0.4, 1.0)
 	m("bretter", "bretter", Color(0.9, 0.88, 0.85), 1.1); m("tonne", "tonne", Color.WHITE, 0.9); m("kohle", "bretter", Color(0.10, 0.085, 0.075), 0.8); m("plane", "kunststoff", Color(0.075, 0.13, 0.115), 0.7, 1.1, 0, 0, 0.6)
+	# Menschen und Waffen
+	m("jacke", "stoff", Color(0.10, 0.12, 0.15), 0.20, 1.0, 0, 0, 0.9); m("hose", "stoff", Color(0.09, 0.09, 0.10), 0.14, 1.0, 0, 0, 0.8); m("stiefel", "leder", Color(0.045, 0.038, 0.032), 0.35); m("sohle", "gummi", Color.WHITE, 0.3); m("handschuh", "leder", Color(0.05, 0.05, 0.055), 0.16); m("tuch", "strick", Color(0.14, 0.13, 0.12), 0.20); m("muetze", "strick", Color(0.07, 0.07, 0.08), 0.18); m("weste", "stoff", Color(0.05, 0.055, 0.06), 0.18); m("rucksack", "stoff", Color(0.13, 0.12, 0.09), 0.2); m("guertel", "leder", Color(0.03, 0.028, 0.026), 0.2)
+	m("haut", "leder", Color(0.62, 0.42, 0.33), 0.10, 0.95, 0, 0, 0.25); m("augapfel", "", Color(0.62, 0.58, 0.55), 1, 0.15); m("iris", "", Color(0.05, 0.035, 0.025), 1, 0.08)
+	m("waffenstahl", "metall", Color(0.10, 0.105, 0.115), 0.35, 1.15, 0.85, 0, 0.3); m("messing", "metall", Color(0.62, 0.42, 0.16), 0.2, 0.9, 1.0, 0, 0.2); m("karton", "wand", Color(0.42, 0.31, 0.20), 0.6); m("glas_optik", "", Color(0.03, 0.05, 0.09), 1, 0.05, 0.4)
+	var lp := m("leuchtpunkt", "", Color(1, 0.05, 0.03)); lp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; lp.albedo_color = Color(5, 0.25, 0.1); ResourceSaver.save(lp, "res://materialien/leuchtpunkt.tres")
 	# Kleinteile (Beute): feinere Oberflaeche ohne Abplatzer
 	m("rot_klein", "kunststoff", Color(0.44, 0.035, 0.03), 0.25, 0.9, 0, 0, 0.12); m("schwarz_klein", "kunststoff", Color(0.03, 0.03, 0.033), 0.25, 1.0, 0, 0, 0.12); m("gelb_klein", "kunststoff", Color(0.80, 0.52, 0.05), 0.25, 0.8, 0, 0, 0.12); m("metall_klein", "metall", Color(0.75, 0.76, 0.78), 0.5, 1.0, 1.0, 0, 0.25)
 	m("huelle", "kunststoff", Color(0.1, 0.16, 0.24), 0.5, 0.85); m("huelle_stoff", "stoff", Color(0.1, 0.1, 0.1), 0.22, 1.0, 0, 0, 1.3)

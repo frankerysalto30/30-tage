@@ -52,13 +52,15 @@ func besitzer(k: Node) -> void:
 func _initialize() -> void:
 	await process_frame
 	z.seed = 11
-	w = Node3D.new(); w.name = "Raum"; w.set_script(load("res://skripte/raum.gd")); root.add_child(w)
+	w = Node3D.new(); w.name = "Raum"; root.add_child(w)
 	_huelle(); _fenster(); _moebel(); _koffer(); _licht(); _draussen()
 	gruppe = w
 	var we := Node.new(); we.set_script(load("res://skripte/welt.gd")); dazu(we, "Welt")
 	var lo := StaticBody3D.new(); lo.set_script(load("res://skripte/loch.gd")); lo.collision_layer = 8; lo.collision_mask = 0; dazu(lo, "KaputteScheibe", Vector3(-B / 2 + (LOCH + 0.5) * 2.6, 1.45, -8.1)); var lf := CollisionShape3D.new(); var lb := BoxShape3D.new(); lb.size = Vector3(2.3, 2.3, 0.3); lf.shape = lb; dazu(lf, "Form", Vector3.ZERO, Vector3.ZERO, lo)
 	var s: Node3D = load("res://szenen/spieler.tscn").instantiate(); dazu(s, "Spieler", Vector3(-8.6, 0.02, 6.6), Vector3(0, -47, 0))
+	var ein := Marker3D.new(); ein.add_to_group("eingang", true); dazu(ein, "Eingang", Vector3(-B / 2 + 1.0, 0, -5), Vector3(0, -90, 0))
 	besitzer(w)
+	w.set_script(load("res://skripte/raum.gd"))
 	var ps := PackedScene.new(); var e := ps.pack(w); assert(e == OK)
 	print("gespeichert: ", ResourceSaver.save(ps, "res://szenen/raum.tscn")); quit()
 

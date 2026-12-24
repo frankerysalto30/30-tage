@@ -63,8 +63,7 @@ func setzen() -> bool:
 	var p := plan; var k: Dictionary = Bauwerk.PLAENE[p].kosten
 	if not reicht(k): abbrechen(); return false
 	bezahlen(k)
-	var b := Bauwerk.neu(p); b.position = _geist.global_position; b.rotation.y = _drehung
-	sp.get_parent().add_child(b, true); sp.ton("bauen", -4); sp.zaehler.gebaut += 1
+	Netz.bitte(Netz.runde, "bauen", [p, _geist.global_position, _drehung]); sp.ton("bauen", -4); sp.zaehler.gebaut += 1
 	abbrechen(); return true
 
 func _unhandled_input(e: InputEvent) -> void:

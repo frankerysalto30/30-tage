@@ -7,16 +7,19 @@ var maus := 1.0
 var laut := 0.8
 var stufe := 1
 var vollbild := true
+var name_ := "Spieler"        # so sehen dich die Mitspieler
 
 func _enter_tree() -> void:
-	for t: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["springen", KEY_SPACE], ["rennen", KEY_SHIFT], ["ducken", KEY_CTRL, KEY_C], ["benutzen", KEY_E], ["lampe", KEY_F], ["rucksack", KEY_TAB, KEY_I], ["pause", KEY_ESCAPE], ["alles", KEY_R], ["zerlegen", KEY_X], ["bauen", KEY_B]]:
+	for t: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["springen", KEY_SPACE], ["rennen", KEY_SHIFT], ["ducken", KEY_CTRL, KEY_C], ["benutzen", KEY_E], ["lampe", KEY_F], ["rucksack", KEY_TAB, KEY_I], ["pause", KEY_ESCAPE], ["alles", KEY_R], ["zerlegen", KEY_X], ["bauen", KEY_B], ["waffe1", KEY_1], ["waffe2", KEY_2], ["waffe_weg", KEY_3, KEY_H]]:
 		InputMap.add_action(t[0])
 		for i in range(1, t.size()):
 			var e := InputEventKey.new(); e.physical_keycode = t[i]; InputMap.action_add_event(t[0], e)
+	for t: Array in [["angriff", MOUSE_BUTTON_LEFT], ["zielen", MOUSE_BUTTON_RIGHT]]:
+		InputMap.add_action(t[0]); var e := InputEventMouseButton.new(); e.button_index = t[1]; InputMap.action_add_event(t[0], e)
 	var c := ConfigFile.new()
 	if c.load(DATEI) == OK:
 		maus = clampf(c.get_value("s", "maus", maus), 0.2, 3.0); laut = clampf(c.get_value("s", "laut", laut), 0, 1)
-		stufe = clampi(c.get_value("s", "stufe", stufe), 0, 2); vollbild = c.get_value("s", "vollbild", vollbild)
+		stufe = clampi(c.get_value("s", "stufe", stufe), 0, 2); vollbild = c.get_value("s", "vollbild", vollbild); name_ = str(c.get_value("s", "name_", name_)).left(16)
 
 func _ready() -> void:
 	get_tree().scene_changed.connect(anwenden)
@@ -24,7 +27,7 @@ func _ready() -> void:
 
 func speichern() -> void:
 	var c := ConfigFile.new()
-	for k: String in ["maus", "laut", "stufe", "vollbild"]: c.set_value("s", k, get(k))
+	for k: String in ["maus", "laut", "stufe", "vollbild", "name_"]: c.set_value("s", k, get(k))
 	c.save(DATEI)
 
 func anwenden() -> void:

@@ -13,7 +13,7 @@ var _ton: AudioStreamPlayer3D
 
 func _ready() -> void:
 	super()
-	add_to_group("feuer")
+	add_to_group("feuer"); add_to_group("merkbar")
 	_licht = OmniLight3D.new(); _licht.position.y = 1.0; _licht.light_color = Color(1.0, 0.50, 0.18); _licht.omni_range = 9.5; _licht.omni_attenuation = 1.2; _licht.shadow_enabled = true; _licht.light_volumetric_fog_energy = 0.5; add_child(_licht)
 	_flammen = _teilchen(38, 0.8, Vector3(0.16, 0.03, 0.16), 0.95, 0.29, [Color(1.0, 0.70, 0.28, 0.0), Color(1.0, 0.42, 0.09, 0.55), Color(0.85, 0.16, 0.03, 0.30), Color(0.2, 0.03, 0.01, 0.0)], 1.7); _flammen.position.y = 0.52
 	_funken = _teilchen(14, 1.6, Vector3(0.14, 0.02, 0.14), 1.5, 0.014, [Color(1, 0.8, 0.4, 1), Color(1, 0.4, 0.1, 1), Color(0.6, 0.1, 0.0, 0)], 6.0); _funken.position.y = 0.7
@@ -44,7 +44,7 @@ func _process(_dt: float) -> void:
 func brennen(h: float) -> void:
 	if not an: return
 	vorrat -= h
-	if vorrat <= 0: vorrat = 0; an = false; _zeige()
+	if vorrat <= 0: vorrat = 0; an = false; _zeige(); Netz.stand(self)
 
 func _brennstoff(sp: Node) -> StringName:
 	for a: StringName in BRENNSTOFF:
@@ -66,10 +66,16 @@ func dauer() -> float: return 1.2 if not an and vorrat > 0 else 0.0
 
 func benutzen(sp: Node) -> void:
 	if not an and vorrat > 0:
-		if sp.inventar.hat(&"feuerzeug"): an = true; _zeige(); sp.ton("anzuenden", -6)
+		if sp.inventar.hat(&"feuerzeug"): sp.ton("anzuenden", -6); Netz.bitte(self, "anzuenden")
 		return
 	var b := _brennstoff(sp)
 	if b == &"" or vorrat + 0.5 > VOLL: return
-	sp.inventar.weg(b); vorrat = minf(vorrat + BRENNSTOFF[b], VOLL); sp.ton("bauen", -14)
+	sp.inventar.weg(b); sp.ton("bauen", -14); Netz.bitte(self, "nachlegen", [b])
+func host_anzuenden(_id: int) -> void:
+	if vorrat > 0: an = true; _zeige(); Netz.stand(self)
+func host_nachlegen(_id: int, b: StringName) -> void:
+	vorrat = minf(vorrat + BRENNSTOFF[b], VOLL); Netz.stand(self)
+func merken() -> Dictionary: return {"v": vorrat, "a": an}
+func erinnern(d: Dictionary) -> void: vorrat = d.v; an = d.a; _zeige()
 
 func zweit(sp: Node) -> String: return "" if an else super(sp)

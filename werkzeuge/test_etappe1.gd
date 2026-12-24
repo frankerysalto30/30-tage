@@ -58,7 +58,7 @@ func _initialize() -> void:
 	inv.inhalt.clear(); for i in 30: inv.hinzu(&"jacke")
 	ok(inv.gewicht() <= 12.001 and inv.inhalt.size() == 7, "Rucksack stoppt bei 12 kg (%.1f)" % inv.gewicht())
 	await schau(sp, Vector3(2.0, 0.02, 7.0), Vector3(2.0, 0.6, 5.5)); await tippe(KEY_TAB); ok(hud._rucksack.visible, "Tab oeffnet den Rucksack"); hud._raus(&"jacke"); ok(inv.inhalt.size() == 6, "Ablegen nimmt eins heraus"); await tippe(KEY_TAB); await warte(1.2)
-	var neu := current_scene.get_children().filter(func(x: Node) -> bool: return x is RigidBody3D); ok(neu.size() == 1 and neu[0].global_position.y > -0.05 and neu[0].global_position.y < 1.0, "Abgelegtes liegt am Boden (Hoehe %.2f)" % (neu[0].global_position.y if neu.size() else -9.0))
+	var neu := current_scene.get_node("Dynamik").get_children().filter(func(x: Node) -> bool: return x is RigidBody3D); ok(neu.size() == 1 and neu[0].global_position.y > -0.05 and neu[0].global_position.y < 1.0, "Abgelegtes liegt am Boden (Hoehe %.2f)" % (neu[0].global_position.y if neu.size() else -9.0))
 	await tippe(KEY_ESCAPE); ok(paused and hud._pause.visible, "Esc pausiert"); await bild("pause"); await tippe(KEY_ESCAPE); ok(not paused, "Esc setzt fort")
 	taste(KEY_CTRL, true); await warte(0.5); ok(sp.form.shape.height < 1.2, "Strg duckt"); taste(KEY_CTRL, false); await warte(0.5); ok(sp.form.shape.height > 1.7, "Loslassen steht wieder auf")
 	await bild("ende"); print("Ergebnis: %d Fehler" % fehler); quit(1 if fehler else 0)

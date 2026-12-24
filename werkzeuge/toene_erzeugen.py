@@ -1,0 +1,39 @@
+"""Erzeugt die Kampf- und Bediengeraeusche als sounds/*.wav (alles berechnet, keine fremden Aufnahmen)."""
+import os, wave
+import numpy as np
+S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sounds"); SR = 44100; Z = np.random.default_rng(5)
+def band(n, a, b, w=.35):
+    f = np.fft.rfftfreq(n, 1 / SR); s = np.exp(1j * Z.uniform(0, 2 * np.pi, len(f))); m = np.clip((f - a * (1 - w)) / (a * w + 1), 0, 1) * np.clip((b * (1 + w) - f) / (b * w + 1), 0, 1); x = np.fft.irfft(s * m, n); return x / np.abs(x).max()
+def t(s): return np.arange(int(SR * s)) / SR
+def wav(n, x, g=.8):
+    x = np.asarray(x, float); x = x / np.abs(x).max() * g; k = min(len(x) // 4, 400); x[-k:] *= np.linspace(1, 0, k)
+    with wave.open(f"{S}/{n}.wav", "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((x * 32767).astype("<i2").tobytes())
+def hall(x, laenge=1.3, staerke=.22, tief=2600):
+    n = len(x) + int(SR * laenge); q = np.arange(int(SR * laenge)) / SR; ir = band(len(q), 120, tief) * np.exp(-q * 4.6 / laenge); ir[:int(SR * .012)] = 0
+    y = np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n); y = y / np.abs(y).max() * staerke; y[:len(x)] += x / np.abs(x).max(); return y
+def knall(d, tief, hoch, wumm):
+    q = t(d); x = band(len(q), 200, hoch) * np.exp(-q * tief) + wumm * np.sin(2 * np.pi * (95 * q - 60 * q ** 2)) * np.exp(-q * tief * .55) + .7 * band(len(q), 60, 700) * np.exp(-q * tief * .4); x[:18] += np.linspace(0, 1.4, 18); return np.tanh(x * 2.6)
+wav("schuss_pistole", hall(knall(.5, 26, 9000, .8), 1.5, .20), .85); wav("schuss_gewehr", hall(knall(.45, 24, 11000, .9), 1.6, .17), .85); wav("schuss_schrot", hall(knall(.8, 13, 6000, 1.5), 1.9, .28), .95)
+q = t(.5); wav("taser", np.sign(np.sin(2 * np.pi * 27 * q)) * band(len(q), 1800, 9000) * (np.sin(2 * np.pi * 27 * q) > .35) * np.exp(-q * 3) + .8 * band(len(q), 500, 7000) * np.exp(-q * 70), .5)
+def klack(d, a, b, k): q = t(d); return band(len(q), a, b) * np.exp(-q * k)
+def reihe(l, d):
+    x = np.zeros(int(SR * d))
+    for z, y, g in l: i = int(z * SR); y = y[:len(x) - i]; x[i:i + len(y)] += y * g
+    return x
+wav("leer", klack(.09, 1800, 7000, 70), .3)
+wav("laden", reihe([(.05, klack(.1, 900, 5000, 55), .6), (.35, klack(.12, 300, 2400, 40), .7), (.95, klack(.14, 400, 3200, 38), 1), (1.0, klack(.08, 1500, 7000, 70), .7), (1.35, klack(.09, 1200, 6500, 60), .9), (1.43, klack(.1, 900, 5000, 50), 1)], 1.6), .5)
+wav("patrone", reihe([(0, klack(.07, 900, 5200, 60), .8), (.06, klack(.09, 500, 3000, 45), 1)], .2), .4)
+wav("pumpen", reihe([(0, klack(.12, 500, 4200, 35), .9), (.17, klack(.13, 350, 3600, 32), 1)], .34), .55)
+q = t(.34); h = np.exp(-((q - .13) / .06) ** 2); wav("hieb", band(len(q), 250, 1500) * h + .5 * band(len(q), 1200, 3800) * np.exp(-((q - .15) / .035) ** 2), .4)
+q = t(.32); wav("treffer", np.sin(2 * np.pi * (110 * q - 130 * q ** 2)) * np.exp(-q * 26) + .7 * band(len(q), 150, 1400) * np.exp(-q * 42) + .2 * band(len(q), 1500, 4500) * np.exp(-q * 90), .7)
+q = t(.4); wav("treffer_hart", sum(np.sin(2 * np.pi * f * q) * np.exp(-q * k) * a for f, k, a in ((710, 26, .5), (1330, 34, .4), (2470, 44, .3), (3910, 60, .2))) + .9 * band(len(q), 300, 5000) * np.exp(-q * 70), .5)
+q = t(.5); wav("einschlag", band(len(q), 400, 6000) * np.exp(-q * 45) + .35 * band(len(q), 900, 8000) * np.exp(-q * 11) * (Z.random(len(q)) > .97), .45)
+q = t(1.9); r = .5 + .5 * np.sin(2 * np.pi * 9.5 * q) ** 8; wav("tor", band(len(q), 90, 900) * r * np.minimum(1, q * 5) * np.minimum(1, (1.9 - q) * 6) + .35 * band(len(q), 1200, 5200) * r + .9 * reihe([(1.72, klack(.17, 60, 700, 22), 1)], 1.9), .6)
+q = t(.9); wav("umfallen", reihe([(.0, klack(.3, 60, 420, 18), .8), (.22, klack(.35, 50, 380, 15), 1), (.24, klack(.4, 500, 2600, 16), .25)], .9), .6)
+def stimme(d, f0, f1, form, rau):
+    q = t(d); f = np.linspace(f0, f1, len(q)) * (1 + .02 * np.sin(2 * np.pi * 6 * q)); p = np.cumsum(f) / SR; x = ((p % 1) * 2 - 1) + rau * band(len(q), 200, 4000); X = np.fft.rfft(x); fr = np.fft.rfftfreq(len(x), 1 / SR); H = sum(a / (1 + ((fr - c) / b) ** 2) for c, b, a in form); return np.fft.irfft(X * H, len(x)) * np.minimum(1, q * 40) * np.exp(-q * 2.2 / d)
+A = ((620, 90, 1), (1150, 120, .6), (2500, 200, .25)); O = ((430, 80, 1), (820, 100, .7), (2400, 200, .15))
+wav("schmerz1", stimme(.34, 165, 105, A, .5), .5); wav("schmerz2", stimme(.28, 140, 96, O, .5), .5); wav("schmerz3", stimme(.42, 150, 84, A, .8), .5); wav("tod", stimme(.95, 150, 58, O, .9), .5)
+wav("ruf1", reihe([(0, stimme(.22, 170, 185, A, .4), 1), (.24, stimme(.34, 200, 130, O, .4), 1)], .62), .55); wav("ruf2", stimme(.38, 150, 205, A, .4), .5); wav("ruf3", reihe([(0, stimme(.18, 130, 120, O, .3), .8), (.26, stimme(.30, 125, 145, O, .3), .8)], .6), .4)
+q = t(2.2); wav("funk", band(len(q), 500, 3200) * (.35 + .35 * np.abs(band(len(q), 1, 7))) + .2 * np.sin(2 * np.pi * 1040 * q) * (np.abs(q - .14) < .07), .35)
+q = t(.8); wav("herz", reihe([(0, np.sin(2 * np.pi * 48 * t(.16)) * np.exp(-t(.16) * 22), 1), (.2, np.sin(2 * np.pi * 42 * t(.18)) * np.exp(-t(.18) * 20), .7)], .8), .6)

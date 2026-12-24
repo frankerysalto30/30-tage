@@ -8,7 +8,7 @@ const AUSKUEHLEN := 0.75      # Waermeverlust je Grad darunter
 const AUFWAERMEN := 1.6       # Waermegewinn je Grad darueber
 const SCHADEN_KAELTE := 16.0
 const SCHADEN_HUNGER := 5.0
-const WARM := {&"jacke": 7.0, &"pullover": 4.0}
+const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0}
 
 var satt := 65.0
 var waerme := 80.0
@@ -18,6 +18,12 @@ var an: Array[StringName] = []
 var gefuehlt := 0.0
 var trend := 0.0
 var grund := ""
+
+## Anteil des Schadens, den die Schutzweste schluckt
+func schutz() -> float: return 0.35 if &"weste" in an else 0.0
+## Nach einem Treffer heilt man eine Weile nicht von allein
+func wunde() -> void: _wund = 2.0
+var _wund := 0.0
 
 func kleidung() -> float:
 	var s := 0.0
@@ -34,7 +40,8 @@ func vergehen(h: float, luft: float, schlaeft := false, rennt := false) -> void:
 	var g := 0.0
 	if waerme <= 0: g -= SCHADEN_KAELTE; grund = "erfroren"
 	if satt <= 0: g -= SCHADEN_HUNGER; if waerme > 0: grund = "verhungert"
-	if g == 0 and satt > 40 and waerme > 40: g = 3.0 if schlaeft else 1.5
+	_wund = maxf(_wund - h, 0)
+	if g == 0 and _wund <= 0 and satt > 40 and waerme > 40: g = 3.0 if schlaeft else 1.5
 	gesundheit = clampf(gesundheit + g * h, 0, 100)
 
 ## Wirkung eines Gegenstands. warm = es brennt ein Feuer in der Naehe.

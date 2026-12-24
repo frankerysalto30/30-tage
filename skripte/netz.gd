@@ -1,0 +1,296 @@
+extends Node
+## Zusammen spielen. Einer eroeffnet (Host) und entscheidet alles, was gemeinsam ist: Beute, Gebautes, Feuer, Uhr, Gegner.
+## Allein gespielt laeuft derselbe Weg, nur ohne Leitung.
+##
+## Die drei wichtigsten Aufrufe:
+##   Netz.bitte(objekt, "nimm", [..])   Figur -> Host: ruft dort objekt.host_nimm(id, ..) auf
+##   Netz.stand(objekt)                 Host -> alle: schickt objekt.merken() an objekt.erinnern()
+##   Netz.an(id, "bekommen", [..])      Host -> eine Figur: ruft dort netz_bekommen(..) auf
+
+signal geaendert
+signal hinweis(text: String)
+
+const PORT := 24630
+const SUCHPORT := 24631
+const DATEI := "user://spielstand.dat"
+const ABC := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+const MAX := 4
+
+var runde: Node3D                # die laufende Karte
+var ich: Spieler
+var namen := {}                  # id -> Name
+var dabei: Array[int] = []       # Mitspieler, die fertig geladen haben (nur Host)
+var figuren := {}                # id -> Mitspieler
+var tage := 10                   # Laenge der Runde
+var offen := false               # koennen Mitspieler dazukommen?
+var laden := {}                  # Spielstand, der beim Start eingelesen wird
+var gesichert := {}              # Name -> Figur (Rucksack, Werte), fuer Rueckkehrer
+var weg: Array[String] = []      # entfernte Dinge aus der Karte
+var zaehler := 0
+var code_netz := ""
+var code_internet := ""
+var internet_info := ""
+var _upnp: UPNP
+var _faden: Thread
+var _suche: PacketPeerUDP
+var _ruf: PacketPeerUDP
+var _ruf_takt := 0.0
+var _lage_takt := 0.0
+var gefunden := {}               # Adresse -> Name (Spiele im selben WLAN)
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.peer_connected.connect(func(_id: int) -> void: pass)
+	multiplayer.peer_disconnected.connect(_getrennt)
+	multiplayer.connected_to_server.connect(func() -> void: _hallo.rpc_id(1, Einstellungen.name_, version()))
+	multiplayer.connection_failed.connect(func() -> void: verlassen(); hinweis.emit("Keine Verbindung. Stimmt der Code, und ist das Spiel drüben offen?"))
+	multiplayer.server_disconnected.connect(func() -> void: _zum_menue("Die Verbindung wurde beendet."))
+
+func version() -> String: return str(ProjectSettings.get_setting("application/config/version", "lokal"))
+func host() -> bool: return multiplayer.is_server()
+func id() -> int: return multiplayer.get_unique_id()
+func allein() -> bool: return not offen and host()
+
+# ---------- Eroeffnen, beitreten, verlassen ----------
+func neu(tage_: int, stand_ := {}, mit_anderen := false) -> bool:
+	if mit_anderen and not oeffnen(): return false
+	tage = tage_; laden = stand_; gesichert = stand_.get("figuren", {}) if stand_ else {}
+	_leeren(); namen = {1: Einstellungen.name_}
+	get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
+	return true
+
+func oeffnen() -> bool:
+	if offen: return true
+	var p := ENetMultiplayerPeer.new()
+	if p.create_server(PORT, MAX - 1) != OK:
+		hinweis.emit("Port %d ist belegt. Läuft das Spiel schon einmal?" % PORT); return false
+	multiplayer.multiplayer_peer = p; offen = true
+	for a in IP.get_local_addresses():
+		if a.count(".") == 3 and (a.begins_with("192.168.") or a.begins_with("10.") or a.begins_with("172.")): code_netz = code(a); break
+	if code_netz == "":
+		for a in IP.get_local_addresses(): if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."): code_netz = code(a)
+	_ruf = PacketPeerUDP.new(); _ruf.set_broadcast_enabled(true); _ruf.set_dest_address("255.255.255.255", SUCHPORT)
+	internet_info = "Der Router wird gefragt …"; code_internet = ""
+	if not OS.has_environment("SPIEL_TEST"): _faden = Thread.new(); _faden.start(_router)
+	geaendert.emit(); return true
+
+## Bittet den Router per UPnP, den Port durchzulassen. Dauert ein paar Sekunden, darum im Hintergrund.
+func _router() -> void:
+	var u := UPNP.new(); var gut := false; var adresse := ""
+	if u.discover(2500, 2, "InternetGatewayDevice") == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() and u.get_gateway().is_valid_gateway():
+		gut = u.add_port_mapping(PORT, PORT, "30 Tage", "UDP", 0) == UPNP.UPNP_RESULT_SUCCESS; adresse = u.query_external_address()
+	_router_fertig.call_deferred(u, gut, adresse)
+func _router_fertig(u: UPNP, gut: bool, adresse: String) -> void:
+	if _faden: _faden.wait_to_finish(); _faden = null
+	_upnp = u if gut else null
+	if adresse.count(".") == 3 and not adresse.begins_with("192.168.") and not adresse.begins_with("10.") and not adresse.begins_with("100."): code_internet = code(adresse)
+	if gut and code_internet != "": internet_info = "Der Router lässt Mitspieler durch."
+	elif code_internet != "": internet_info = "Der Router hat den Port nicht geöffnet. Bitte UDP %d freigeben." % PORT; code_internet = ""
+	else: internet_info = "Der Router antwortet nicht. Übers Internet geht es mit freigegebenem Port (UDP %d) oder einem VPN wie Tailscale." % PORT
+	geaendert.emit()
+
+func beitreten(ziel: String) -> void:
+	var a := ziel.strip_edges()
+	if not a.is_valid_ip_address(): a = adresse_von(a)
+	if a == "": hinweis.emit("Diesen Code gibt es nicht. Er hat 7 Zeichen, zum Beispiel K7QF2MB."); return
+	var p := ENetMultiplayerPeer.new()
+	if p.create_client(a, PORT) != OK: hinweis.emit("Verbindung nicht möglich."); return
+	multiplayer.multiplayer_peer = p; offen = true; hinweis.emit("Verbinde …")
+
+func verlassen() -> void:
+	offen = false; code_netz = ""; code_internet = ""; internet_info = ""; suchen(false); _ruf = null
+	if _upnp: _upnp.delete_port_mapping(PORT, "UDP"); _upnp = null
+	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer: multiplayer.multiplayer_peer.close(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	_leeren(); namen = {}
+func _leeren() -> void:
+	dabei.clear(); weg.clear(); zaehler = 0; figuren = {}; runde = null; ich = null
+func _zum_menue(text: String) -> void:
+	verlassen(); get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/menue.tscn")
+	await get_tree().process_frame; await get_tree().process_frame; hinweis.emit(text)
+func zum_menue() -> void:
+	if host() and ich and ich.lebt: sichern()
+	_zum_menue("")
+func _exit_tree() -> void:
+	if _upnp: _upnp.delete_port_mapping(PORT, "UDP")
+	if _faden: _faden.wait_to_finish()
+
+# ---------- Beitrittscode: die Adresse als 7 Zeichen ----------
+func code(a: String) -> String:
+	var t := a.split("."); var n := 0
+	for i in 4: n = n * 256 + int(t[i])
+	n = (n ^ 0x5A3C96E1) * 8 + (n % 7)   # letzte Stelle prueft auf Tippfehler
+	var s := ""
+	for i in 7: s = ABC[n % 32] + s; n /= 32
+	return s
+func adresse_von(c: String) -> String:
+	var n := 0; c = c.to_upper().replace(" ", "").replace("-", "").replace("0", "Q").replace("O", "Q").replace("1", "J").replace("I", "J")
+	if c.length() != 7: return ""
+	for z in c:
+		var i := ABC.find(z)
+		if i < 0: return ""
+		n = n * 32 + i
+	var a := (n / 8) ^ 0x5A3C96E1
+	if a % 7 != n % 8 or a > 0xFFFFFFFF: return ""
+	return "%d.%d.%d.%d" % [a >> 24, (a >> 16) & 255, (a >> 8) & 255, a & 255]
+
+# ---------- Spiele im selben WLAN finden ----------
+func suchen(an: bool) -> void:
+	gefunden = {}
+	if not an: _suche = null; return
+	_suche = PacketPeerUDP.new()
+	if _suche.bind(SUCHPORT) != OK: _suche = null
+func _process(dt: float) -> void:
+	if _ruf and offen and host():
+		_ruf_takt -= dt
+		if _ruf_takt <= 0: _ruf_takt = 1.5; _ruf.put_packet(("30TAGE|%s|%s" % [version(), Einstellungen.name_]).to_utf8_buffer())
+	if _suche:
+		while _suche.get_available_packet_count() > 0:
+			var t := _suche.get_packet().get_string_from_utf8().split("|"); var a := _suche.get_packet_ip()
+			if t.size() == 3 and t[0] == "30TAGE" and not gefunden.has(a): gefunden[a] = t[2].left(16); geaendert.emit()
+	if offen and ich and is_instance_valid(ich):
+		_lage_takt -= dt
+		if _lage_takt <= 0:
+			_lage_takt = 0.05
+			if host():
+				for z in dabei: _lage.rpc_id(z, 1, ich.lage())
+			elif multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _lage_an_host.rpc_id(1, ich.lage())
+
+# ---------- Dazukommen ----------
+@rpc("any_peer", "reliable") func _hallo(name_: String, v: String) -> void:
+	var z := multiplayer.get_remote_sender_id()
+	if v != version(): _abgelehnt.rpc_id(z, "Verschiedene Versionen (%s und %s). Bitte beide das Spiel über den Starter neu starten." % [version(), v]); return
+	name_ = name_.strip_edges().left(16)
+	while name_ in namen.values() or name_ == "": name_ += "2"
+	namen[z] = name_; _lade.rpc_id(z, tage, name_)
+@rpc("authority", "reliable") func _abgelehnt(t: String) -> void: verlassen(); hinweis.emit(t)
+@rpc("authority", "reliable") func _lade(tage_: int, _name: String) -> void:
+	_leeren(); tage = tage_; laden = {}; get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
+## Die Karte ist geladen. Als Gast jetzt den Stand vom Host holen.
+func bereit(r: Node3D, sp: Spieler) -> void:
+	runde = r; ich = sp
+	if not host(): _bereit.rpc_id(1)
+@rpc("any_peer", "reliable") func _bereit() -> void:
+	var z := multiplayer.get_remote_sender_id()
+	if not namen.has(z) or runde == null: return
+	_schnappschuss.rpc_id(z, schnappschuss(), namen, gesichert.get(namen[z], {}))
+	dabei.append(z)
+	for a in dabei: _wer.rpc_id(a, namen)
+	_wer(namen); melde("%s ist dabei." % namen[z])
+@rpc("authority", "reliable") func _schnappschuss(s: Dictionary, namen_: Dictionary, figur: Dictionary) -> void:
+	if runde == null: return
+	namen = namen_; einlesen(s); if figur: ich.erinnern(figur)
+	geaendert.emit()
+@rpc("authority", "reliable") func _wer(n: Dictionary) -> void:
+	namen = n
+	for z: int in figuren.keys():
+		if not namen.has(z): figuren[z].queue_free(); figuren.erase(z)
+	for z: int in namen:
+		if z != id() and not figuren.has(z) and (z == 1 or not host() or z in dabei):
+			var m := Mitspieler.new(); m.id = z; m.name = "Mitspieler%d" % z; m.bezeichnung = namen[z]; runde.add_child(m); figuren[z] = m
+	geaendert.emit()
+func _getrennt(z: int) -> void:
+	if not host() or not namen.has(z): return
+	if figuren.has(z): gesichert[namen[z]] = figuren[z].letzter_stand; 
+	var n: String = namen[z]; namen.erase(z); dabei.erase(z); melde("%s ist weg." % n); _wer(namen)
+	for a in dabei: _wer.rpc_id(a, namen)
+
+# ---------- Lage der Figuren, 20-mal pro Sekunde ----------
+@rpc("any_peer", "unreliable_ordered") func _lage_an_host(l: Array) -> void:
+	var z := multiplayer.get_remote_sender_id(); _lage(z, l)
+	for a in dabei: if a != z: _lage.rpc_id(a, z, l)
+@rpc("authority", "unreliable_ordered") func _lage(z: int, l: Array) -> void:
+	if figuren.has(z) and is_instance_valid(figuren[z]): figuren[z].lage(l)
+## Wo sind alle lebenden Figuren? (fuer Gegner, Feuer, Schlafen)
+func alle_figuren() -> Array[Node3D]:
+	var a: Array[Node3D] = []
+	if ich and is_instance_valid(ich): a.append(ich)
+	for m: Mitspieler in figuren.values(): if is_instance_valid(m): a.append(m)
+	return a
+
+# ---------- Gemeinsame Dinge ----------
+func _knoten(pfad: String) -> Node: return runde.get_node_or_null(NodePath(pfad)) if runde and is_instance_valid(runde) else null
+func pfad(n: Node) -> String: return str(runde.get_path_to(n))
+func bitte(objekt: Node, was: String, daten := []) -> void:
+	if host(): objekt.callv("host_" + was, [id()] + daten)
+	else: _bitte.rpc_id(1, pfad(objekt), was, daten)
+@rpc("any_peer", "reliable") func _bitte(p: String, was: String, daten: Array) -> void:
+	var k := _knoten(p)
+	if k and not k.is_queued_for_deletion() and k.has_method("host_" + was): k.callv("host_" + was, [multiplayer.get_remote_sender_id()] + daten)
+	elif was in ["lege", "nachlegen"]: an(multiplayer.get_remote_sender_id(), "bekommen", [[daten[0]]])  # Ziel ist weg: Ding zurueck
+func stand(objekt: Node) -> void:
+	if not host() or dabei.is_empty(): return
+	for z in dabei: _stand.rpc_id(z, pfad(objekt), objekt.merken())
+@rpc("authority", "reliable") func _stand(p: String, d: Dictionary) -> void:
+	var k := _knoten(p); if k: k.erinnern(d)
+func an(z: int, was: String, daten := []) -> void:
+	if z == id():
+		if ich: ich.callv("netz_" + was, daten)
+	elif z in dabei: _an.rpc_id(z, was, daten)
+@rpc("authority", "reliable") func _an(was: String, daten: Array) -> void:
+	if ich and ich.has_method("netz_" + was): ich.callv("netz_" + was, daten)
+func an_alle(was: String, daten := []) -> void:
+	an(id(), was, daten); for z in dabei: an(z, was, daten)
+func melde_von(_sp: Node, t: String) -> void:
+	if host(): melde(t % namen.get(1, ""))
+	else: _melde_von.rpc_id(1, t)
+@rpc("any_peer", "reliable") func _melde_von(t: String) -> void: melde(t % namen.get(multiplayer.get_remote_sender_id(), ""))
+func melde(t: String) -> void: an_alle("meldung", [t])
+## Kurze Ereignisse zum Sehen und Hoeren (Schuesse, Schlaege, Geraeusche). Kommt von jedem, geht an alle anderen.
+func zeige(was: String, daten := [], auch_ich := true) -> void:
+	if auch_ich and runde: runde.callv("zeige_" + was, daten)
+	if host(): for z in dabei: _zeige.rpc_id(z, was, daten)
+	elif offen: _zeige.rpc_id(1, was, daten)
+@rpc("any_peer", "reliable") func _zeige(was: String, daten: Array) -> void:
+	if runde and runde.has_method("zeige_" + was): runde.callv("zeige_" + was, daten)
+	if host(): var v := multiplayer.get_remote_sender_id(); for z in dabei: if z != v: _zeige.rpc_id(z, was, daten)
+
+func entferne(n: Node) -> void:
+	if not host() or n.is_queued_for_deletion(): return
+	var p := pfad(n)
+	if not p.begins_with("Dynamik/"): weg.append(p)
+	n.queue_free(); for z in dabei: _entferne.rpc_id(z, p)
+@rpc("authority", "reliable") func _entferne(p: String) -> void:
+	var k := _knoten(p); if k: k.queue_free()
+## Neues Ding in der Welt. typ: ding, bau, leiche ... (siehe raum.gd: dyn)
+func erzeuge(typ: String, art: StringName, ort: Vector3, dreh := 0.0, extra := {}) -> Node:
+	zaehler += 1; var n := "d%d" % zaehler
+	for z in dabei: _erzeuge.rpc_id(z, n, typ, art, ort, dreh, extra)
+	return _erzeuge(n, typ, art, ort, dreh, extra)
+@rpc("authority", "reliable") func _erzeuge(n: String, typ: String, art: StringName, ort: Vector3, dreh: float, extra: Dictionary) -> Node:
+	if runde == null: return null
+	var k: Node3D = runde.dyn(typ, art, extra); k.name = n; k.set_meta("dyn", [typ, art, extra]); k.position = ort; k.rotation.y = dreh
+	runde.get_node("Dynamik").add_child(k); return k
+
+# ---------- Spielstand: derselbe fuer Dazukommen und Speichern ----------
+func schnappschuss() -> Dictionary:
+	var d := []; var s := {}
+	for k: Node3D in runde.get_node("Dynamik").get_children():
+		if not k.is_queued_for_deletion() and k.has_meta("dyn"): d.append([str(k.name)] + k.get_meta("dyn") + [k.position, k.rotation.y])
+	for k in get_tree().get_nodes_in_group("merkbar"): if not k.is_queued_for_deletion(): s[pfad(k)] = k.merken()
+	return {"weg": weg, "dyn": d, "stand": s, "zaehler": zaehler, "tage": tage}
+func einlesen(s: Dictionary) -> void:
+	weg.assign(s.weg); zaehler = s.zaehler; tage = s.tage
+	for p in weg: var k := _knoten(p); if k: k.get_parent().remove_child(k); k.queue_free()
+	for k in runde.get_node("Dynamik").get_children(): runde.get_node("Dynamik").remove_child(k); k.queue_free()
+	for d: Array in s.dyn: _erzeuge(d[0], d[1], d[2], d[4], d[5], d[3])
+	for p: String in s.stand: var k := _knoten(p); if k: k.erinnern(s.stand[p])
+
+func sichern() -> void:
+	if not host() or runde == null: return
+	gesichert[namen.get(1, "")] = ich.merken()
+	for z: int in figuren: if namen.has(z) and is_instance_valid(figuren[z]) and figuren[z].letzter_stand: gesichert[namen[z]] = figuren[z].letzter_stand
+	var s := schnappschuss(); s["figuren"] = gesichert; s["host"] = namen.get(1, ""); s["format"] = 1
+	var f := FileAccess.open(DATEI + ".neu", FileAccess.WRITE)
+	if f == null: return
+	f.store_var(s); f.close(); DirAccess.rename_absolute(DATEI + ".neu", DATEI)
+func spielstand() -> Dictionary:
+	var f := FileAccess.open(DATEI, FileAccess.READ)
+	if f == null: return {}
+	var s: Variant = f.get_var(); return s if s is Dictionary and s.get("format", 0) == 1 else {}
+func loeschen() -> void:
+	if FileAccess.file_exists(DATEI): DirAccess.remove_absolute(DATEI)
+## Gaeste schicken ihren Rucksack regelmaessig, damit der Host ihn mitspeichern kann
+@rpc("any_peer", "reliable") func _figurstand(d: Dictionary) -> void:
+	var z := multiplayer.get_remote_sender_id(); if figuren.has(z): figuren[z].letzter_stand = d
+func figurstand() -> void:
+	if not host() and offen: _figurstand.rpc_id(1, ich.merken())
