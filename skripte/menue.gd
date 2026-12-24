@@ -19,6 +19,7 @@ func _ready() -> void:
 	_meldung = Bedien.text("", 22, Bedien.GELB); _meldung.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT); _meldung.offset_left = 124; _meldung.offset_top = -92; _meldung.custom_minimum_size.x = 900; add_child(_meldung)
 	var ver := Bedien.text("Version " + Netz.version(), 17, Bedien.MATT); ver.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT); ver.grow_horizontal = GROW_DIRECTION_BEGIN; ver.offset_right = -40; ver.offset_top = -56; add_child(ver)
 	var w := AudioStreamPlayer.new(); w.stream = load("res://sounds/wind.wav"); w.volume_db = -14; w.autoplay = true; add_child(w)
+	var mu := AudioStreamPlayer.new(); mu.stream = load("res://sounds/musik.wav"); mu.volume_db = -13; mu.autoplay = true; add_child(mu)
 	Netz.hinweis.connect(func(x: String) -> void: _meldung.text = x); Netz.geaendert.connect(func() -> void: if _wo == "beitreten": _beitreten())
 	start()
 

@@ -4,9 +4,9 @@ extends CharacterBody3D
 
 enum Z { WACHT, STREIFT, SUCHT, KAEMPFT, FLIEHT, BETAEUBT }
 const GRUPPEN := {
-	&"gestrandete": {"name": "Gestrandete", "modell": "mensch_pluenderer", "leben": 70.0, "sicht": 17.0, "mut": 0.45, "beute": "gestrandete", "waffen": {&"faust": 4, &"golfschlaeger": 3, &"messer": 3, &"skistock": 3, &"brechstange": 1}},
+	&"gestrandete": {"name": "Gestrandete", "modell": "mensch_pluenderer", "leben": 70.0, "sicht": 17.0, "mut": 0.45, "beute": "gestrandete", "waffen": {&"faust": 4, &"golfschlaeger": 3, &"messer": 3, &"skistock": 3, &"brechstange": 1, &"hockeyschlaeger": 2, &"bratpfanne": 2}},
 	&"arbeiter": {"name": "Frachtarbeiter", "modell": "mensch_arbeiter", "leben": 105.0, "sicht": 17.0, "mut": 0.7, "beute": "arbeiter", "waffen": {&"brechstange": 5, &"feueraxt": 3, &"schrotflinte": 1}},
-	&"security": {"name": "Security", "modell": "mensch_security", "leben": 115.0, "sicht": 24.0, "mut": 1.0, "beute": "security", "waffen": {&"pistole": 6, &"taser": 2, &"sturmgewehr": 1}},
+	&"security": {"name": "Security", "modell": "mensch_security", "leben": 115.0, "sicht": 24.0, "mut": 1.0, "beute": "security", "waffen": {&"pistole": 6, &"taser": 2, &"mp": 2, &"sturmgewehr": 1}},
 }
 const GEHT := 1.25
 const LAEUFT := 3.9
@@ -47,7 +47,7 @@ static func wuerfle_waffe(g: StringName, z: RandomNumberGenerator, tag: int) -> 
 	var r := z.randi_range(1, s)
 	for a: StringName in w:
 		r -= w[a]
-		if r <= 0: return a if tag > 1 or not a in [&"schrotflinte", &"sturmgewehr"] else w.keys()[0]
+		if r <= 0: return a if tag > 1 or not a in [&"schrotflinte", &"sturmgewehr", &"mp"] else w.keys()[0]
 	return &"faust"
 
 func einrichten(g: StringName, extra: Dictionary) -> void:
@@ -62,6 +62,10 @@ func _ready() -> void:
 	if revier: zustand = Z.STREIFT if posten.size() > 1 else Z.WACHT
 
 func ahnungslos() -> bool: return zustand in [Z.WACHT, Z.STREIFT, Z.BETAEUBT]
+## Karin hat Waffenruhe befohlen
+func friedlich() -> bool: return revier and Netz.runde.friede(gruppe)
+func beruhigen() -> void:
+	if revier and zustand in [Z.SUCHT, Z.KAEMPFT]: zustand = Z.STREIFT; _ziel = null; argwohn = 0; _unterwegs = false; _hieb = -1
 ## Lebt hier und ist kein Eindringling (gilt auch bei den Gaesten)
 func heimisch() -> bool: return revier
 func ist_schuetze() -> bool: return Waffen.ist_schuss(waffe)
@@ -85,7 +89,7 @@ func _sieht(f: Node3D) -> float:
 	return clampf(1.25 - d / weite, 0.15, 1.0)
 func hoert(ort: Vector3, weite: float) -> void:
 	var d := global_position.distance_to(ort)
-	if d > weite or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
+	if d > weite or friedlich() or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
 	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 33)): return
 	argwohn = maxf(argwohn, 0.5); suche(ort, weite > 25)
 func suche(ort: Vector3, schnell := false) -> void:
@@ -94,6 +98,7 @@ func suche(ort: Vector3, schnell := false) -> void:
 
 func _wahrnehmen(dt: float) -> void:
 	_sicht_da = false; var beste := 0.0
+	if friedlich(): argwohn = 0; return
 	for f in Netz.alle_figuren():
 		if not f.lebt or f.liegt: continue
 		var s := _sieht(f)
@@ -105,6 +110,7 @@ func _wahrnehmen(dt: float) -> void:
 		elif argwohn > 0.45 and ahnungslos(): suche(_letzter)
 	else: _blind += dt; if ahnungslos(): argwohn = maxf(argwohn - dt * 0.12, 0)
 func _alarm() -> void:
+	if friedlich(): return
 	zustand = Z.KAEMPFT; _pause = randf_range(0.3, 0.7); Netz.zeige("ruf", [str(name), 1 + variante % 2])
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self and g.gruppe == gruppe and g.global_position.distance_to(global_position) < 16 and g.zustand not in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: g.argwohn = 0.9; g.suche(_letzter, true)
 
@@ -214,18 +220,26 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 	if is_queued_for_deletion(): return
 	if ahnungslos() and nah: schaden *= 1.6
 	if gruppe == &"security" and not kopf: schaden *= 0.72
+	if id > 0 and gruppe == Tausch.FREMD and revier: Netz.runde.bruch()
 	leben -= schaden; velocity += Vector3(richtung.x, 0, richtung.z).normalized() * (2.6 if nah else 1.0); _g.treffer(); _hieb = -1 if lahm > 0.3 else _hieb; _pause = maxf(_pause, lahm)
 	if leben <= 0: _stirbt(id); return
 	Netz.zeige("ruf", [str(name), 0]); argwohn = 1; _letzter = global_position - richtung * 4
 	for f in Netz.alle_figuren(): if (f.id if f is Mitspieler else 1) == id: _ziel = f; _letzter = f.global_position
 	if lahm > 1: zustand = Z.BETAEUBT; _lahm = lahm; _g.schlaeft = lahm > 3; return
 	if leben < GRUPPEN[gruppe].leben * 0.35 and randf() > GRUPPEN[gruppe].mut: zustand = Z.FLIEHT; _warte = 14; _nav.target_position = _start; return
-	if zustand != Z.BETAEUBT: _alarm(); _blind = 0
+	if id == 0: suche(global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))
+	elif zustand != Z.BETAEUBT: _alarm(); _blind = 0
+## In einer Brandpfuetze: nichts wie weg
+func brennt(feuer: Vector3) -> void:
+	if zustand in [Z.BETAEUBT, Z.FLIEHT]: return
+	var r := global_position - feuer; r.y = 0; suche(global_position + (r if r.length() > 0.2 else Vector3.RIGHT).normalized() * 6, true)
 func _stirbt(id: int) -> void:
 	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z)
 	if waffe != &"faust": i.append(waffe)
 	for a: StringName in mehr: i.append(a)
-	Netz.zeige("ruf", [str(name), 9]); Netz.an(id, "besiegt", [GRUPPEN[gruppe].name]); Netz.entferne(self)
+	Netz.zeige("ruf", [str(name), 9])
+	if id > 0: Netz.an(id, "besiegt", [GRUPPEN[gruppe].name])
+	Netz.entferne(self)
 	Netz.erzeuge("leiche", gruppe, global_position, rotation.y, {"variante": variante, "inhalt": i})
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)
 

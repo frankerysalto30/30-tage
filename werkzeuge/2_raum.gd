@@ -319,7 +319,7 @@ func _dienstgang() -> void:
 	fest("generator", Vector3(-18.6, 0, 0.6), 0, Vector3(1.6, 1.0, 0.9)); fest("schreibtisch", Vector3(-19.4, 0, 6.6), 90, Vector3(1.6, 0.76, 0.76))
 	var f := StaticBody3D.new(); f.set_script(load("res://skripte/funk.gd")); dazu(f, "Funkgeraet", Vector3(-19.45, 0.757, 7.15), Vector3(0, 100, 0))
 	fest("bistrostuhl", Vector3(-18.6, 0, 6.8), 60, Vector3(0.4, 0.8, 0.4)); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-19.4, 0, 2.6), 0); kiste("spind", "Spind", "spind_personal", Vector3(-17.7, 0, 8.68), 180)
-	notiz("marit1", Vector3(-19.2, 0.76, 6.1), 70); notiz("brandt2", Vector3(-17.8, 0.006, 5.6), 20); notiz("wetter", Vector3(-15.0, 0.006, 2.6), 100); schild("Lageplan", "plakat_evak", Vector3(-13.32, 1.7, 1.2), Vector2(0.6, 0.85), -90)
+	notiz("marit1", Vector3(-19.2, 0.76, 6.1), 70); notiz("brandt2", Vector3(-17.8, 0.006, 5.6), 20); notiz("wetter", Vector3(-15.0, 0.006, 2.6), 100); notiz("abwurf", Vector3(-19.2, 0.76, 7.5), 40); schild("Lageplan", "plakat_evak", Vector3(-13.32, 1.7, 1.2), Vector2(0.6, 0.85), -90)
 	palette(-14.0, 7.4, 85); modell("feuerloescher", Vector3(-13.45, 0.75, -2.0), 180, "Feuerloescher")
 
 func _halle() -> void:
@@ -368,7 +368,8 @@ func _laeden() -> void:
 	# Buchladen
 	for q: Array in [[38.0, 11.2], [40.6, 11.2], [38.0, 14.2], [40.6, 14.2]]: kiste("regal_buch", "Bücherregal", "buch", Vector3(q[0], 0, q[1]))
 	fest("kasse", Vector3(43.4, 0, 15.6), -90, Vector3(2.0, 1.05, 0.65)); kiste("trolley", "Trolley", "trolley", Vector3(36.0, 0, 17.4), 160)
-	for q: Array in [[31.4, 16.0, 20], [21.6, 19.0, 90]]: fest("barrikade", Vector3(q[0], 0, q[1]), q[2], Vector3(2.4, 0.92, 0.46))
+	for q: Array in [[31.4, 16.0, 20], [21.6, 17.4, 90]]: fest("barrikade", Vector3(q[0], 0, q[1]), q[2], Vector3(2.4, 0.92, 0.46))
+	var ta := StaticBody3D.new(); ta.set_script(load("res://skripte/tausch.gd")); dazu(ta, "Tausch", Vector3(21.6, 0, 20.4), Vector3(0, -90, 0)); schild("Tauschschild", "schild_tausch", Vector3(21.17, 0.42, 20.4), Vector2(1.4, 0.26), -90); notiz("karin", Vector3(21.42, 0.765, 20.9), -80)
 	haenger("schild_gates", Vector3(30, 3.75, 11.0), 180, 4.5, 3.0); notiz("laden1", Vector3(43.4, 1.045, 15.2), 90); notiz("laden2", Vector3(34.6, 1.045, 24.2), -80); notiz("ove2", Vector3(28.0, 0.755, 18.0), 25); schild("Plakat", "plakat_reise", Vector3(20.32, 1.7, 13.6), Vector2(0.9, 1.27), 90); palette(33.6, 11.0, 80)
 
 func _fracht() -> void:
@@ -387,7 +388,7 @@ func _fracht() -> void:
 	kiste("kiste_metall", "Vorräte der Frachtarbeiter", "lager_arbeiter", Vector3(-21.2, 0, 29.4), -90, &"", &"arbeiter"); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-21.2, 0, 26.6), -90); lagerfeuer(Vector3(-25.0, 0, 28.6))
 	for q: Array in [[-23.2, 30.8, 80], [-26.8, 30.4, 10], [-26.6, 26.6, 100]]: modell("schlafplatz", Vector3(q[0], 0, q[1]), q[2], "Lager")
 	for q: Array in [[-28.4, 27.0, 100], [-26.0, 24.2, 8]]: fest("barrikade", Vector3(q[0], 0, q[1]), q[2], Vector3(2.4, 0.92, 0.46))
-	fest("schreibtisch", Vector3(-21.0, 0, 32.4), -90, Vector3(1.6, 0.76, 0.76)); notiz("fracht1", Vector3(-21.0, 0.76, 32.6), 80); notiz("fracht2", Vector3(-31.0, 0.006, 16.4), 30)
+	fest("schreibtisch", Vector3(-21.0, 0, 32.4), -90, Vector3(1.6, 0.76, 0.76)); notiz("fracht1", Vector3(-21.0, 0.76, 32.6), 80); notiz("fracht2", Vector3(-31.0, 0.006, 16.4), 30); notiz("rolf", Vector3(-28.6, 0.006, 13.2), 70)
 
 func _gates() -> void:
 	g("Gates"); boden("Boden", 13.3, -9.6, 44.45, 9.15); decke(13.3, -9.0, 44.3, 9.0, 5.0, 6.3); spiegel(13.3, -9, 44.3, 9, 5); glas(13.3, 38.0, -9.0, 5.0, 9, 1)

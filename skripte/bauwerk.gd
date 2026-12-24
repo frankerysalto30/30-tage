@@ -6,12 +6,23 @@ const PLAENE := {
 	&"feuertonne": {"name": "Feuertonne", "kosten": {&"metall": 2}, "masse": Vector3(0.6, 0.7, 0.6), "info": "Wärmt im Umkreis von ein paar Metern. Brennt mit Holz, Büchern oder Stoff."},
 	&"schlafplatz": {"name": "Schlafplatz", "kosten": {&"stoff": 3}, "masse": Vector3(0.95, 0.2, 1.95), "info": "Ab 18 Uhr schläfst du hier bis zum Morgen."},
 	&"windschutz": {"name": "Windschutz", "kosten": {&"holz": 2, &"stoff": 1}, "masse": Vector3(2.0, 1.9, 0.35), "info": "Hält Zugluft ab. Am besten eine Ecke damit schließen."},
+	&"lagerkiste": {"name": "Lagerkiste", "kosten": {&"holz": 4, &"metall": 1}, "masse": Vector3(1.14, 0.66, 0.8), "modell": "kiste_holz", "info": "Vorräte für alle, ohne Gewichtsgrenze."},
+	&"alarm": {"name": "Dosenalarm", "kosten": {&"metall": 1, &"stoff": 1}, "masse": Vector3(2.0, 0.7, 0.3), "info": "Scheppert, wenn jemand hindurchläuft, und sagt dir, wo."},
+	&"nagelbrett": {"name": "Nagelbrett", "kosten": {&"holz": 2, &"metall": 1}, "masse": Vector3(1.3, 0.12, 0.5), "info": "Der Erste, der hineintritt, liegt drei Sekunden am Boden."},
 }
 
 var art: StringName
 
-static func neu(a: StringName) -> Bauwerk:
-	var b: Bauwerk = (load("res://skripte/feuertonne.gd") if a == &"feuertonne" else load("res://skripte/bauwerk.gd")).new()
+## Dinge, die im Rucksack landen: Ergebnis -> [Kosten, Stueck, Beschreibung]
+const REZEPTE := {
+	&"molotow": [{&"whisky": 1, &"stoff": 1}, 1, "Werfen mit Taste 4. Feuer für neun Sekunden."],
+	&"skistock": [{&"holz": 2, &"klebeband": 1}, 1, "Ein Speer mit großer Reichweite."],
+	&"bolzen": [{&"holz": 1, &"metall": 1}, 1, "Vier Bolzen für die Armbrust."],
+	&"verband": [{&"stoff": 3, &"whisky": 1}, 1, "Sauberer Stoff und Alkohol. Heilt deutlich."],
+}
+static func neu(a: StringName) -> StaticBody3D:
+	if a == &"lagerkiste": return load("res://skripte/lagerkiste.gd").new()
+	var b: Bauwerk = load("res://skripte/%s.gd" % {&"feuertonne": "feuertonne", &"alarm": "falle", &"nagelbrett": "falle"}.get(a, "bauwerk")).new()
 	b.art = a
 	return b
 

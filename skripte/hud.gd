@@ -42,6 +42,7 @@ var _schwarz_uhr: Label
 var _ende: Control
 var _ende_v: VBoxContainer
 var _koop: VBoxContainer
+var _fern: Control
 var _muni: Label
 var _kreuz := 0.0
 var _kreuz_kopf := false
@@ -78,7 +79,7 @@ func einrichten(s: Spieler) -> void:
 	var x := _hinweiszeile("X"); hv.add_child(x[0]); _zeile2 = x[0]; _hinweis2 = x[2]; _zeile2.visible = false
 	_meldung = _text("", 24); _schatten(_meldung); _meldung.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -190; _meldung.offset_bottom = -140; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
-	_hilfe = _text("WASD  Laufen     Umschalt  Rennen     Strg  Ducken     E  Benutzen     X  Zerlegen     B  Bauen     M  Karte     Tab  Rucksack     1 2  Waffen     Esc  Pause", 20, HELL); _schatten(_hilfe)
+	_hilfe = _text("WASD  Laufen     Umschalt  Rennen     Strg  Ducken     E  Benutzen     X  Zerlegen     B  Bauen     M  Karte     Tab  Rucksack     1 2 4  Waffen     Esc  Pause", 20, HELL); _schatten(_hilfe)
 	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 420; _hilfe.offset_right = -48; _hilfe.offset_top = -80; _hilfe.offset_bottom = -44; _wurzel.add_child(_hilfe)
 	create_tween().tween_property(_hilfe, "modulate:a", 0.0, 2.0).set_delay(14.0)
 	_baue_werte(); _baue_kampf(); _baue_ziele(); _baue_text(); _baue_rucksack(); _baue_baumenue(); _baue_schwarz(); _baue_ende(); _baue_pause()
@@ -139,7 +140,16 @@ func _baue_werte() -> void:
 		var b := _leiste(w[2], 100); b.custom_minimum_size = Vector2(230, 8); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); _werte[w[0]] = [b, l]
 	_uhr = _text("", 26); _schatten(_uhr); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _uhr.offset_right = -48; _uhr.offset_top = 36; _wurzel.add_child(_uhr)
 
+## Blick durchs Zielfernrohr
+func _zeichne_fern() -> void:
+	var g := _fern.size; var m := g / 2; var r := g.y * 0.44; var w := g.length()
+	_fern.draw_arc(m, r + w / 2, 0, TAU, 128, Color.BLACK, w)
+	for i in 10: _fern.draw_arc(m, r - i * 3.0, 0, TAU, 96, Color(0, 0, 0, 0.5 - i * 0.05), 3.5)
+	for v: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]: _fern.draw_line(m + v * r * 0.36, m + v * r, Color.BLACK, 7.0)
+	for v: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]: _fern.draw_line(m + v * 5, m + v * r * (0.36 if v != Vector2.UP else 1.0), Color(0, 0, 0, 0.9), 1.6, true)
+	for i in range(1, 4): _fern.draw_line(m + Vector2(-7, i * r * 0.09), m + Vector2(7, i * r * 0.09), Color(0, 0, 0, 0.9), 1.6)
 func _baue_kampf() -> void:
+	_fern = Control.new(); _fern.set_anchors_preset(Control.PRESET_FULL_RECT); _fern.mouse_filter = Control.MOUSE_FILTER_IGNORE; _fern.visible = false; _fern.draw.connect(_zeichne_fern); _wurzel.add_child(_fern); _wurzel.move_child(_fern, 0)
 	_muni = _text("", 34); _schatten(_muni); _muni.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); _muni.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _muni.grow_vertical = Control.GROW_DIRECTION_BEGIN; _muni.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _muni.offset_right = -48; _muni.offset_bottom = -92; _wurzel.add_child(_muni)
 	_auge = Control.new(); _auge.set_anchors_preset(Control.PRESET_CENTER_TOP); _auge.offset_top = 46; _auge.mouse_filter = Control.MOUSE_FILTER_IGNORE; _auge.draw.connect(_zeichne_auge); _wurzel.add_child(_auge)
 	_tagl = _text("", 72); _tagu = _text("", 26, MATT)
@@ -153,7 +163,9 @@ func _kampfanzeige(dt: float) -> void:
 	_schaeden = _schaeden.filter(func(q: Array) -> bool: return q[1] > 0)
 	if neu: _punkt.queue_redraw()
 	if Waffen.ist_schuss(sp.waffe): _muni.text = "%d / %d" % [sp.magazin.get(sp.waffe, 0), sp.vorrat()]
+	elif Waffen.ist_wurf(sp.waffe): _muni.text = "%d ×" % sp.inventar.anzahl(sp.waffe)
 	else: _muni.text = ""
+	if _fern.visible != sp.haende.fernrohr(): _fern.visible = not _fern.visible; _punkt.visible = not _fern.visible
 	_werte["ausdauer"][0].value = sp.ausdauer; _werte["ausdauer"][0].get_parent().modulate.a = move_toward(_werte["ausdauer"][0].get_parent().modulate.a, 0.0 if sp.ausdauer >= 99.5 else 1.0, dt * 2)
 	var s := 0.0
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.global_position.distance_to(sp.global_position) < 32: s = maxf(s, 1.0 if not g.ahnungslos() and g.argwohn >= 1 else g.argwohn * 0.95)
@@ -220,7 +232,7 @@ func _ortsanzeige(dt: float) -> void:
 	if o[0] == _ort or not Netz.runde.laeuft: return
 	var erstes := _ort == ""; _ort = o[0]
 	if erstes: return
-	_ortl.text = _ort; _ortu.text = "Revier: " + Gegner.GRUPPEN[o[3]].name if o[3] != &"" and Netz.runde.revier_lebt(o[3]) else ""
+	_ortl.text = _ort; _ortu.text = "Revier: " + Gegner.GRUPPEN[o[3]].name + (" (Waffenruhe)" if Netz.runde.friede(o[3]) else "") if o[3] != &"" and Netz.runde.revier_lebt(o[3]) else ""
 	if _ort_tween: _ort_tween.kill()
 	_ort_tween = create_tween()
 	_ort_tween.tween_property(_ortv, "modulate:a", 1.0, 0.4); _ort_tween.tween_interval(2.2); _ort_tween.tween_property(_ortv, "modulate:a", 0.0, 1.0)
@@ -281,26 +293,48 @@ func _process(dt: float) -> void:
 func _baue_baumenue() -> void:
 	_bau = ColorRect.new(); _bau.color = Color(0, 0, 0, 0.35); _bau.set_anchors_preset(Control.PRESET_FULL_RECT); _bau.visible = false; _wurzel.add_child(_bau)
 	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _bau.add_child(m)
-	var a := _kasten(760); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _bauliste = a[1]
+	var a := _kasten(1240); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _bauliste = a[1]
 
 func oeffne_bau() -> void:
 	if offen() or not sp.bedienbar: return
 	sp.bauen.abbrechen()
 	for k in _bauliste.get_children(): _bauliste.remove_child(k); k.queue_free()
-	_bauliste.add_child(_text("Bauen", 32))
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 28); _bauliste.add_child(h)
+	var spalten := []
+	for t: String in ["Bauen", "Herstellen"]:
+		var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_stretch_ratio = 1; v.custom_minimum_size.x = 560; v.add_theme_constant_override("separation", 8); h.add_child(v); v.add_child(_text(t, 32)); spalten.append(v)
 	for p: StringName in Bauwerk.PLAENE:
-		var d: Dictionary = Bauwerk.PLAENE[p]
-		var b := Button.new(); b.custom_minimum_size.y = 104; b.focus_mode = Control.FOCUS_NONE; b.disabled = not sp.bauen.reicht(d.kosten)
-		b.pressed.connect(func() -> void: schliesse(); sp.bauen.waehle(p)); _bauliste.add_child(b)
-		var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_left = 18; v.offset_right = -18; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", 2); b.add_child(v)
-		var z := HBoxContainer.new(); z.mouse_filter = Control.MOUSE_FILTER_IGNORE; z.add_theme_constant_override("separation", 20); v.add_child(z)
-		var t := _text(d.name, 24, MATT if b.disabled else HELL); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t)
-		for s: StringName in d.kosten:
-			var da := sp.inventar.anzahl(s); z.add_child(_text("%s %d/%d" % [Beute.daten(s).name, da, d.kosten[s]], 20, Color(0.55, 0.82, 0.55) if da >= d.kosten[s] else Color(0.90, 0.45, 0.36)))
-		var i := _text(d.info, 18, MATT); v.add_child(i)
+		var d: Dictionary = Bauwerk.PLAENE[p]; spalten[0].add_child(_bauknopf(d.name, d.kosten, d.info, func() -> void: schliesse(); sp.bauen.waehle(p)))
+	for p: StringName in Bauwerk.REZEPTE:
+		var d: Array = Bauwerk.REZEPTE[p]; spalten[1].add_child(_bauknopf(Beute.daten(p).name, d[0], d[2], func() -> void: schliesse(); sp.bauen.herstellen(p); oeffne_bau()))
 	_bauliste.add_child(_text("Material: X halten bei leeren Koffern, Paletten und (mit Multitool) Sitzbänken.", 18, MATT))
 	_bau.visible = true; _maus_frei()
 
+## Karins Tisch
+func oeffne_tausch(t: Tausch) -> void:
+	if offen() or not sp.bedienbar: return
+	for k in _bauliste.get_children(): _bauliste.remove_child(k); k.queue_free()
+	_bauliste.add_child(_text("Karin, Ladenzeile", 32))
+	_bauliste.add_child(_text("„Es bleibt ruhig zwischen uns, noch %d Stunden. Dabei soll es bleiben.“" % t.rest_stunden() if t.ruhe() else "„Vierzehn Leute wollen heute essen. Bringt ihr etwas, sieht euch hier keiner.“", 20, MATT))
+	var e: Array = Tausch.essen(sp); var b := _bauknopf("Waffenruhe für zwei Tage", {}, "Kostet %d Lebensmittel, du hast %d. Endet sofort, wenn ihr jemanden angreift oder die Vorräte plündert." % [Tausch.ESSEN, e.size()], func() -> void:
+		var weg := Tausch.essen(sp).slice(0, Tausch.ESSEN); for a: StringName in weg: sp.inventar.weg(a)
+		schliesse(); Netz.bitte(t, "friede", [weg])); b.disabled = e.size() < Tausch.ESSEN; _bauliste.add_child(b)
+	_bauliste.add_child(_text("Heute im Tausch", 24)); var l := t.heute()
+	for i in l.size():
+		var n := {}; for a: StringName in l[i][1]: n[a] = n.get(a, 0) + 1
+		var name_ := " und ".join(n.keys().map(func(a: StringName) -> String: return ("%d × " % n[a] if n[a] > 1 else "") + Beute.daten(a).name))
+		var q := _bauknopf(name_, l[i][0], "Heute schon getauscht." if not t.frei(i) else Beute.daten(l[i][1][0]).info, func() -> void:
+			var weg := []; for a: StringName in l[i][0]: for j in l[i][0][a]: weg.append(a); sp.inventar.weg(a)
+			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg])); q.disabled = q.disabled or not t.frei(i); _bauliste.add_child(q)
+	_bauliste.add_child(_text("E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
+func _bauknopf(name_: String, kosten: Dictionary, info: String, tu: Callable) -> Button:
+	var b := Button.new(); b.custom_minimum_size.y = 88; b.focus_mode = Control.FOCUS_NONE; b.disabled = not sp.bauen.reicht(kosten); b.pressed.connect(tu)
+	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_left = 16; v.offset_right = -16; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", 1); b.add_child(v)
+	var z := HBoxContainer.new(); z.mouse_filter = Control.MOUSE_FILTER_IGNORE; z.add_theme_constant_override("separation", 16); v.add_child(z)
+	var t := _text(name_, 22, MATT if b.disabled else HELL); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t)
+	for s: StringName in kosten:
+		var da := sp.inventar.anzahl(s); z.add_child(_text("%s %d/%d" % [Beute.daten(s).name, da, kosten[s]], 18, Color(0.55, 0.82, 0.55) if da >= kosten[s] else Color(0.90, 0.45, 0.36)))
+	v.add_child(_text(info, 16, MATT)); return b
 func _maus_frei() -> void:
 	sp.bedienbar = false; _hilfe.visible = false; _hzeile.visible = false; _zeile2.visible = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -451,7 +485,7 @@ func _baue_pause() -> void:
 	_knopf(v, "Weiter", func() -> void: _pausiere(false))
 	_koop = VBoxContainer.new(); _koop.add_theme_constant_override("separation", 8); v.add_child(_koop); Netz.geaendert.connect(_zeige_koop); _zeige_koop()
 	Bedien.einstellungen(v)
-	v.add_child(_text("WASD Laufen · Umschalt Rennen · Strg Ducken und Schleichen · Leertaste Springen\nE Benutzen · Tab Rucksack · F Taschenlampe · X Zerlegen · B Bauen · M Karte\nLinke Maustaste Angriff · Rechte Zielen oder Stoßen · R Nachladen\n1 Nahkampf · 2 Schusswaffe · 3 Hände frei", 17, MATT))
+	v.add_child(_text("WASD Laufen · Umschalt Rennen · Strg Ducken und Schleichen · Leertaste Springen\nE Benutzen · Tab Rucksack · F Taschenlampe · X Zerlegen · B Bauen · M Karte\nLinke Maustaste Angriff · Rechte Zielen oder Stoßen · R Nachladen\n1 Nahkampf · 2 Schusswaffe · 3 Hände frei · 4 Werfen", 17, MATT))
 	_knopf(v, "Speichern und zum Hauptmenü" if Netz.host() else "Zum Hauptmenü", func() -> void: _pausiere(false); Netz.zum_menue())
 	_knopf(v, "Speichern und beenden" if Netz.host() else "Spiel beenden", func() -> void: Einstellungen.speichern(); if sp.lebt: Netz.sichern(); get_tree().quit())
 func _zeige_koop() -> void:

@@ -45,6 +45,8 @@ func _zeichne() -> void:
 	var d: Dictionary = Waffen.ARTEN.get(_waffe_art, {}); var halt: String = d.get("halt", "leer"); var t := Time.get_ticks_msec() / 1000.0
 	visible = halt != "leer" or _schlag >= 0 or _renn > 0.01
 	if not visible: return
+	# Durchs Zielfernrohr sieht man die Waffe nicht, das Bild dazu zeichnet hud.gd
+	if fernrohr(): visible = false; return
 	var z := smoothstep(0, 1, _ziel); var ruhig := 1.0 - z * 0.85
 	var schwing := Vector3(sin(_phase) * 0.012, -absf(sin(_phase)) * 0.010, 0) * gehen * ruhig + Vector3(sin(t * 0.9) * 0.0025, sin(t * 1.7) * 0.003, 0) * ruhig
 	var o := AUGE + schwing + Vector3(_traeg.x, _traeg.y, 0) * ruhig + Vector3(0, -0.30 * (1 - smoothstep(0, 1, _hoch)), 0)
@@ -84,6 +86,8 @@ func _zeichne() -> void:
 		else: _hand("L", lp, (wb * Vector3(-0.75, 0.15, 0.7)).normalized(), (wb * Vector3(0.6, 0.0, 0.8)).normalized(), Vector3(0.6, -1, 0.0))
 	else: _hand("L", frei, Vector3(0, 0.1, 1), Vector3(-0.8, 0.5, 0).normalized(), Vector3(0.5, -1, -0.3))
 	_anwenden()
+
+func fernrohr() -> bool: return _ziel > 0.9 and Waffen.ARTEN.get(_waffe_art, {}).get("zoom", 0.0) >= 40.0
 
 ## Schlag von rechts oben nach links unten, quer durchs Bild
 func _schlaglage(ruhe_: Transform3D) -> Transform3D:

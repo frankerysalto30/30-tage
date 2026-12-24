@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://texturen/stoff_farbe.png" id="1_mqb4s"]
-[ext_resource type="Texture2D" path="res://texturen/stoff_normal.png" id="2_2nmt0"]
-[ext_resource type="Texture2D" path="res://texturen/stoff_orm.png" id="3_bbr2k"]
+[ext_resource type="Texture2D" path="res://texturen/jacke_farbe.png" id="1_mqb4s"]
+[ext_resource type="Texture2D" path="res://texturen/jacke_normal.png" id="2_2nmt0"]
+[ext_resource type="Texture2D" path="res://texturen/jacke_orm.png" id="3_bbr2k"]
 
 [resource]
 albedo_color = Color(0.05, 0.055, 0.06, 1)
@@ -11,4 +11,4 @@ roughness_texture = ExtResource("3_bbr2k")
 roughness_texture_channel = 1
 normal_enabled = true
 normal_texture = ExtResource("2_2nmt0")
-uv1_scale = Vector3(5.5555553, 5.5555553, 5.5555553)
+uv1_scale = Vector3(2, 2, 2)

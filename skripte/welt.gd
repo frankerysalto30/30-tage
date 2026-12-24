@@ -46,11 +46,24 @@ func _process(dt: float) -> void:
 		elif not schnell:
 			var h := dt / SEKUNDEN_PRO_STUNDE
 			if _voraus < 0.05: vergehen(h); _voraus += h
-	_wetter(dt); _licht_takt -= dt
+	_stimmung(dt); _wetter(dt); _licht_takt -= dt
 	if _licht_takt <= 0: _licht_takt = 0.2; licht()
 @rpc("authority", "unreliable_ordered") func _zeit(s: float, schnell_: bool) -> void:
 	schnell = schnell_; var h := s - stunde; _voraus = -minf(h, 0)
 	if h > 0: vergehen(h)
+## Das Gebaeude arbeitet unter dem Schnee: ab und zu knarrt, schlaegt oder heult es irgendwo
+var _stimm := 12.0
+var _musik: AudioStreamPlayer
+func _stimmung(dt: float) -> void:
+	var sp: Node3D = get_parent().get_node("Spieler"); _stimm -= dt
+	if _stimm <= 0:
+		_stimm = randf_range(14, 38); var a := randf() * TAU; var st := sturm()
+		if drinnen(sp.global_position): get_parent()._klang(sp.global_position + Vector3(cos(a) * 11, 4, sin(a) * 11), ["knarren", "fern", "heulen", "knarren"][randi() % 4], -7.0 + 3.0 * st, 12.0)
+	if _musik == null: _musik = AudioStreamPlayer.new(); _musik.stream = load("res://sounds/musik.wav"); _musik.volume_db = -60; add_child(_musik)
+	# Im Auge des Sturms wird es still, dann hoert man die Musik
+	_musik.volume_db = move_toward(_musik.volume_db, -16.0 if auge() else -60.0, dt * 6)
+	if auge() and not _musik.playing: _musik.play()
+	elif _musik.volume_db <= -59 and _musik.playing: _musik.stop()
 func _alle_schlafen() -> bool:
 	var einer := false
 	for f in Netz.alle_figuren():

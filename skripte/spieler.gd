@@ -18,9 +18,9 @@ var liegt := false              # am Boden, ein Mitspieler kann aufhelfen
 var rest := 0.0                 # Sekunden, bis es am Boden zu spaet ist
 var ausdauer := 100.0
 var waffe: StringName = &""
-var guertel: Array[StringName] = [&"", &""]   # Taste 1: Nahkampf, Taste 2: Schusswaffe
+var guertel: Array[StringName] = [&"", &"", &""]   # Taste 1: Nahkampf, Taste 2: Schusswaffe, Taste 4: zum Werfen
 var magazin := {}               # Waffe -> Schuss im Magazin
-var patronen := {&"munition": 0, &"schrot": 0, &"kartusche": 0}
+var patronen := {&"munition": 0, &"schrot": 0, &"kartusche": 0, &"bolzen": 0, &"patronen_jagd": 0}
 var laut := 0.0                 # Hoerweite der eigenen Schritte
 var betaeubt := 0.0
 var _abkling := 0.0
@@ -66,7 +66,7 @@ func _ready() -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if not bedienbar: return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_blick -= (e as InputEventMouseMotion).screen_relative * 0.0022 * Einstellungen.maus * (0.6 if zielt() else 1.0)
+		_blick -= (e as InputEventMouseMotion).screen_relative * 0.0022 * Einstellungen.maus * (kamera.fov / 95.0 if zielt() else 1.0)
 		_blick.y = clampf(_blick.y, -1.5, 1.5)
 	elif e.is_action_pressed("lampe"):
 		if inventar.hat(&"lampe"):
@@ -77,6 +77,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif liegt: return
 	elif e.is_action_pressed("waffe1"): nimm_waffe(&"" if waffe == guertel[0] else guertel[0])
 	elif e.is_action_pressed("waffe2"): nimm_waffe(&"" if waffe == guertel[1] else guertel[1])
+	elif e.is_action_pressed("waffe3"): nimm_waffe(&"" if waffe == _wurfding() else _wurfding())
 	elif e.is_action_pressed("waffe_weg"): nimm_waffe(&"")
 	elif e.is_action_pressed("alles"): nachladen()
 
@@ -89,7 +90,7 @@ func _process(dt: float) -> void:
 	else: _zuschauen(dt)
 	if lampe.visible and (zustand.lampe <= 0 or not inventar.hat(&"lampe")): lampe.visible = false
 	lampe.light_energy = 9.0 * (1.0 if zustand.lampe > 12 else 0.35 + 0.3 * randf())
-	kamera.fov = lerpf(kamera.fov, 72.0 - (22.0 if zielt() and waffe == &"sturmgewehr" else (12.0 if zielt() else 0.0)), 1 - exp(-14 * dt))
+	kamera.fov = lerpf(kamera.fov, 72.0 - (Waffen.ARTEN[waffe].get("zoom", 12.0) if zielt() else 0.0), 1 - exp(-14 * dt))
 	_benutzen(dt); _kaempfen(dt); _schlafend(dt)
 	if liegt and lebt:
 		rest -= dt
@@ -192,11 +193,21 @@ func nimm_waffe(a: StringName) -> void:
 	if a != &"" and not inventar.hat(a): a = &""
 	if a == waffe: return
 	waffe = a; _laden = -1; haende.waffe(a); _abkling = 0.35; _treffer_in = -1; ton("nehmen", -16)
-	if a != &"": guertel[1 if Waffen.ist_schuss(a) else 0] = a
+	if a != &"": guertel[Waffen.platz(a)] = a
 func _einstecken(a: StringName) -> void:
 	if not Waffen.ist_waffe(a): return
-	var p := 1 if Waffen.ist_schuss(a) else 0
+	var p := Waffen.platz(a)
 	if guertel[p] == &"" or not inventar.hat(guertel[p]): guertel[p] = a
+## Was Taste 4 in die Hand nimmt: das zuletzt gewaehlte oder irgendetwas zum Werfen
+func _wurfding() -> StringName:
+	if inventar.hat(guertel[2]): return guertel[2]
+	for a: StringName in [&"molotow", &"leerflasche"]: if inventar.hat(a): return a
+	meldung("Du hast nichts zum Werfen."); return &""
+func _wirf(a: StringName) -> void:
+	if not inventar.hat(a): return
+	inventar.weg(a); var vor := -kamera.global_basis.z; var von := kamera.global_position
+	var t := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(von, von + vor * 0.7, 33))
+	Netz.bitte(Netz.runde, "wirf", [a, von + vor * (0.45 if t.is_empty() else 0.05), vor * 13.0 + Vector3.UP * 2.6 + velocity * 0.5])
 func vorrat() -> int: return patronen.get(Waffen.ARTEN[waffe].munition, 0) if Waffen.ist_schuss(waffe) else 0
 func nachladen() -> void:
 	if not Waffen.ist_schuss(waffe) or _laden >= 0: return
@@ -218,7 +229,9 @@ func _kaempfen(dt: float) -> void:
 			_laden = -1; var n: int = mini(d.magazin - magazin.get(waffe, 0), patronen[d.munition]); patronen[d.munition] -= n; magazin[waffe] = magazin.get(waffe, 0) + n
 	if _treffer_in >= 0:
 		_treffer_in -= dt
-		if _treffer_in < 0: _hieb_trifft(d)
+		if _treffer_in < 0:
+			if d.has("wurf"): _wirf(a)
+			else: _hieb_trifft(d)
 	if not bedienbar or liegt or schlaeft or bauen.plan != &"" or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not OS.has_environment("SPIEL_TEST"): return
 	if Waffen.ist_schuss(a):
 		if (Input.is_action_pressed("angriff") if d.get("auto", false) else Input.is_action_just_pressed("angriff")) and _abkling <= 0:
@@ -247,7 +260,7 @@ func _hieb_trifft(d: Dictionary) -> void:
 	if t.is_empty(): return
 	if t.collider.has_method("host_treffer"):
 		var hinten: bool = d.has("hinten") and t.collider.ahnungslos()
-		Netz.bitte(t.collider, "treffer", [d.schaden * (d.hinten if hinten else 1.0) * randf_range(0.9, 1.1), -kamera.global_basis.z, t.position.y > t.collider.global_position.y + 1.5, 0.45, true]); hud.treffer(); Netz.zeige("treffer", [t.position, "koerper"])
+		Netz.bitte(t.collider, "treffer", [d.schaden * (d.hinten if hinten else 1.0) * randf_range(0.9, 1.1), -kamera.global_basis.z, t.position.y > t.collider.global_position.y + 1.5, d.get("betaeubt", 0.45), true]); hud.treffer(); Netz.zeige("treffer", [t.position, "koerper"])
 	else: Netz.zeige("treffer", [t.position, "hart"]); Netz.bitte(Netz.runde, "laerm", [global_position, d.laerm])
 	_ruettel += Vector2(0.012, -0.014)
 
@@ -329,6 +342,7 @@ func nutze(art: StringName) -> void:
 	var w: Dictionary = Beute.daten(art).wirkung
 	if w.has("satt"): zaehler.gegessen += 1; ton("essen", -8)
 	else: ton("nehmen")
+	if art == &"whisky": inventar.hinzu(&"leerflasche"); _einstecken(&"leerflasche")
 	if warm and w.has("heiss"): meldung("Heiß vom Feuer. Das tut gut.")
 
 func _traglast() -> void: inventar.max_kg = Inventar.MAX_KG + (6.0 if &"rucksack" in zustand.an else 0.0)
@@ -395,7 +409,7 @@ func merken() -> Dictionary:
 	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt}
 func erinnern(d: Dictionary) -> void:
 	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); _traglast(); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
-	patronen.merge(d.patronen, true); magazin = d.magazin; guertel.assign(d.guertel); zaehler.merge(d.zaehler, true)
+	patronen.merge(d.patronen, true); magazin = d.magazin; guertel.assign(d.guertel); guertel.resize(3); zaehler.merge(d.zaehler, true)
 	global_position = d.ort + Vector3(0, 0.05, 0); _blick = d.blick; velocity = Vector3.ZERO; reset_physics_interpolation(); inventar.geaendert.emit()
 
 func ton(n: String, db := -10.0, streu := 0.05) -> void:

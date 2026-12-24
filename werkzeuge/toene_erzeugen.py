@@ -39,3 +39,20 @@ q = t(2.2); wav("funk", band(len(q), 500, 3200) * (.35 + .35 * np.abs(band(len(q
 q = t(.8); wav("herz", reihe([(0, np.sin(2 * np.pi * 48 * t(.16)) * np.exp(-t(.16) * 22), 1), (.2, np.sin(2 * np.pi * 42 * t(.18)) * np.exp(-t(.18) * 20), .7)], .8), .6)
 q = t(4.0); g = 74; mo = sum(np.sin(2 * np.pi * g * k * q + k) / k ** .8 for k in range(1, 14)) * (1 + .25 * np.sin(2 * np.pi * 18.5 * q)) + 1.6 * band(len(q), 80, 1400); mo[:4000] = mo[:4000] * np.linspace(0, 1, 4000) + mo[-4000:] * np.linspace(1, 0, 4000); wav("motor", mo[:-4000], .5)
 q = t(1.2); wav("ventil", band(len(q), 900, 6000) * np.minimum(1, q * 6) * np.minimum(1, (1.2 - q) * 4), .3)
+# ---------- Armbrust, Jagdgewehr, Glas, Dosen, Feuer, Stimmung ----------
+wav("schuss_jagd", hall(knall(.7, 16, 10000, 1.4), 2.4, .30), .95)
+q = t(.45); wav("armbrust", np.sin(2 * np.pi * (190 * q - 90 * q ** 2)) * np.exp(-q * 20) + .8 * band(len(q), 500, 4200) * np.exp(-q * 60) + .3 * band(len(q), 1500, 6000) * np.exp(-((q - .07) / .05) ** 2), .55)
+def klirr(d, fs, k): q = t(d); return sum(np.sin(2 * np.pi * f * q + f) * np.exp(-q * k * (1 + i * .3)) / (1 + i * .3) for i, f in enumerate(fs))
+wav("glas", reihe([(0, klack(.25, 1500, 11000, 26), 1.0)] + [(float(z), klirr(.3, Z.uniform(2300, 8200, 4), 22), float(.30 * np.exp(-z * 3))) for z in Z.uniform(.01, .6, 22)], 1.0), .7)
+wav("dosen", reihe([(float(z), klirr(.35, Z.uniform(650, 1200) * np.array([1, 2.32, 3.9, 5.1]), 18) + .8 * klack(.35, 500, 5000, 50), float(Z.uniform(.4, 1))) for z in np.sort(Z.uniform(0, 1.3, 13))], 1.8), .85)
+q = t(1.4); wav("auflodern", band(len(q), 60, 900) * np.minimum(1, q * 14) * np.exp(-q * 2.6) + .3 * band(len(q), 900, 5000) * np.exp(-q * 5), .8)
+q = t(2.6); f = 95 + 22 * np.sin(2 * np.pi * .7 * q) + 14 * np.sin(2 * np.pi * 1.9 * q); s = np.tanh(3 * np.sin(np.cumsum(f) * 2 * np.pi / SR)) * (.4 + .6 * np.abs(band(len(q), 2, 16))); wav("knarren", hall(s * np.sin(np.pi * q / 2.6) ** 2 + .15 * band(len(q), 300, 2000) * np.sin(np.pi * q / 2.6) ** 4, 1.6, .5, 1400), .5)
+wav("fern", hall(reihe([(0, klack(.5, 40, 300, 12), 1), (.31, klack(.4, 50, 260, 15), .4)], .9), 2.8, .8, 600), .6)
+q = t(5.0); g = np.sin(np.pi * q / 5) ** 2; f = 320 + 120 * np.sin(np.pi * q / 5) + 25 * np.sin(2 * np.pi * .9 * q); wav("heulen", band(len(q), 250, 700) * g + .45 * np.sin(np.cumsum(f) * 2 * np.pi / SR) * g * (.6 + .4 * band(len(q), 1, 5)), .35)
+# ruhige Musik fuer das Hauptmenue und das Auge des Sturms: vier lange Akkorde, laeuft im Kreis
+N = SR * 24; m = np.zeros(N); q = np.arange(SR * 10) / SR; h = np.sin(np.pi * q / 10) ** 1.5
+for i, akk in enumerate(((55, 110, 164.8, 220, 261.6), (43.65, 87.3, 130.8, 220, 261.6), (65.4, 98, 130.8, 196, 329.6), (49, 98, 146.8, 196, 246.9))):
+    y = sum((np.sin(2 * np.pi * f * q + k) + .5 * np.sin(2 * np.pi * f * 1.003 * q) + .22 * np.sin(2 * np.pi * 2 * f * q)) / (1 + .35 * k) for k, f in enumerate(akk)) * h; np.add.at(m, (np.arange(len(y)) + i * 6 * SR) % N, y)
+    for j, f in enumerate((akk[4] * 2, akk[3] * 2)): a = np.arange(SR * 4) / SR; p = (np.sin(2 * np.pi * f * a) + .3 * np.sin(4 * np.pi * f * a)) * np.exp(-a * 1.6) * np.minimum(1, a * 60) * .55; np.add.at(m, (np.arange(len(p)) + int((i * 6 + 1.5 + j * 2.25) * SR)) % N, p)
+x = m / np.abs(m).max() * .5
+with wave.open(f"{S}/musik.wav", "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((x * 32767).astype("<i2").tobytes())

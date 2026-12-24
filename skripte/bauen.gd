@@ -25,10 +25,16 @@ func waehle(p: StringName) -> void:
 	abbrechen()
 	if not reicht(Bauwerk.PLAENE[p].kosten): return
 	plan = p; _drehung = sp._blick.x
-	_geist = (load("res://modelle/%s.glb" % p) as PackedScene).instantiate()
+	_geist = (load("res://modelle/%s.glb" % Bauwerk.PLAENE[p].get("modell", p)) as PackedScene).instantiate()
 	_geist.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	for m: MeshInstance3D in _geist.find_children("*", "MeshInstance3D", true, false): m.material_override = _mat; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.get_parent().add_child(_geist); pruefe()
+
+## Etwas fuer den Rucksack herstellen
+func herstellen(a: StringName) -> void:
+	var r: Array = Bauwerk.REZEPTE[a]
+	if not reicht(r[0]): return
+	bezahlen(r[0]); sp.zaehler.gebaut += 1; sp.ton("bauen", -8); sp.netz_bekommen(range(r[1]).map(func(_i: int) -> StringName: return a)); sp.meldung("%s hergestellt" % Beute.daten(a).name)
 
 func abbrechen() -> void:
 	plan = &""
@@ -49,12 +55,12 @@ func pruefe() -> void:
 	var ziel := Vector3(von.x, 0, von.z) + flach * weit
 	var masse: Vector3 = Bauwerk.PLAENE[plan].masse
 	# an Waende heranruecken statt hineinzuragen
-	var s := PhysicsRayQueryParameters3D.create(Vector3(von.x, 0.5, von.z), Vector3(ziel.x, 0.5, ziel.z), 1); var t := raum.intersect_ray(s)
+	var s := PhysicsRayQueryParameters3D.create(Vector3(von.x, 0.5, von.z), Vector3(ziel.x, 0.5, ziel.z), 33); var t := raum.intersect_ray(s)
 	if t: ziel = Vector3(t.position.x, 0, t.position.z) - flach * (minf(masse.x, masse.z) / 2 + 0.06)
 	_geist.global_position = ziel; _geist.rotation.y = _drehung
 	var f := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(masse.x, masse.y - 0.06, masse.z) * Vector3(0.97, 1, 0.97); f.shape = b
-	f.transform = Transform3D(Basis(Vector3.UP, _drehung), ziel + Vector3(0, masse.y / 2 + 0.05, 0)); f.collision_mask = 1 | 2 | 8 | (0 if plan == &"schlafplatz" else 4)
-	_gut = raum.intersect_shape(f, 1).is_empty() and absf(ziel.x) < 12.9 and absf(ziel.z) < 8.9
+	f.transform = Transform3D(Basis(Vector3.UP, _drehung), ziel + Vector3(0, masse.y / 2 + 0.05, 0)); f.collision_mask = 1 | 2 | 8 | 32 | (0 if plan == &"schlafplatz" else 4)
+	_gut = raum.intersect_shape(f, 1).is_empty() and (sp.welt.drinnen(ziel) or plan in [&"alarm", &"nagelbrett"]) and not raum.intersect_ray(PhysicsRayQueryParameters3D.create(von, ziel + Vector3(0, 0.15, 0), 1 | 32))
 	_mat.albedo_color = Color(0.35, 0.9, 0.5, 0.38) if _gut else Color(1.0, 0.25, 0.18, 0.38)
 
 func setzen() -> bool:

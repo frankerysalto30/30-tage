@@ -13,7 +13,7 @@ def schild(n, oben, unten, zeichen=None, grund=GE, schrift=SW, gr=(2048, 384)):
     if zeichen: d.rounded_rectangle((60, 60, 324, 324), 24, fill=schrift); d.text((192, 192), zeichen, font=F(190 if len(zeichen) < 2 else 120), fill=grund, anchor="mm"); x = 390
     d.text((x, 130), oben, font=F(150), fill=schrift, anchor="lm"); d.text((x + 4, 268), unten, font=F(96, "Regular"), fill=schrift, anchor="lm"); dreck(im).save(f"{T}/schild_{n}.png")
 schild("sicherheit", "Sicherheitskontrolle", "Security", "S"); schild("halle", "Abflughalle", "Departures", "A"); schild("fracht", "Fracht", "Cargo", "F"); schild("gates", "Gates A1–A4", "Gates", "G"); schild("laeden", "Läden und Essen", "Shops & food", "L"); schild("dienst", "Nur Personal", "Staff only", "!", (150, 32, 28), WE)
-schild("hangar", "Hangar 2", "Allgemeine Luftfahrt", "H", (30, 40, 52), WE); schild("funk", "Funkraum", "Radio room", None, (30, 40, 52), WE)
+schild("tausch", "TAUSCH", "Essen gegen Ruhe", None, (196, 186, 160), (60, 24, 18)); schild("hangar", "Hangar 2", "Allgemeine Luftfahrt", "H", (30, 40, 52), WE); schild("funk", "Funkraum", "Radio room", None, (30, 40, 52), WE)
 def laden(n, t, grund, farbe, unter=""):
     im = Image.new("RGB", (2048, 384), grund); d = ImageDraw.Draw(im); d.text((1024, 175 if unter else 192), t, font=F(230), fill=farbe, anchor="mm")
     if unter: d.text((1024, 325), unter, font=F(64, "Medium"), fill=farbe, anchor="mm")

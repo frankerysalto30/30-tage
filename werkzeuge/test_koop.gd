@@ -36,6 +36,9 @@ func _host() -> void:
 	# Gemeinsam schlafen
 	r.get_node("Welt").stunde = 22.0; sp.zustand.waerme = 100; sp.zustand.an.assign([&"jacke", &"pullover"]); f.vorrat = 9; f.an = true; n.stand(f); sp.global_position = Vector3(2, 0.05, 7.0); sp.schlafen(null); await warte(0.6); ok(not r.get_node("Welt").schnell, "Nacht wartet auf den Zweiten"); zeichen("schlafen"); ok(await bis(func() -> bool: return r.get_node("Welt").schnell), "Beide schlafen, die Zeit laeuft schnell"); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 25), "Tag 2 erreicht (%s, Host %d Gast %s)" % [r.get_node("Welt").uhrzeit(), sp.zustand.waerme, str([sp.schlaeft, m.schlaeft, m.liegt])])
 	await warte(1.3); var s: Dictionary = n.spielstand(); ok(s.figuren.has("Eins") and s.figuren.has("Zwei"), "Beide Rucksaecke sind im Spielstand")
+	# Der Gast wirft eine Brandflasche und handelt mit Karin
+	r._besetzen(&"gestrandete", 1); for g_ in get_nodes_in_group("gegner"): g_.set_physics_process(false)
+	ok(await auf("brand") and get_node_count_in_group("brand") == 1, "Brandflasche des Gastes brennt auch hier"); ok(await auf("ruhe") and r.friede(&"gestrandete"), "Waffenruhe, die der Gast ausgehandelt hat")
 	# Tuer des Gastes, dann gemeinsamer Abflug
 	ok(await auf("tuer") and r.get_node("Waende/TuerDienst").offen, "Tuer, die der Gast geoeffnet hat, ist auch hier offen")
 	var fl: Node = get_nodes_in_group("flugzeug")[0]; var w: Node = r.get_node("Welt"); w.fenster = 2; w.stunde = 24.0 + 9.0; n.stand(w); sp.global_position = Vector3(-39.5, 0.05, -28.4)
@@ -55,6 +58,9 @@ func _gast() -> void:
 	for i in 8: if get_nodes_in_group("gegner").size(): sp.schiesse(&"pistole", d); sp._blick.y = -0.1; await warte(0.05)
 	ok(await bis(func() -> bool: return sp.liegt), "  Gast: am Boden"); ok(await bis(func() -> bool: return not sp.liegt and sp.lebt), "  Gast: wieder auf den Beinen (%s)" % sp.zustand.gesundheit)
 	await auf("schlafen"); await warte(1.2); sp.zustand.waerme = 100; sp.zustand.gesundheit = 60; sp.schlafen(null); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 30), "  Gast: Tag 2"); await warte(0.5); ok(not sp.schlaeft and sp.lebt, "  Gast: aufgewacht, Waerme %d" % sp.zustand.waerme)
+	sp.inventar.leeren(); sp.inventar.hinzu(&"molotow"); sp.nimm_waffe(&"molotow"); sp._blick = Vector2(0, -0.3); await process_frame; sp._wirf(&"molotow"); ok(await bis(func() -> bool: return get_node_count_in_group("brand") == 1), "  Gast: Brandflasche brennt"); zeichen("brand")
+	var ta: Node = get_first_node_in_group("tausch"); ok(await bis(func() -> bool: return ta.offen()), "  Gast: Karin ist da"); n.bitte(ta, "friede", [[&"suppe", &"suppe", &"suppe"]]); ok(await bis(func() -> bool: return r.friede(&"gestrandete")), "  Gast: Waffenruhe"); zeichen("ruhe")
+	n.bitte(ta, "tausche", [1, []]); ok(await bis(func() -> bool: return not ta.frei(1) and sp.inventar.inhalt.size() + sp.patronen.values().max() > 0), "  Gast: getauscht (%s)" % str(ta.heute()[1][1]))
 	r.get_node("Waende/TuerDienst").benutzen(sp); ok(await bis(func() -> bool: return r.get_node("Waende/TuerDienst").offen), "  Gast: Tuer offen"); zeichen("tuer")
 	var fl: Node = get_nodes_in_group("flugzeug")[0]; sp.inventar.leeren(); sp.global_position = Vector3(-38.0, 0.05, -28.4)
 	for a: StringName in fl.TEILE.keys() + [&"kanister", &"kanister", &"kanister", &"kanister", &"kanister"]: sp.inventar.hinzu(a); fl.benutzen(sp)

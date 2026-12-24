@@ -210,3 +210,18 @@ kn = nrm(band(m, 200, 2600)); wav("zerlegen", kn * (np.exp(-q * 30) + .7 * np.ex
 m = int(SR * .4); q = np.arange(m) / SR; wav("bauen", nrm(band(m, 90, 900)) * (np.exp(-q * 32) + .8 * np.exp(-np.clip(q - .2, 0, 9) * 32) * (q > .2)), .7)
 m = int(SR * .7); q = np.arange(m) / SR; wav("anzuenden", nrm(band(m, 1500, 6000)) * np.exp(-q * 45) + .8 * nrm(band(m, 120, 900)) * np.clip((q - .1) * 5, 0, 1) * np.exp(-np.clip(q - .3, 0, 9) * 7), .5)
 m = int(SR * .5); q = np.arange(m) / SR; wav("essen", nrm(band(m, 500, 3200)) * (.5 + .5 * np.sin(2 * np.pi * 7 * q)) ** 3 * np.exp(-q * 4), .35)
+
+# Jackenstoff: dichtes Nylon mit Knitterfalten, abgewetzten Graten und Schmutz in den Falten
+def verzerrt(h, a, b, k): return h[(np.arange(N)[:, None] + (a * k).astype(int)) % N, (np.arange(N)[None, :] + (b * k).astype(int)) % N]
+wa, wb = noise(2.2, 1, 12) - .5, noise(2.2, 1, 12) - .5
+gr = sum(g_ * (1 - np.clip(np.abs(verzerrt(noise(1.5, l_, l_ * 5, s1, s2), wa, wb, 260) - .5) * k_, 0, 1)) ** 1.6 for g_, l_, s1, s2, k_ in ((1.0, 2, 1.0, 2.2, 7), (.55, 5, 2.0, 1.0, 6), (.25, 12, 1.0, 1.0, 5)))
+gr = gr / gr.max(); rip = np.maximum(ss(.88, 1, np.abs(np.sin(xx * np.pi * 90))), ss(.88, 1, np.abs(np.sin(yy * np.pi * 90)))); fein = noise(.4, 120, 400); sch = noise(1.7, 2, 200)
+c = rgb((.72, .72, .72)) * (.80 + .26 * gr[..., None] + .06 * rip[..., None]) * (1 - .30 * ss(.52, .75, sch)[..., None]) + (fein - .5)[..., None] * .10
+save("jacke", c, gr * 1.5 + rip * .035 + fein * .05, .70 + (sch - .5) * .25 - gr * .12, 1.6)
+
+# Flamme und Rauch als weiche, ausgefranste Flecken (nur Deckkraft)
+M = 256; v_, u_ = np.mgrid[0:M, 0:M] / (M - 1.0); st = noise(1.4, 3, 60)[:M * 2:2, :M * 2:2]; st2 = noise(1.6, 2, 40)[M * 2:M * 4:2, :M * 2:2]
+br = .40 * np.sin(np.clip(v_, 0, 1) ** 1.5 * np.pi) ** .8 + .015; x_ = u_ - .5 + (st - .5) * .42 * (1 - v_)
+fl = ss(1.0, .25, np.abs(x_) / br) * ss(0, .25, v_) * ss(1.0, .86, v_) * (.35 + .65 * ss(.32, .62, st2 + v_ * .22))
+r_ = np.hypot(u_ - .5, v_ - .5) * 2 + (st - .5) * .9; ra = ss(.95, .15, r_) * (.45 + .55 * ss(.3, .7, st2)) * ss(1, .8, np.hypot(u_ - .5, v_ - .5) * 2)
+for n_, a_ in (("flamme", fl), ("rauch", ra)): Image.fromarray(np.dstack([np.full((M, M, 3), 255, np.uint8), (np.clip(a_, 0, 1) * 255).astype(np.uint8)])).save(f"{T}/{n_}.png")

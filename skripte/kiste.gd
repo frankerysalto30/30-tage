@@ -14,6 +14,9 @@ func _ready() -> void:
 	add_child((load("res://modelle/%s.glb" % modell) as PackedScene).instantiate())
 	var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = masse; f.shape = b; f.position.y = masse.y / 2; add_child(f)
 	if lager != &"": add_to_group("lager")
+func host_nimm(id: int, was: Array) -> void:
+	if lager == Tausch.FREMD: Netz.runde.bruch()
+	super(id, was)
 func _aufgehen(frisch: bool) -> void:
 	var d := find_child("Deckel", true, false) as Node3D
 	if d == null: return

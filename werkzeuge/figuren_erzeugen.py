@@ -166,7 +166,7 @@ def figur(datei, weste=None, rucksack=False, muetze="muetze", nur_arme=False, di
         d = np.full(len(P), .030 * dick); d += .010 * dick * np.sin(np.clip((P[:, 1] - HUEFTE) / .11, -9, 9) * np.pi) * (arm < .5); d -= .012 * np.clip((P[:, 1] - HALS + .08) / .1, 0, 1); d += .007 * np.sin(al * 14) * (arm > .5) * (al > 0); return d
     if nur_arme:
         ist_jacke = feld(ist_jacke, (arm + hand - .55) * .1)
-    T.append(schicht("jacke", "jacke", ist_jacke, d_jacke, 14, .007, 13, .02, 3))
+    T.append(schicht("jacke", "jacke", ist_jacke, d_jacke, 10 if nur_arme else 12, .011 if nur_arme else .010, 17, .02, 3))
     T.append(schicht("handschuh", "handschuh", feld((hand + teil("unterarm") - .5), (.20 - al) * .5, np.where(X > ARM_HAND[1][0], 1, -1)), .0045, 1, .0008, 60, .006, 5))
     if not nur_arme:
         T.append(schicht("hose", "hose", feld((bein + wade + fuss + rumpf - .5), HUEFTE + .06 - Y, Y - .22, (.5 - arm - hand)), lambda P: .014 + .008 * np.clip((.55 - P[:, 1]) / .4, 0, 1), 7, .007, 11, .015, 9, (1, .6, 1)))
