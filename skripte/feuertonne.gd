@@ -1,7 +1,7 @@
 extends Bauwerk
 ## Brennt, solange Brennstoff da ist. Einheiten: Spielstunden.
 
-const BRENNSTOFF := {&"holz": 1.6, &"buch": 0.8, &"stoff": 0.4}
+const BRENNSTOFF := {&"holz": 1.6, &"buch": 0.8, &"stoff": 0.4, &"gas": 4.0}
 const VOLL := 9.0
 
 var vorrat := 0.0

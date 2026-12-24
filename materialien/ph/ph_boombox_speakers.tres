@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_boombox_speakers_farbe.png" id="1_112rl"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_boombox_speakers_orm.jpg" id="2_4qldn"]
+
+[resource]
+transparency = 1
+cull_mode = 2
+albedo_texture = ExtResource("1_112rl")
+metallic = 1.0
+metallic_texture = ExtResource("2_4qldn")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_4qldn")
+roughness_texture_channel = 1
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_4qldn")

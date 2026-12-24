@@ -16,7 +16,7 @@ const ARTEN := {
 	&"lampe": {"name": "Taschenlampe", "kg": 0.3, "modell": "lampe", "info": "Mit F ein- und ausschalten."},
 	&"batterien": {"name": "Batterien", "kg": 0.1, "modell": "batterien", "info": "Für die Taschenlampe.", "nutzen": "Einlegen", "wirkung": {"lampe": 1}},
 	&"feuerzeug": {"name": "Feuerzeug", "kg": 0.05, "modell": "feuerzeug", "info": "Halb voll. Damit zündest du das Feuer an."},
-	&"klebeband": {"name": "Panzertape", "kg": 0.3, "modell": "klebeband", "info": "Zum Abdichten der kaputten Scheibe."},
+	&"klebeband": {"name": "Panzertape", "kg": 0.3, "modell": "klebeband_neu", "info": "Zum Abdichten der kaputten Scheibe."},
 	&"multitool": {"name": "Multitool", "kg": 0.25, "modell": "multitool", "info": "Damit lassen sich Sitzbänke zerlegen."},
 	&"powerbank": {"name": "Powerbank", "kg": 0.35, "modell": "powerbank", "info": "Noch zwei Striche."},
 	&"buch": {"name": "Taschenbuch", "kg": 0.4, "modell": "buch", "info": "Lesestoff oder Brennstoff. Brennt kurz."},
@@ -42,6 +42,23 @@ const ARTEN := {
 	&"schrot": {"name": "Schrotpatronen", "kg": 0.0, "modell": "schrot", "patronen": 6, "info": "Für die Schrotflinte."},
 	&"kartusche": {"name": "Taser-Kartuschen", "kg": 0.0, "modell": "kartusche", "patronen": 2, "info": "Für den Taser."},
 	&"weste": {"name": "Schutzweste", "kg": 2.5, "modell": "kleidung", "farbe": Color(0.03, 0.032, 0.036), "info": "Schluckt ein Drittel des Schadens.", "nutzen": "Anziehen"},
+	&"machete": {"name": "Machete", "kg": 0.7, "modell": "=waffe_machete", "info": "Aus der Asservatenkammer. Schnell und scharf.", "nutzen": "Ziehen"},
+	&"beil": {"name": "Beil", "kg": 1.0, "modell": "=waffe_beil", "info": "Kurz und kräftig. Spaltet auch Holz.", "nutzen": "Ziehen"},
+	&"baseballschlaeger": {"name": "Baseballschläger", "kg": 0.9, "modell": "=waffe_baseballschlaeger", "info": "Esche. Bringt fast jeden aus dem Tritt.", "nutzen": "Ziehen"},
+	&"rohrzange": {"name": "Rohrzange", "kg": 1.4, "modell": "=waffe_rohrzange", "info": "Schwer in der Hand, schnell im Schlag.", "nutzen": "Ziehen"},
+	&"vorschlaghammer": {"name": "Vorschlaghammer", "kg": 4.2, "modell": "=waffe_vorschlaghammer", "info": "Quälend langsam. Wer ihn abbekommt, bleibt liegen.", "nutzen": "Ziehen"},
+	&"katana": {"name": "Zierschwert", "kg": 1.1, "modell": "=waffe_katana", "info": "Beschlagnahmt am Zoll. Gar nicht so sehr Zierde.", "nutzen": "Ziehen"},
+	&"schalldaempfer": {"name": "Schalldämpfer", "kg": 0.3, "modell": "schalldaempfer", "info": "Für Pistole, MP, Sturm- und Jagdgewehr.", "nutzen": "Anbauen"},
+	&"grossmagazin": {"name": "Großes Magazin", "kg": 0.3, "modell": "grossmagazin", "info": "Für Pistole, MP und Sturmgewehr.", "nutzen": "Anbauen"},
+	&"leuchtpunkt": {"name": "Leuchtpunktvisier", "kg": 0.2, "modell": "leuchtpunkt", "info": "Für alle Schusswaffen ohne Zielfernrohr.", "nutzen": "Anbauen"},
+	&"handschuhe": {"name": "Arbeitshandschuhe", "kg": 0.2, "modell": "handschuhe", "info": "Warme Finger. Durchsuchen und Zerlegen geht schneller.", "nutzen": "Anziehen"},
+	&"stiefel": {"name": "Gefütterte Stiefel", "kg": 1.4, "modell": "stiefel", "info": "Warm und fest. Schwere Rucksäcke bremsen dich weniger.", "nutzen": "Anziehen"},
+	&"muetze": {"name": "Wollmütze", "kg": 0.1, "modell": "kleidung", "farbe": Color(0.24, 0.05, 0.04), "info": "Von jemandes Oma gestrickt.", "nutzen": "Anziehen"},
+	&"tee": {"name": "Thermoskanne Tee", "kg": 0.8, "modell": "thermoskanne", "info": "Noch heiß. Wärmt überall, auch ohne Feuer.", "nutzen": "Trinken", "wirkung": {"satt": 5, "waerme": 32}},
+	&"fernglas": {"name": "Fernglas", "kg": 0.6, "modell": "fernglas", "info": "V halten. Zeigt auch, was jemand bei sich trägt."},
+	&"gas": {"name": "Gaskartusche", "kg": 1.5, "modell": "gas", "info": "Brennt vier Stunden in der Feuertonne."},
+	&"bolzenschneider": {"name": "Bolzenschneider", "kg": 2.2, "modell": "bolzenschneider", "info": "Öffnet verschlossene Kisten schnell und fast lautlos."},
+	&"kinderbuch": {"name": "Kinderbuch mit Widmung", "kg": 0.3, "modell": "buch", "info": "„Für Lina, damit das Warten kürzer wird.“"},
 	&"schokolade": {"name": "Schokolade", "kg": 0.1, "modell": "schokolade", "info": "Zartbitter, zollfrei.", "nutzen": "Essen", "wirkung": {"satt": 14, "waerme": 4}},
 	&"rucksack": {"name": "Trekkingrucksack", "kg": 1.2, "modell": "rucksack", "info": "Aufgesetzt trägst du 6 kg mehr.", "nutzen": "Aufsetzen"},
 	&"karte": {"name": "Zugangskarte", "kg": 0.02, "modell": "karte", "info": "Security, Stufe 3. Öffnet Container 7 in der Fracht."},
@@ -57,27 +74,48 @@ const ARTEN := {
 
 ## Tabelle -> Gegenstand -> Gewichtung (hoeher = haeufiger). "_zahl" = von bis wie viele Stuecke, "_fest" = immer dabei
 const TABELLEN := {
-	"koffer_gross": {"_zahl": [1, 4], &"jacke": 5, &"pullover": 6, &"whisky": 3, &"decke": 3, &"suppe": 4, &"buch": 4, &"klebeband": 3, &"verband": 3, &"kekse": 4, &"wasser": 3, &"messer": 1, &"skistock": 1, &"hockeyschlaeger": 1},
-	"koffer_kabine": {"_zahl": [1, 4], &"powerbank": 5, &"riegel": 6, &"tabletten": 5, &"buch": 4, &"wasser": 5, &"batterien": 4, &"pullover": 3, &"feuerzeug": 2},
-	"koffer_stoff": {"_zahl": [1, 4], &"multitool": 3, &"klebeband": 4, &"batterien": 4, &"feuerzeug": 4, &"suppe": 4, &"riegel": 5, &"decke": 4, &"verband": 3, &"jacke": 2, &"wasser": 4, &"messer": 2, &"golfschlaeger": 1, &"skistock": 2},
-	"duty": {"_zahl": [1, 3], &"whisky": 6, &"schokolade": 8, &"kekse": 5, &"batterien": 2, &"decke": 2},
-	"burger": {"_zahl": [2, 4], &"leerflasche": 3, &"suppe": 7, &"wasser": 5, &"kekse": 4, &"riegel": 3, &"messer": 2, &"bratpfanne": 4},
+	"koffer_gross": {"_zahl": [1, 4], &"jacke": 5, &"pullover": 6, &"whisky": 3, &"decke": 3, &"suppe": 4, &"buch": 4, &"klebeband": 3, &"verband": 3, &"kekse": 4, &"wasser": 3, &"messer": 1, &"skistock": 1, &"hockeyschlaeger": 1, &"muetze": 3, &"handschuhe": 2, &"stiefel": 2, &"baseballschlaeger": 1, &"fernglas": 1, &"tee": 1},
+	"koffer_kabine": {"_zahl": [1, 4], &"powerbank": 5, &"riegel": 6, &"tabletten": 5, &"buch": 4, &"wasser": 5, &"batterien": 4, &"pullover": 3, &"feuerzeug": 2, &"muetze": 3, &"handschuhe": 2, &"tee": 2, &"schokolade": 2},
+	"koffer_stoff": {"_zahl": [1, 4], &"multitool": 3, &"klebeband": 4, &"batterien": 4, &"feuerzeug": 4, &"suppe": 4, &"riegel": 5, &"decke": 4, &"verband": 3, &"jacke": 2, &"wasser": 4, &"messer": 2, &"golfschlaeger": 1, &"skistock": 2, &"muetze": 2, &"handschuhe": 3, &"fernglas": 2, &"machete": 1, &"baseballschlaeger": 1, &"tee": 2},
+	"duty": {"_zahl": [1, 3], &"whisky": 6, &"schokolade": 8, &"kekse": 5, &"batterien": 2, &"decke": 2, &"fernglas": 1, &"muetze": 1},
+	"burger": {"_zahl": [2, 4], &"leerflasche": 3, &"suppe": 7, &"wasser": 5, &"kekse": 4, &"riegel": 3, &"messer": 2, &"bratpfanne": 4, &"gas": 2, &"tee": 3},
 	"buch": {"_zahl": [1, 3], &"buch": 9, &"schokolade": 3, &"riegel": 3, &"batterien": 2, &"wasser": 2},
-	"trolley": {"_zahl": [2, 4], &"wasser": 6, &"kekse": 5, &"schokolade": 5, &"riegel": 4, &"whisky": 3, &"decke": 3},
-	"fracht": {"_zahl": [2, 4], &"metall": 6, &"holz": 5, &"stoff": 4, &"klebeband": 3, &"jacke": 2, &"suppe": 3, &"rucksack": 2, &"skistock": 2, &"brechstange": 1, &"golfschlaeger": 1, &"hockeyschlaeger": 2, &"armbrust": 1, &"bolzen": 1, &"patronen_jagd": 1},
-	"werkzeug": {"_zahl": [2, 3], &"multitool": 4, &"brechstange": 3, &"klebeband": 4, &"batterien": 3, &"lampe": 2, &"metall": 3, &"schrot": 1, &"kartusche": 1},
-	"spind_personal": {"_zahl": [1, 3], &"jacke": 3, &"pullover": 4, &"suppe": 4, &"riegel": 5, &"feuerzeug": 3, &"lampe": 2, &"messer": 1, &"tabletten": 3, &"rucksack": 1},
-	"spind_security": {"_zahl": [2, 4], &"munition": 6, &"weste": 3, &"taser": 2, &"kartusche": 4, &"verband": 3, &"batterien": 2, &"pistole": 2},
-	"waffen": {"_fest": [&"sturmgewehr", &"jagdgewehr", &"patronen_jagd", &"weste"], "_zahl": [2, 3], &"munition": 6, &"schrot": 5, &"verband": 2, &"mp": 4, &"patronen_jagd": 3, &"bolzen": 3},
-	"hangar": {"_zahl": [1, 3], &"metall": 5, &"klebeband": 4, &"multitool": 2, &"holz": 4, &"batterien": 2, &"feueraxt": 1, &"armbrust": 2, &"bolzen": 3},
-	"abwurf": {"_fest": [&"verband", &"suppe", &"suppe", &"kanister"], "_zahl": [3, 4], &"munition": 5, &"patronen_jagd": 3, &"schokolade": 4, &"verband": 3, &"batterien": 2, &"bolzen": 2, &"mp": 1, &"jacke": 2},
+	"trolley": {"_zahl": [2, 4], &"wasser": 6, &"kekse": 5, &"schokolade": 5, &"riegel": 4, &"whisky": 3, &"decke": 3, &"tee": 3},
+	"fracht": {"_zahl": [2, 4], &"metall": 6, &"holz": 5, &"stoff": 4, &"klebeband": 3, &"jacke": 2, &"suppe": 3, &"rucksack": 2, &"skistock": 2, &"brechstange": 1, &"golfschlaeger": 1, &"hockeyschlaeger": 2, &"armbrust": 1, &"bolzen": 1, &"patronen_jagd": 1, &"stiefel": 2, &"handschuhe": 2, &"gas": 2, &"vorschlaghammer": 1, &"bolzenschneider": 1, &"katana": 1, &"baseballschlaeger": 1},
+	"werkzeug": {"_zahl": [2, 3], &"multitool": 4, &"brechstange": 3, &"klebeband": 4, &"batterien": 3, &"lampe": 2, &"metall": 3, &"schrot": 1, &"kartusche": 1, &"rohrzange": 3, &"beil": 2, &"bolzenschneider": 2, &"handschuhe": 3, &"gas": 2},
+	"spind_personal": {"_zahl": [1, 3], &"jacke": 3, &"pullover": 4, &"suppe": 4, &"riegel": 5, &"feuerzeug": 3, &"lampe": 2, &"messer": 1, &"tabletten": 3, &"rucksack": 1, &"stiefel": 2, &"handschuhe": 2, &"muetze": 2, &"tee": 3, &"baseballschlaeger": 1},
+	"spind_security": {"_zahl": [2, 4], &"munition": 6, &"weste": 3, &"taser": 2, &"kartusche": 4, &"verband": 3, &"batterien": 2, &"pistole": 2, &"schalldaempfer": 1, &"leuchtpunkt": 1, &"grossmagazin": 1, &"fernglas": 1},
+	"spind_winter": {"_zahl": [2, 4], &"stiefel": 4, &"handschuhe": 5, &"muetze": 4, &"jacke": 3, &"tee": 4, &"suppe": 3, &"gas": 3, &"whisky": 2, &"batterien": 2, &"beil": 1},
+	"waffen": {"_fest": [&"sturmgewehr", &"jagdgewehr", &"patronen_jagd", &"weste"], "_zahl": [2, 3], &"munition": 6, &"schrot": 5, &"verband": 2, &"mp": 4, &"patronen_jagd": 3, &"bolzen": 3, &"schalldaempfer": 4, &"leuchtpunkt": 4, &"grossmagazin": 4, &"katana": 3, &"machete": 3},
+	"hangar": {"_zahl": [1, 3], &"metall": 5, &"klebeband": 4, &"multitool": 2, &"holz": 4, &"batterien": 2, &"feueraxt": 1, &"armbrust": 2, &"bolzen": 3, &"gas": 3, &"rohrzange": 2, &"vorschlaghammer": 1, &"stiefel": 1},
+	"abwurf": {"_fest": [&"verband", &"suppe", &"suppe", &"kanister"], "_zahl": [3, 4], &"munition": 5, &"patronen_jagd": 3, &"schokolade": 4, &"verband": 3, &"batterien": 2, &"bolzen": 2, &"mp": 1, &"jacke": 2, &"stiefel": 2, &"tee": 3, &"schalldaempfer": 1, &"leuchtpunkt": 1, &"grossmagazin": 1},
 	"lager_gestrandete": {"_zahl": [3, 5], &"leerflasche": 2, &"suppe": 7, &"kekse": 5, &"schokolade": 5, &"wasser": 5, &"whisky": 3, &"decke": 3, &"verband": 1, &"tabletten": 2},
-	"lager_arbeiter": {"_zahl": [3, 4], &"suppe": 7, &"holz": 5, &"whisky": 3, &"verband": 2, &"schrot": 3, &"kekse": 3, &"feueraxt": 1},
-	"lager_security": {"_zahl": [3, 4], &"munition": 6, &"suppe": 6, &"verband": 4, &"riegel": 5, &"kartusche": 3, &"wasser": 4},
+	"lager_arbeiter": {"_zahl": [3, 4], &"suppe": 7, &"holz": 5, &"whisky": 3, &"verband": 2, &"schrot": 3, &"kekse": 3, &"feueraxt": 1, &"gas": 3, &"vorschlaghammer": 1, &"beil": 1},
+	"lager_security": {"_zahl": [3, 4], &"munition": 6, &"suppe": 6, &"verband": 4, &"riegel": 5, &"kartusche": 3, &"wasser": 4, &"leuchtpunkt": 1, &"grossmagazin": 1, &"schalldaempfer": 1},
 	"gestrandete": {"_zahl": [1, 3], &"riegel": 5, &"kekse": 4, &"suppe": 4, &"wasser": 4, &"tabletten": 3, &"feuerzeug": 2, &"batterien": 2, &"verband": 1},
 	"security": {"_zahl": [1, 3], &"munition": 6, &"kartusche": 4, &"verband": 4, &"batterien": 3, &"suppe": 3, &"schrot": 2},
-	"arbeiter": {"_zahl": [1, 3], &"suppe": 5, &"klebeband": 3, &"multitool": 2, &"schrot": 2, &"feuerzeug": 2, &"verband": 2, &"whisky": 3},
+	"arbeiter": {"_zahl": [1, 3], &"suppe": 5, &"klebeband": 3, &"multitool": 2, &"schrot": 2, &"feuerzeug": 2, &"verband": 2, &"whisky": 3, &"gas": 1, &"handschuhe": 2},
 }
+
+## Seltenheit: 0 gewoehnlich (steht hier nicht), 1 brauchbar, 2 selten, 3 sehr selten
+const STUFEN := {
+	1: [&"verband", &"multitool", &"messer", &"rohrzange", &"baseballschlaeger", &"beil", &"stiefel", &"jacke", &"taser", &"munition", &"schrot", &"brechstange", &"molotow", &"gas", &"tee", &"hockeyschlaeger", &"rucksack", &"fernglas"],
+	2: [&"weste", &"pistole", &"schrotflinte", &"armbrust", &"machete", &"feueraxt", &"vorschlaghammer", &"bolzenschneider", &"grossmagazin", &"leuchtpunkt", &"patronen_jagd", &"kanister"],
+	3: [&"sturmgewehr", &"mp", &"jagdgewehr", &"katana", &"schalldaempfer", &"karte", &"batterie", &"zuendkerzen", &"hydraulik", &"enteiser", &"kinderbuch"],
+}
+const STUFENFARBE := [Color(0.42, 0.45, 0.48), Color(0.40, 0.68, 0.45), Color(0.32, 0.58, 0.88), Color(0.93, 0.66, 0.18)]
+func stufe(a: StringName) -> int:
+	for s: int in STUFEN: if a in STUFEN[s]: return s
+	return 0
+## Reihenfolge und Ueberschriften im Rucksack
+const GRUPPEN := ["Waffen", "Kleidung", "Essen und Medizin", "Werkzeug", "Baumaterial", "Für die Flucht"]
+func gruppe(a: StringName) -> int:
+	if Waffen.ist_waffe(a) or Waffen.AUFSAETZE.has(a) or ARTEN[a].has("patronen"): return 0
+	if a in Zustand.WARM: return 1
+	if ARTEN[a].has("wirkung") and a != &"batterien": return 2
+	if a in [&"holz", &"metall", &"stoff", &"klebeband", &"buch", &"decke", &"gas"]: return 4
+	if a in [&"kanister", &"batterie", &"zuendkerzen", &"hydraulik", &"enteiser", &"karte"]: return 5
+	return 3
 
 func daten(art: StringName) -> Dictionary:
 	return ARTEN[art]
@@ -122,7 +160,7 @@ func kg(wert: float) -> String:
 func absichern(alle: Array, zufall: RandomNumberGenerator) -> void:
 	var koffer := alle.filter(func(k: Node3D) -> bool: return absf(k.global_position.x) < 13 and absf(k.global_position.z) < 9)   # die Gepaeckausgabe, wo alle anfangen
 	if koffer.is_empty(): return
-	var soll := {&"multitool": 1, &"klebeband": 1, &"jacke": 1, &"pullover": 1, &"verband": 1, &"suppe": 2, &"riegel": 2, &"kekse": 1}
+	var soll := {&"multitool": 1, &"klebeband": 1, &"jacke": 1, &"pullover": 1, &"verband": 1, &"suppe": 2, &"riegel": 2, &"kekse": 1, &"muetze": 1}
 	for art: StringName in soll:
 		var da := 0
 		for k: Koffer in koffer: da += k.inhalt.count(art)

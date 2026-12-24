@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://texturen/stoff_farbe.png" id="1_su0et"]
-[ext_resource type="Texture2D" path="res://texturen/stoff_normal.png" id="2_lt7dw"]
-[ext_resource type="Texture2D" path="res://texturen/stoff_orm.png" id="3_8equu"]
+[ext_resource type="Texture2D" path="res://texturen/stoff_farbe.jpg" id="1_su0et"]
+[ext_resource type="Texture2D" path="res://texturen/stoff_normal.jpg" id="2_lt7dw"]
+[ext_resource type="Texture2D" path="res://texturen/stoff_orm.jpg" id="3_8equu"]
 
 [resource]
 albedo_color = Color(0.2, 0.25, 0.3, 1)

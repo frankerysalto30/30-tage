@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_old_gas_mask_farbe.jpg" id="1_xim75"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_old_gas_mask_orm.jpg" id="2_qab7v"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_old_gas_mask_normal.jpg" id="3_oja17"]
+
+[resource]
+albedo_texture = ExtResource("1_xim75")
+metallic = 1.0
+metallic_texture = ExtResource("2_qab7v")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_qab7v")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_oja17")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_qab7v")

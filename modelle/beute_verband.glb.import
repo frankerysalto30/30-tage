@@ -41,20 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"papier": {
+"ph_medical_box": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/papier.tres",
-"use_external/path": "res://materialien/papier.tres"
-},
-"rot_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/rot_klein.tres",
-"use_external/path": "res://materialien/rot_klein.tres"
-},
-"schwarz_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz_klein.tres",
-"use_external/path": "res://materialien/schwarz_klein.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_medical_box.tres",
+"use_external/path": "res://materialien/ph/ph_medical_box.tres"
 }
 }
 }

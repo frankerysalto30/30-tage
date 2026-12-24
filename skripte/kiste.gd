@@ -17,6 +17,9 @@ func _ready() -> void:
 func host_nimm(id: int, was: Array) -> void:
 	if lager == Tausch.FREMD: Netz.runde.bruch()
 	super(id, was)
+func host_oeffne(id: int, leise := false) -> void:
+	if not offen and is_in_group("abwurf"): Netz.runde.auftraege.ereignis("oeffne", &"abwurf", id)
+	super(id, leise)
 func _aufgehen(frisch: bool) -> void:
 	var d := find_child("Deckel", true, false) as Node3D
 	if d == null: return

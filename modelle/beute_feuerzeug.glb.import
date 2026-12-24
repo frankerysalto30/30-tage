@@ -41,15 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"metall_klein": {
+"ph_vintage_lighter": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall_klein.tres",
-"use_external/path": "res://materialien/metall_klein.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_vintage_lighter.tres",
+"use_external/path": "res://materialien/ph/ph_vintage_lighter.tres"
 },
-"rot_klein": {
+"ph_vintage_lighter_alpha": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/rot_klein.tres",
-"use_external/path": "res://materialien/rot_klein.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_vintage_lighter_alpha.tres",
+"use_external/path": "res://materialien/ph/ph_vintage_lighter_alpha.tres"
 }
 }
 }

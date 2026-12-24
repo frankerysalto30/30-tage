@@ -1,6 +1,6 @@
 extends SceneTree
 # Legt alle Materialien als Dateien an. Aufruf: godot --headless --path . -s werkzeuge/1_materialien.gd
-func t(n: String) -> Texture2D: return load("res://texturen/%s.png" % n)
+func t(n: String) -> Texture2D: return load("res://texturen/%s.%s" % [n, "jpg" if ResourceLoader.exists("res://texturen/%s.jpg" % n) else "png"])
 func m(n: String, tex: String, f := Color.WHITE, meter := 1.0, rauh := 1.0, metall := 0.0, tri := 0, nt := 1.0) -> StandardMaterial3D:
 	var s := StandardMaterial3D.new()
 	s.albedo_color = f; s.roughness = rauh; s.metallic = metall
@@ -47,5 +47,15 @@ func _init() -> void:
 	var r := m("roehre", "", Color(0.7, 0.72, 0.72), 1, 0.4); r.resource_name = "roehre"
 	var a := m("anhaenger", "", Color.WHITE, 1, 0.7); a.albedo_texture = t("anhaenger"); a.cull_mode = BaseMaterial3D.CULL_DISABLED; ResourceSaver.save(a, "res://materialien/anhaenger.tres")
 	var p := m("plastikflasche", "", Color(0.62, 0.75, 0.82, 0.42), 1, 0.08); p.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; ResourceSaver.save(p, "res://materialien/plastikflasche.tres")
+	# Gescannte Modelle (scans_holen.py)
+	var liste: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://werkzeuge/scans.json"))
+	for n: String in liste:
+		var d: Dictionary = liste[n]; var s := StandardMaterial3D.new(); var f: Array = d.farbe; s.albedo_color = Color(f[0], f[1], f[2], f[3]); s.roughness = d.rauh; s.metallic = d.metall
+		if d.has("bild"): s.albedo_texture = load("res://texturen/ph/" + d.bild)
+		if d.has("normale"): s.normal_enabled = true; s.normal_texture = load("res://texturen/ph/" + d.normale)
+		if d.has("arm"):
+			var o: Texture2D = load("res://texturen/ph/" + d.arm); s.roughness_texture = o; s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; s.metallic_texture = o; s.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE; s.ao_enabled = true; s.ao_texture = o; s.ao_light_affect = 0.3
+		if d.alpha: s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		s.cull_mode = BaseMaterial3D.CULL_DISABLED if d.alpha else BaseMaterial3D.CULL_BACK; ResourceSaver.save(s, "res://materialien/ph/%s.tres" % n)
 	m("braunglas", "", Color(0.12, 0.045, 0.012), 1, 0.06)
 	quit()

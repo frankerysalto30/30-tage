@@ -30,21 +30,24 @@ func _aufgehen(_frisch: bool) -> void: pass
 
 # ---- Benutzen (von der Figur aufgerufen) ----
 func hinweis(sp: Node) -> String:
-	if not offen and schloss != &"" and not sp.inventar.hat(schloss): return "!%s ist verschlossen. Du brauchst: %s" % [titel, Beute.daten(schloss).name]
+	if not offen and schloss != &"" and not _werkzeug(sp): return "!%s ist verschlossen. Du brauchst: %s" % [titel, Beute.daten(schloss).name]
 	if not offen: return "%s %s" % [titel, "aufbrechen" if schloss == &"brechstange" else "öffnen"]
-	return "%s durchsuchen" % titel
-func dauer() -> float: return 0.0 if offen else (suchzeit if schloss == &"" else suchzeit + 2.0)
+	return "%s durchsuchen   (%d)" % [titel, inhalt.size()]
+## Ein Bolzenschneider ersetzt die Brechstange, schneller und leise
+func _werkzeug(sp: Node) -> bool: return sp.inventar.hat(schloss) or _leise(sp)
+func _leise(sp: Node) -> bool: return schloss == &"brechstange" and sp.inventar.hat(&"bolzenschneider")
+func dauer() -> float: return 0.0 if offen else (suchzeit if schloss == &"" or Netz.ich and _leise(Netz.ich) else suchzeit + 2.0)
 func beginnt() -> void: _ton(geraeusch)
 func benutzen(sp: Node) -> void:
 	if offen: sp.zeige_koffer(self); return
-	sp.zaehler.koffer += 1; Netz.bitte(self, "oeffne"); sp.zeige_koffer.call_deferred(self)
+	sp.zaehler.koffer += 1; Netz.bitte(self, "oeffne", [_leise(sp)]); sp.zeige_koffer.call_deferred(self)
 func zweit(_sp: Node) -> String: return ""
 
 # ---- Entscheidet der Host ----
-func host_oeffne(_id: int) -> void:
+func host_oeffne(_id: int, leise := false) -> void:
 	if offen: return
 	offen = true; durchsucht = true; _aufgehen(true); Netz.stand(self)
-	if schloss == &"brechstange": Netz.runde.laerm(global_position, 14.0)
+	if schloss == &"brechstange" and not leise: Netz.runde.laerm(global_position, 14.0)
 func host_nimm(id: int, was: Array) -> void:
 	var da: Array[StringName] = []
 	for a: StringName in was: if a in inhalt: inhalt.erase(a); da.append(a)
@@ -52,6 +55,13 @@ func host_nimm(id: int, was: Array) -> void:
 	_auslegen(); geaendert.emit(); Netz.stand(self); Netz.an(id, "bekommen", [da])
 func host_lege(_id: int, a: StringName) -> void:
 	inhalt.append(a); _auslegen(); geaendert.emit(); Netz.stand(self)
+
+func host_einlagern(_id: int, l: Array) -> void:
+	inhalt.append_array(l); _auslegen(); geaendert.emit(); Netz.stand(self)
+## Bauen mit Material aus der Kiste. Was inzwischen fehlt, bleibt geschenkt
+func host_verbrauche(_id: int, l: Array) -> void:
+	for a: StringName in l: inhalt.erase(a)
+	_auslegen(); geaendert.emit(); Netz.stand(self)
 
 func merken() -> Dictionary: return {"i": inhalt, "o": offen}
 func erinnern(d: Dictionary) -> void:

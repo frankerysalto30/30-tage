@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_drain_cleaner_farbe.jpg" id="1_fxro8"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_drain_cleaner_orm.jpg" id="2_bqqxl"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_drain_cleaner_normal.jpg" id="3_ir1m8"]
+
+[resource]
+albedo_texture = ExtResource("1_fxro8")
+metallic_texture = ExtResource("2_bqqxl")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_bqqxl")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_ir1m8")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_bqqxl")

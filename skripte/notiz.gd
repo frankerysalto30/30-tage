@@ -10,5 +10,5 @@ func zweit(_sp: Node) -> String: return ""
 func dauer() -> float: return 0.0
 func beginnt() -> void: pass
 func benutzen(sp: Node) -> void:
-	var n: Array = Geschichte.NOTIZEN[kennung]; sp.ton("nehmen"); var neu := Logbuch.fund(kennung)
+	var n: Array = Geschichte.NOTIZEN[kennung]; sp.ton("nehmen"); var neu := Logbuch.fund(kennung); Netz.bitte(Netz.runde.auftraege, "finde", [StringName(kennung)])
 	sp.hud.zeige_text(n[0], n[1], "%sNotiz %d von %d im Logbuch" % ["Neu.  " if neu else "", Logbuch.notizen.size(), Geschichte.NOTIZEN.size()])

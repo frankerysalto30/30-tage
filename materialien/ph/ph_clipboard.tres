@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_clipboard_farbe.jpg" id="1_akv8j"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_clipboard_orm.jpg" id="2_g3vjt"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_clipboard_normal.jpg" id="3_2tpgw"]
+
+[resource]
+albedo_texture = ExtResource("1_akv8j")
+metallic = 1.0
+metallic_texture = ExtResource("2_g3vjt")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_g3vjt")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_2tpgw")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_g3vjt")

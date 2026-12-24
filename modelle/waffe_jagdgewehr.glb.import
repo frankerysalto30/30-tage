@@ -41,35 +41,20 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"glas_optik": {
+"ph_bolt_action_rifle_7_62": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/glas_optik.tres",
-"use_external/path": "res://materialien/glas_optik.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_bolt_action_rifle_7_62.tres",
+"use_external/path": "res://materialien/ph/ph_bolt_action_rifle_7_62.tres"
 },
-"gummi": {
+"ph_bolt_action_rifle_7_62_accesories": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/gummi.tres",
-"use_external/path": "res://materialien/gummi.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_bolt_action_rifle_7_62_accesories.tres",
+"use_external/path": "res://materialien/ph/ph_bolt_action_rifle_7_62_accesories.tres"
 },
-"holz": {
+"ph_bolt_action_rifle_7_62_accesories_glass": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/holz.tres",
-"use_external/path": "res://materialien/holz.tres"
-},
-"metall_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall_klein.tres",
-"use_external/path": "res://materialien/metall_klein.tres"
-},
-"schwarz_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz_klein.tres",
-"use_external/path": "res://materialien/schwarz_klein.tres"
-},
-"waffenstahl": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/waffenstahl.tres",
-"use_external/path": "res://materialien/waffenstahl.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_bolt_action_rifle_7_62_accesories_glass.tres",
+"use_external/path": "res://materialien/ph/ph_bolt_action_rifle_7_62_accesories_glass.tres"
 }
 }
 }

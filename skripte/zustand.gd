@@ -8,7 +8,7 @@ const AUSKUEHLEN := 0.75      # Waermeverlust je Grad darunter
 const AUFWAERMEN := 1.6       # Waermegewinn je Grad darueber
 const SCHADEN_KAELTE := 16.0
 const SCHADEN_HUNGER := 5.0
-const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0, &"rucksack": 0.0}
+const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0, &"rucksack": 0.0, &"handschuhe": 1.5, &"stiefel": 2.5, &"muetze": 1.5}
 
 var hunger := 1.0             # in langen Runden weniger, sonst reicht der Flughafen nicht
 var satt := 65.0

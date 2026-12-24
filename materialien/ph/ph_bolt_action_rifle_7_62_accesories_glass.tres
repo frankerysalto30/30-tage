@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_bolt_action_rifle_7_62_accesories_glass_farbe.png" id="1_5u0vg"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_bolt_action_rifle_7_62_accesories_glass_orm.jpg" id="2_pe8li"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_bolt_action_rifle_7_62_accesories_glass_normal.jpg" id="3_hr6kd"]
+
+[resource]
+transparency = 1
+cull_mode = 2
+albedo_texture = ExtResource("1_5u0vg")
+metallic = 1.0
+metallic_texture = ExtResource("2_pe8li")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_pe8li")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_hr6kd")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_pe8li")

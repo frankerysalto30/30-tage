@@ -25,8 +25,22 @@ func _ready() -> void:
 func waffe(art: StringName) -> void:
 	if art == _waffe_art: return
 	super(art); _hoch = 0.0; laden = -1.0
-	if _waffe: _eigene(_waffe)
+	if _waffe: _eigene(_waffe); _anbauen(get_parent().owner.aufsaetze.get(art, []) if get_parent().owner is Spieler else [])
 
+## Schalldaempfer, Magazin und Visier sichtbar an der Waffe
+var _dran: Array = []
+func aufsaetze(art: StringName, l: Array) -> void: if art == _waffe_art and _waffe: _anbauen(l)
+func _anbauen(l: Array) -> void:
+	for k in _waffe.get_children(): if k.has_meta("dran"): _waffe.remove_child(k); k.queue_free()
+	_dran = l; var d: Dictionary = Waffen.ARTEN[_waffe_art]
+	for x: StringName in l:
+		var k: Node3D = (load("res://modelle/beute_%s.glb" % x) as PackedScene).instantiate(); k.set_meta("dran", true); _waffe.add_child(k)
+		match x:
+			&"schalldaempfer": k.position = d.muendung
+			&"leuchtpunkt": k.position = Vector3(0, d.visier - 0.012, d.get("schiene", -0.04))
+			&"grossmagazin": k.position = d.get("schacht", Vector3(0, -0.13, 0.0))
+	_eigene(_waffe)
+func visier() -> float: return Waffen.ARTEN[_waffe_art].get("visier", 0.09) + (0.020 if &"leuchtpunkt" in _dran else 0.0)
 ## Arme und Waffe liegen zusaetzlich auf Ebene 2 und bekommen dort ein wenig Aufhelllicht
 var _fuell: OmniLight3D
 func _eigene(k: Node) -> void:
@@ -59,10 +73,10 @@ func _zeichne() -> void:
 		_anwenden(); return
 	var lage: Transform3D
 	if halt == "gewehr":
-		var visier: float = d.get("visier", 0.09)
-		lage = Transform3D(Basis(Vector3.UP, 0.03), Vector3(-0.115, -0.155, 0.27)).interpolate_with(Transform3D(Basis(), Vector3(0, -visier, 0.15)), z)
+		var hoch := visier()
+		lage = Transform3D(Basis(Vector3.UP, 0.03), Vector3(-0.115, -0.155, 0.27)).interpolate_with(Transform3D(Basis(), Vector3(0, -hoch, 0.15)), z)
 	elif halt == "pistole":
-		lage = Transform3D(Basis(Vector3.UP, 0.04), Vector3(-0.09, -0.155, 0.42)).interpolate_with(Transform3D(Basis(), Vector3(0, -d.get("visier", 0.076), 0.44)), z)
+		lage = Transform3D(Basis(Vector3.UP, 0.04), Vector3(-0.09, -0.155, 0.42)).interpolate_with(Transform3D(Basis(), Vector3(0, -visier(), 0.44)), z)
 	else:
 		var lang: bool = d.has("links")
 		lage = Transform3D(Basis(Vector3.BACK, 0.30 if lang else -0.05) * Basis(Vector3.RIGHT, 0.25 if lang else 0.75), Vector3(-0.21, -0.28 if lang else -0.20, 0.40))

@@ -12,18 +12,27 @@ var _pruef := 0.0
 var _gegner_takt := 0.0
 var _spuren: Array[Node3D] = []
 var zufall := RandomNumberGenerator.new()
+var auftraege: Auftraege
 
 func _ready() -> void:
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
 	var nav := NavigationRegion3D.new(); nav.name = "Wege"; add_child(nav)
+	auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
 	Netz.bereit(self, $Spieler); $Welt.morgen.connect(_neuer_tag)
 	if Netz.host():
 		if Netz.laden: _fortsetzen.call_deferred()
 		else: _verteilen()
 		_neu_backen = 0.1
 	set_deferred("laeuft", true)
+
+## Kleinkram wird in der Ferne nicht gezeichnet: je groesser, desto weiter sichtbar
+func _deko_ferne() -> void:
+	for k: Node in get_tree().get_nodes_in_group("deko"):
+		for m: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false):
+			var gr := m.get_aabb().size.length(); m.visibility_range_end = clampf(gr * 38, 16, 75); m.visibility_range_end_margin = 1.5
+			if gr < 0.7: m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _verteilen() -> void:
 	var alle := get_tree().get_nodes_in_group("behaelter")
@@ -41,8 +50,14 @@ func _besetzen(g: StringName, zahl: int) -> void:
 	var l: Dictionary = LAGER[g]; var da := get_tree().get_nodes_in_group("gegner").filter(func(x: Gegner) -> bool: return x.gruppe == g and x.revier).size()
 	for i in range(da, zahl):
 		var p: Vector3 = l.posten[(i + 1) % l.posten.size()]; var x := {"variante": zufall.randi() % 20, "waffe": l.waffen[i % l.waffen.size()], "posten": l.posten}
-		if g == &"security" and i == 0 and $Welt.tag() == 1: x["mehr"] = [&"karte"]
+		x["rang"] = _rang(g, i)
+		if g == &"security" and i == 0 and $Welt.tag() == 1: x["mehr"] = [&"karte"]; x["rang"] = &"anfuehrer"; x["waffe"] = &"mp"; x["posten"] = [Vector3(14, 0, 28), Vector3(12, 0, 30.5), Vector3(17, 0, 27)]; p = Vector3(14, 0, 28)
 		Netz.erzeuge("gegner", g, p + Vector3(zufall.randf_range(-0.5, 0.5), 0.05, zufall.randf_range(-0.5, 0.5)), zufall.randf() * TAU, x)
+## Besondere Leute: am Anfang wenige, von Tag zu Tag mehr
+func _rang(g: StringName, i: int) -> StringName:
+	var tag: int = $Welt.tag(); if zufall.randf() > 0.16 + 0.05 * tag + (0.12 if i == 3 else 0.0): return &""
+	var l: Array = {&"gestrandete": [&"laeufer", &"laeufer", &"brandstifter"], &"arbeiter": [&"brecher", &"brecher", &"brandstifter"], &"security": [&"laeufer", &"schild", &"schild"]}[g]
+	return l[zufall.randi() % l.size()]
 func _tisch() -> Tausch: return get_tree().get_first_node_in_group("tausch")
 func friede(g: StringName) -> bool: return g == Tausch.FREMD and _tisch() != null and _tisch().ruhe()
 func bruch() -> void: if _tisch(): _tisch().bruch()
@@ -63,6 +78,8 @@ func _neuer_tag() -> void:
 func _fortsetzen() -> void:
 	laeuft = false; var s := Netz.laden; Netz.laden = {}
 	Netz.einlesen(s)
+	# Orte, die es beim Speichern noch nicht gab
+	for k: Behaelter in get_tree().get_nodes_in_group("behaelter"): if k.tabelle != "" and not s.stand.has(Netz.pfad(k)): k.fuellen(zufall)
 	var f: Dictionary = Netz.gesichert.get(Einstellungen.name_, Netz.gesichert.get(s.host, {}))
 	if f: $Spieler.erinnern(f)
 	laeuft = true; $Spieler.hud.neuer_tag($Welt.tag())
@@ -92,19 +109,19 @@ func _process(dt: float) -> void:
 	for e: Array in l: var g := get_node_or_null("Dynamik/" + e[0]) as Gegner; if g: g.lage(e)
 
 ## Ab dem zweiten Tag wirft jemand aus Hoevik an manchen Tagen ein Paket ab. Alle sehen den Rauch
-const ABWURF := [Vector3(-20, 0, -45), Vector3(18, 0, -18), Vector3(16, 0, -42), Vector3(28, 0, -38), Vector3(0, 0, -52), Vector3(40, 0, -50)]
+const ABWURF := [Vector3(-20, 0, -45), Vector3(18, 0, -18), Vector3(16, 0, -42), Vector3(27, 0, -48), Vector3(0, 0, -52), Vector3(29, 0, -53)]
 var _abwurf_tag := 0
 func _abwurf() -> void:
 	var w: Welt = $Welt
 	if not laeuft or vorbei or not netz_fertig or w.schnell or w.tag() == _abwurf_tag or w.tag() < 2 or w.uhr() < 11.0 or w.uhr() > 15.0: return
 	_abwurf_tag = w.tag()
 	if w.tag() == 2 or zufall.randf() < 0.45: wirf_ab()
-func wirf_ab() -> void:
+func wirf_ab(mit_besuch := true) -> void:
 	var p: Vector3 = ABWURF[zufall.randi() % ABWURF.size()]
 	for k: Node3D in get_tree().get_nodes_in_group("abwurf"): if k.offen: Netz.entferne(k)
 	Netz.erzeuge("abwurf", &"", p, zufall.randf() * TAU, {"inhalt": Beute.wuerfle("abwurf", zufall)}); Netz.zeige("klang", [p, "fern", 10.0, 60.0]); Netz.melde("Marit über Funk: Auf dem Vorfeld liegt ein Paket für euch. Folgt dem roten Rauch!")
 	var l := LAGER.keys().filter(func(g: StringName) -> bool: return revier_lebt(g) and not friede(g))
-	if l.is_empty(): return
+	if l.is_empty() or not mit_besuch: return
 	var g: StringName = l[zufall.randi() % l.size()]; var tore := get_tree().get_nodes_in_group("eingang"); tore.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(p) < b.global_position.distance_to(p))
 	for i in mini(1 + $Welt.tag() / 4, 4):
 		var n: Gegner = Netz.erzeuge("gegner", g, tore[0].global_position + Vector3(zufall.randf_range(-0.8, 0.8), 0.05, zufall.randf_range(-0.8, 0.8)), 0.0, {"variante": zufall.randi() % 20, "waffe": Gegner.wuerfle_waffe(g, zufall, $Welt.tag())}); n.suche(p)
@@ -119,6 +136,9 @@ func _besuch() -> void:
 	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0)
 	var wer: StringName = [&"gestrandete", &"gestrandete", &"arbeiter", &"security"][zufall.randi() % clampi(tag, 1, 4)]
 	if friede(wer): wer = &"arbeiter"
+	# Jeder fuenfte Tag bringt einen grossen Ueberfall
+	if tag % 5 == 0:
+		ueberfall(&"arbeiter", mini(3 + tag / 5, 7), [], [&"brecher", &"brandstifter", &"laeufer"]); Netz.melde("Sie kommen, und sie sind viele. Verrammelt die Türen!"); return
 	ueberfall(wer, mini(1 + (tag - 1) / 2, 5), [&"faust"] if tag == 1 else []); Netz.melde("Vom Vorfeld kommt jemand herein." if tag == 1 else "Da kommt jemand vom Vorfeld. Leise.")
 
 ## Alle liegen oder sind tot: Runde verloren
@@ -142,7 +162,7 @@ func dyn(typ: String, art: StringName, extra: Dictionary) -> Node3D:
 		"gegner": var g := Gegner.new(); g.einrichten(art, extra); return g
 	return Node3D.new()
 func host_fallen(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("ding", art, ort, randf() * TAU, {"v": v})
-func host_bauen(_id: int, art: StringName, ort: Vector3, dreh: float) -> void: Netz.erzeuge("bau", art, ort, dreh)
+func host_bauen(_id: int, art: StringName, ort: Vector3, dreh: float) -> void: Netz.erzeuge("bau", art, ort, dreh); auftraege.ereignis("baue", art, _id, ort)
 func host_wirf(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("wurf", art, ort, 0.0, {"v": v})
 func host_beutel(_id: int, inhalt: Array, ort: Vector3) -> void: Netz.erzeuge("beutel", &"", ort, 0.0, {"inhalt": inhalt})
 
@@ -164,7 +184,7 @@ func host_laerm(_id: int, ort: Vector3, weite: float) -> void: laerm(ort, weite)
 func laerm(ort: Vector3, weite: float, von: Gegner = null) -> void:
 	if not Netz.host(): return
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if von == null or g.gruppe != von.gruppe: g.hoert(ort, weite)
-func ueberfall(gruppe: StringName, zahl: int, waffen: Array = []) -> void:
+func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array = []) -> void:
 	var tore := get_tree().get_nodes_in_group("eingang")
 	if tore.is_empty() or not Netz.host(): return
 	var figuren := Netz.alle_figuren(); var ziel: Vector3 = figuren[zufall.randi() % figuren.size()].global_position
@@ -172,7 +192,7 @@ func ueberfall(gruppe: StringName, zahl: int, waffen: Array = []) -> void:
 	tore.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ziel) > b.global_position.distance_to(ziel))
 	var t: Node3D = tore[zufall.randi() % mini(2, tore.size())]
 	for i in zahl:
-		var g: Gegner = Netz.erzeuge("gegner", gruppe, t.global_position + Vector3(zufall.randf_range(-0.8, 0.8), 0.05, zufall.randf_range(-0.8, 0.8)), t.rotation.y, {"variante": zufall.randi() % 20, "waffe": waffen[i % waffen.size()] if waffen else Gegner.wuerfle_waffe(gruppe, zufall, $Welt.tag())})
+		var g: Gegner = Netz.erzeuge("gegner", gruppe, t.global_position + Vector3(zufall.randf_range(-0.8, 0.8), 0.05, zufall.randf_range(-0.8, 0.8)), t.rotation.y, {"variante": zufall.randi() % 20, "rang": raenge[i] if i < raenge.size() else (&"" if waffen else _rang(gruppe, i)), "waffe": waffen[i % waffen.size()] if waffen else Gegner.wuerfle_waffe(gruppe, zufall, $Welt.tag())})
 		g.suche(ziel, true)
 
 # ---------- Zeigen, was andere tun ----------
@@ -184,14 +204,15 @@ func zeige_treffer(ort: Vector3, was: String) -> void:
 	if was == "koerper": _wolke(ort, Vector3.UP, Color(0.20, 0.012, 0.01), 9, 0.9)
 	else: _wolke(ort, Vector3.UP, Color(0.5, 0.5, 0.5), 5, 0.8)
 ## Schuss von einer Figur (id) oder einem Gegner (Name). enden: [[ort, normale, koerper], ..]
-func zeige_schuss(wer: Variant, waffe: StringName, enden: Array) -> void:
+func zeige_schuss(wer: Variant, waffe: StringName, enden: Array, leise := false) -> void:
 	var von := Vector3.INF; var d: Dictionary = Waffen.ARTEN[waffe]
-	if wer is int and wer == Netz.id(): von = $Spieler.haende.muendung(); $Spieler.ton(d.ton, -7 if waffe != &"taser" else -12, 0.04)
+	var ton: String = "schuss_leise" if leise and not d.has("leise") else d.ton; leise = leise or d.has("leise")
+	if wer is int and wer == Netz.id(): von = $Spieler.haende.muendung(); $Spieler.ton(ton, -7 if waffe != &"taser" else -12, 0.04)
 	else:
 		var f: Node = _figur(wer) if wer is int else get_node_or_null("Dynamik/" + str(wer))
 		if f == null: return
-		f.rueckstoss(); von = f.muendung(); _klang(von, d.ton, -6.0 if waffe == &"taser" or d.has("leise") else 4.0, 14.0)
-	if d.has("leise"):
+		f.rueckstoss(); von = f.muendung(); _klang(von, ton, -6.0 if waffe == &"taser" or leise else 4.0, 14.0)
+	if leise:
 		_strich(von, enden[0][0], Color(0.6, 0.55, 0.5), 0.06)
 		if enden[0][2]: _wolke(enden[0][0], Vector3.UP, Color(0.20, 0.012, 0.01), 10, 1.2)
 		return
@@ -202,6 +223,7 @@ func zeige_schuss(wer: Variant, waffe: StringName, enden: Array) -> void:
 		elif e[1] != Vector3.ZERO: _wolke(e[0], e[1], Color(0.45, 0.44, 0.42), 9, 1.6); _loch(e[0], e[1])
 	if enden and enden[0][1] != Vector3.ZERO and not enden[0][2]: _klang(enden[0][0], "einschlag", -6.0)
 
+func zeige_erledigt(titel: String, lohn: String) -> void: $Spieler.hud.erledigt(titel, lohn)
 func zeige_klang(ort: Vector3, n: String, db: float, weite: float) -> void: _klang(ort, n, db, weite)
 func zeige_scherben(ort: Vector3) -> void: _klang(ort, "glas", 2.0, 9.0); _wolke(ort, Vector3.UP, Color(0.30, 0.16, 0.06), 16, 2.2)
 func _klang(ort: Vector3, n: String, db: float, weite := 6.0) -> void:

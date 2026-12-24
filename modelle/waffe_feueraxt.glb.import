@@ -41,20 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"bretter": {
+"ph_axe_03": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/bretter.tres",
-"use_external/path": "res://materialien/bretter.tres"
-},
-"metall_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall_klein.tres",
-"use_external/path": "res://materialien/metall_klein.tres"
-},
-"rot": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/rot.tres",
-"use_external/path": "res://materialien/rot.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_axe_03.tres",
+"use_external/path": "res://materialien/ph/ph_axe_03.tres"
 }
 }
 }

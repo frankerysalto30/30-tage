@@ -143,6 +143,7 @@ const ORTE := [
 	["Ladenzeile", AABB(Vector3(20.2, 0, 9.2), Vector3(24.4, 6, 24.4)), 11.0, &"gestrandete"],
 	["Frachthalle", AABB(Vector3(-48.4, 0, 9.2), Vector3(28.2, 10, 28.4)), 6.5, &"arbeiter"],
 	["Hangar", AABB(Vector3(-52, 0, -44), Vector3(26, 11, 26)), 5.0, &""],
+	["Winterdienst", AABB(Vector3(34, 0, -46), Vector3(14, 6, 10)), 9.0, &""],
 ]
 func ort(pos: Vector3) -> Array:
 	for o: Array in ORTE: if (o[1] as AABB).has_point(pos + Vector3(0, 0.5, 0)): return o

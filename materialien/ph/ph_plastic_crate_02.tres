@@ -1,0 +1,20 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_plastic_crate_02_farbe.png" id="1_t0mw7"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_plastic_crate_02_orm.jpg" id="2_uuw8m"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_plastic_crate_02_normal.jpg" id="3_bom2p"]
+
+[resource]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(1, 0.40816283, 0, 1)
+albedo_texture = ExtResource("1_t0mw7")
+metallic_texture = ExtResource("2_uuw8m")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_uuw8m")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_bom2p")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_uuw8m")

@@ -56,3 +56,4 @@ for i, akk in enumerate(((55, 110, 164.8, 220, 261.6), (43.65, 87.3, 130.8, 220,
     for j, f in enumerate((akk[4] * 2, akk[3] * 2)): a = np.arange(SR * 4) / SR; p = (np.sin(2 * np.pi * f * a) + .3 * np.sin(4 * np.pi * f * a)) * np.exp(-a * 1.6) * np.minimum(1, a * 60) * .55; np.add.at(m, (np.arange(len(p)) + int((i * 6 + 1.5 + j * 2.25) * SR)) % N, p)
 x = m / np.abs(m).max() * .5
 with wave.open(f"{S}/musik.wav", "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((x * 32767).astype("<i2").tobytes())
+wav("schuss_leise", hall(.8 * band(int(SR * .22), 500, 4200) * np.exp(-t(.22) * 46) + .5 * band(int(SR * .22), 90, 420) * np.exp(-t(.22) * 30), .5, .06), .5)

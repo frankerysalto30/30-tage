@@ -217,6 +217,7 @@ func bitte(objekt: Node, was: String, daten := []) -> void:
 @rpc("any_peer", "reliable") func _bitte(p: String, was: String, daten: Array) -> void:
 	var k := _knoten(p)
 	if k and not k.is_queued_for_deletion() and k.has_method("host_" + was): k.callv("host_" + was, [multiplayer.get_remote_sender_id()] + daten)
+	elif was == "einlagern": an(multiplayer.get_remote_sender_id(), "bekommen", [daten[0]])
 	elif was in ["lege", "nachlegen"]: an(multiplayer.get_remote_sender_id(), "bekommen", [[daten[0]]])  # Ziel ist weg: Ding zurueck
 func stand(objekt: Node) -> void:
 	if not host() or dabei.is_empty(): return

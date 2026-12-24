@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://texturen/leder_farbe.png" id="1_gtkxn"]
-[ext_resource type="Texture2D" path="res://texturen/leder_normal.png" id="2_u5cdy"]
-[ext_resource type="Texture2D" path="res://texturen/leder_orm.png" id="3_evs5g"]
+[ext_resource type="Texture2D" path="res://texturen/leder_farbe.jpg" id="1_gtkxn"]
+[ext_resource type="Texture2D" path="res://texturen/leder_normal.jpg" id="2_u5cdy"]
+[ext_resource type="Texture2D" path="res://texturen/leder_orm.jpg" id="3_evs5g"]
 
 [resource]
 albedo_color = Color(0.045, 0.038, 0.032, 1)

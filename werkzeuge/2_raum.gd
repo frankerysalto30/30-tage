@@ -55,7 +55,7 @@ func _initialize() -> void:
 	z.seed = 11
 	w = Node3D.new(); w.name = "Raum"   # nicht in den Baum haengen: sonst laufen die Skripte schon beim Bauen
 	_huelle(); _fenster(); _moebel(); _koffer(); _licht(); _draussen()
-	_waende(); _dienstgang(); _halle(); _laeden(); _fracht(); _gates(); _hangar(); _vorfeld()
+	_waende(); _dienstgang(); _halle(); _laeden(); _fracht(); _gates(); _hangar(); _vorfeld(); _garage(); _deko()
 	gruppe = w
 	var we := Node.new(); we.set_script(load("res://skripte/welt.gd")); dazu(we, "Welt")
 	var lo := StaticBody3D.new(); lo.set_script(load("res://skripte/loch.gd")); lo.collision_layer = 8; lo.collision_mask = 0; dazu(lo, "KaputteScheibe", Vector3(-B / 2 + (LOCH + 0.5) * 2.6, 1.45, -8.1)); var lf := CollisionShape3D.new(); var lb := BoxShape3D.new(); lb.size = Vector3(2.3, 2.3, 0.3); lf.shape = lb; dazu(lf, "Form", Vector3.ZERO, Vector3.ZERO, lo)
@@ -208,7 +208,7 @@ func _draussen() -> void:
 	var so := DirectionalLight3D.new(); licht(so, "Himmelslicht", Vector3(0, 20, -30), Color(0.72, 0.83, 1.0), 0.55, Vector3(-58, 30, 0), true); so.add_to_group("himmel", true); so.directional_shadow_max_distance = 60; so.light_volumetric_fog_energy = 0.4
 	# Nebelwand nur draussen
 	var fm := FogMaterial.new(); fm.density = 0.05; fm.albedo = Color(0.8, 0.88, 1.0); fm.emission = Color(0.50, 0.545, 0.62); fm.edge_fade = 0.01
-	for q: Array in [["Schneesturm", -25.6, -99, 95, -9.7], ["SchneesturmWest", -95, -99, -52.4, -9.7], ["SchneesturmNord", -52.4, -99, -25.6, -44.4], ["SchneesturmHof", -52.4, -17.6, -25.6, -9.7], ["SchneesturmGasse", -95, -9.7, -20.5, 8.9]]: var f := FogVolume.new(); f.size = Vector3(q[3] - q[1], 26, q[4] - q[2]); f.material = fm; dazu(f, q[0], Vector3((q[1] + q[3]) / 2.0, 11, (q[2] + q[4]) / 2.0))
+	for q: Array in [["Schneesturm", -25.6, -36, 95, -9.7], ["SchneesturmHinten", -25.6, -99, 95, -46], ["SchneesturmMitte", -25.6, -46, 34, -36], ["SchneesturmOst", 48, -46, 95, -36], ["SchneesturmWest", -95, -99, -52.4, -9.7], ["SchneesturmNord", -52.4, -99, -25.6, -44.4], ["SchneesturmHof", -52.4, -17.6, -25.6, -9.7], ["SchneesturmGasse", -95, -9.7, -20.5, 8.9]]: var f := FogVolume.new(); f.size = Vector3(q[3] - q[1], 26, q[4] - q[2]); f.material = fm; dazu(f, q[0], Vector3((q[1] + q[3]) / 2.0, 11, (q[2] + q[4]) / 2.0))
 	_flocken("SchneeNah", Vector3(0, 3.2, -11.5), Vector3(15, 3.4, 2.0), 900, Vector3(5.0, -1.6, 0.0), 2.4, 0.035, Color(0.93, 0.96, 1, 0.85))
 	_flocken("SchneeFern", Vector3(-4, 5, -20), Vector3(26, 6, 6), 1600, Vector3(8.0, -1.8, 0.3), 3.0, 0.07, Color(0.93, 0.96, 1, 0.6))
 	_flocken("SchneeInnen", Vector3(-B / 2 + (LOCH + 0.5) * 2.6, 1.9, -8.8), Vector3(1.0, 1.0, 0.1), 260, Vector3(0.3, -0.35, 1.6), 3.4, 0.016, Color(0.93, 0.96, 1, 0.9))
@@ -259,7 +259,7 @@ func tuer(n: String, p: Vector3, ry := 0.0, tor := false, offen := false, schlos
 		var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = Vector3(0.34, 0.5, 0.2); f.shape = b; dazu(f, "Form", Vector3.ZERO, Vector3.ZERO, k)
 		for q: Array in [[Vector3(0.2, 0.34, 0.12), "gelb", Vector3.ZERO], [Vector3(0.07, 0.07, 0.05), "rot", Vector3(0, 0.07, 0.07)], [Vector3(0.07, 0.07, 0.05), "schwarz", Vector3(0, -0.06, 0.07)]]:
 			var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = q[0]; mi.mesh = bm; mi.material_override = mat(q[1]); dazu(mi, "Kasten", q[2], Vector3.ZERO, k)
-const KISTEN := {"kiste_holz": [Vector3(1.14, 0.66, 0.8), Vector3(-105, 0, 0)], "spind": [Vector3(0.6, 1.84, 0.5), Vector3(0, -100, 0)], "kiste_metall": [Vector3(1.02, 0.62, 0.54), Vector3(-100, 0, 0)], "truhe": [Vector3(1.3, 0.9, 0.68), Vector3(-75, 0, 0)], "trolley": [Vector3(0.32, 1.04, 0.82), Vector3(0, -110, 0)], "container": [Vector3(2.5, 2.6, 6.1), Vector3(0, -100, 0)], "regal_laden": [Vector3(1.24, 1.66, 0.82), Vector3.ZERO], "regal_buch": [Vector3(1.24, 1.66, 0.82), Vector3.ZERO], "regal_duty": [Vector3(1.24, 1.66, 0.82), Vector3.ZERO]}
+const KISTEN := {"kiste_holz": [Vector3(1.36, 0.51, 0.58), Vector3(-105, 0, 0)], "spind": [Vector3(0.6, 1.84, 0.5), Vector3(0, -100, 0)], "kiste_metall": [Vector3(1.02, 0.62, 0.54), Vector3(-100, 0, 0)], "truhe": [Vector3(1.3, 0.9, 0.68), Vector3(-75, 0, 0)], "trolley": [Vector3(0.32, 1.04, 0.82), Vector3(0, -110, 0)], "container": [Vector3(2.5, 2.6, 6.1), Vector3(0, -100, 0)], "regal_laden": [Vector3(1.24, 1.66, 0.82), Vector3.ZERO], "regal_buch": [Vector3(1.24, 1.66, 0.82), Vector3.ZERO], "regal_duty": [Vector3(1.24, 1.66, 0.82), Vector3.ZERO]}
 func kiste(m: String, titel: String, tabelle: String, p: Vector3, ry := 0.0, schloss: StringName = &"", lager: StringName = &"") -> void:
 	var k := StaticBody3D.new(); k.set_script(load("res://skripte/kiste.gd")); k.modell = m; k.masse = KISTEN[m][0]; k.klappe = KISTEN[m][1]; k.titel = titel; k.tabelle = tabelle; k.schloss = schloss; k.lager = lager
 	if m in ["container"]: k.suchzeit = 3.0
@@ -345,7 +345,7 @@ func _halle() -> void:
 	for i in 5: kiste("spind", "Waffenspind" if i < 2 else "Spind der Security", "spind_security", Vector3(19.7, 0, 25.6 + i * 0.64), -90, &"brechstange" if i < 2 else &"")
 	fest("schreibtisch", Vector3(12.0, 0, 32.6), 180, Vector3(1.6, 0.76, 0.76)); fest("schreibtisch", Vector3(14.2, 0, 32.6), 180, Vector3(1.6, 0.76, 0.76)); kiste("kiste_metall", "Vorräte der Security", "lager_security", Vector3(17.6, 0, 32.8), 180, &"", &"security")
 	var bett := modell("schlafplatz", Vector3(9.4, 0, 26.6), 0, "Schlafplatz"); bett.name = "Feldbett"; modell("schlafplatz", Vector3(10.8, 0, 26.4), 4, "Feldbett")
-	notiz("security1", Vector3(14.4, 0.76, 32.5), 170); notiz("security2", Vector3(5.6, 0.006, 25.2), 40)
+	notiz("falk", Vector3(11.4, 0.765, 32.45), 170); notiz("security1", Vector3(14.4, 0.76, 32.5), 170); notiz("security2", Vector3(5.6, 0.006, 25.2), 40)
 	lagerfeuer(Vector3(13.6, 0, 20.4))
 	g("KofferHalle"); for q: Array in [[-7.6, 23.4, 30, 0, Color(0.33, 0.035, 0.035)], [-13.0, 25.2, 110, 1, Color(0.13, 0.14, 0.155)], [2.4, 23.0, 200, 2, Color(0.045, 0.085, 0.15)], [7.2, 11.2, -30, 0, Color(0.42, 0.43, 0.45)], [-17.6, 30.6, 60, 2, Color(0.16, 0.10, 0.065)]]: koffer(Vector3(q[0], 0, q[1]), q[2], q[3], q[4])
 
@@ -388,7 +388,7 @@ func _fracht() -> void:
 	kiste("kiste_metall", "Vorräte der Frachtarbeiter", "lager_arbeiter", Vector3(-21.2, 0, 29.4), -90, &"", &"arbeiter"); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-21.2, 0, 26.6), -90); lagerfeuer(Vector3(-25.0, 0, 28.6))
 	for q: Array in [[-23.2, 30.8, 80], [-26.8, 30.4, 10], [-26.6, 26.6, 100]]: modell("schlafplatz", Vector3(q[0], 0, q[1]), q[2], "Lager")
 	for q: Array in [[-28.4, 27.0, 100], [-26.0, 24.2, 8]]: fest("barrikade", Vector3(q[0], 0, q[1]), q[2], Vector3(2.4, 0.92, 0.46))
-	fest("schreibtisch", Vector3(-21.0, 0, 32.4), -90, Vector3(1.6, 0.76, 0.76)); notiz("fracht1", Vector3(-21.0, 0.76, 32.6), 80); notiz("fracht2", Vector3(-31.0, 0.006, 16.4), 30); notiz("rolf", Vector3(-28.6, 0.006, 13.2), 70)
+	fest("schreibtisch", Vector3(-21.0, 0, 32.4), -90, Vector3(1.6, 0.76, 0.76)); notiz("fracht1", Vector3(-21.0, 0.76, 32.6), 80); notiz("zoll", Vector3(-28.4, 0.006, 34.6), -20); notiz("fracht2", Vector3(-31.0, 0.006, 16.4), 30); notiz("rolf", Vector3(-28.6, 0.006, 13.2), 70)
 
 func _gates() -> void:
 	g("Gates"); boden("Boden", 13.3, -9.6, 44.45, 9.15); decke(13.3, -9.0, 44.3, 9.0, 5.0, 6.3); spiegel(13.3, -9, 44.3, 9, 5); glas(13.3, 38.0, -9.0, 5.0, 9, 1)
@@ -412,7 +412,7 @@ func _hangar() -> void:
 	var f := StaticBody3D.new(); f.set_script(load("res://skripte/flugzeug.gd")); dazu(f, "Fluchtflugzeug", Vector3(-39, 0, -31), Vector3(0, -90, 0)); var m: Node3D = load("res://modelle/fluchtflugzeug.glb").instantiate(); dazu(m, "Modell", Vector3.ZERO, Vector3.ZERO, f)
 	for q: Array in [[Vector3(0, 1.9, 0.6), Vector3(1.8, 2.2, 8.0)], [Vector3(0, 2.3, -4.4), Vector3(0.8, 0.9, 3.2)], [Vector3(1.58, 0.45, 0.25), Vector3(0.35, 0.9, 0.9)], [Vector3(-1.58, 0.45, 0.25), Vector3(0.35, 0.9, 0.9)], [Vector3(2.55, 2.5, 1.4), Vector3(0.8, 0.8, 3.0)], [Vector3(-2.55, 2.5, 1.4), Vector3(0.8, 0.8, 3.0)]]: var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = q[1]; c.shape = b; dazu(c, "Form", q[0], Vector3.ZERO, f)
 	kiste("kiste_holz", "Ersatzteilkiste", "hangar", Vector3(-31.0, 0, -42.8), 0); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-28.0, 0, -43.2), 0); kiste("spind", "Spind des Piloten", "spind_personal", Vector3(-26.5, 0, -40.0), -90); kiste("kiste_holz", "Ersatzteilkiste", "hangar", Vector3(-44.0, 0, -19.0), 180)
-	fest("schreibtisch", Vector3(-26.9, 0, -36.6), -90, Vector3(1.6, 0.76, 0.76)); notiz("ove1", Vector3(-26.9, 0.76, -36.4), 100); notiz("hangar", Vector3(-28.4, 0.006, -24.4), 60); palette(-28.4, -28.0, 10); palette(-34.0, -19.2, 0)
+	fest("schreibtisch", Vector3(-26.9, 0, -36.6), -90, Vector3(1.6, 0.76, 0.76)); notiz("ove1", Vector3(-26.9, 0.76, -36.4), 100); notiz("nils", Vector3(-30.0, 0.006, -41.9), 20); notiz("hangar", Vector3(-28.4, 0.006, -24.4), 60); palette(-28.4, -28.0, 10); palette(-34.0, -19.2, 0)
 
 func _vorfeld() -> void:
 	g("Vorfeld"); var t := StaticBody3D.new(); t.set_script(load("res://skripte/tank.gd")); dazu(t, "Tankwagen", Vector3(24, 0, -34), Vector3(0, 200, 0)); var m: Node3D = load("res://modelle/tankwagen.glb").instantiate(); dazu(m, "Modell", Vector3.ZERO, Vector3.ZERO, t)
@@ -421,7 +421,7 @@ func _vorfeld() -> void:
 	kiste("kiste_holz", "Zugeschneite Kiste", "hangar", Vector3(36.5, 0, -24.5), 40); kiste("kiste_holz", "Zugeschneite Kiste", "fracht", Vector3(8, 0, -47), -20)
 	# Schneehuegel als Deckung und Windlichter, die den Weg zeigen
 	for i in 16:
-		var p := Vector3(z.randf_range(-22, 46), -0.05, z.randf_range(-56, -15)); if p.distance_to(Vector3(-3, 0, -31)) < 21 or p.distance_to(Vector3(24, 0, -34)) < 6: continue
+		var p := Vector3(z.randf_range(-22, 46), -0.05, z.randf_range(-56, -15)); if p.distance_to(Vector3(-3, 0, -31)) < 21 or p.distance_to(Vector3(24, 0, -34)) < 6 or p.x > 28 and p.z < -30: continue
 		var h := modell("schneewehe", p, z.randf() * 360, "Wehe"); h.scale = Vector3(z.randf_range(4, 9), z.randf_range(0.5, 1.5), z.randf_range(3, 6)); (h.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override = mat("schnee_draussen")
 	for p: Vector3 in [Vector3(-15, 0, -13), Vector3(-19, 0, -17), Vector3(-22.5, 0, -20), Vector3(40, 0, -13), Vector3(36, 0, -19), Vector3(31, 0, -26), Vector3(27.5, 0, -30.5)]:
 		block("Pfahl", p + Vector3(0, 0.6, 0), Vector3(0.06, 1.2, 0.06), "metall_welt", false); var k := block("Blinklicht", p + Vector3(0, 1.26, 0), Vector3(0.14, 0.14, 0.14), "gelb", false); var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(5, 2.2, 0.4); k.material_override = gm
@@ -430,3 +430,58 @@ func _vorfeld() -> void:
 	var su := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 60); su.mesh = pm; su.material_override = mat("schnee_draussen"); dazu(su, "SchneefeldSued", Vector3(0, -0.02, 63.4))
 	var f2 := FogVolume.new(); f2.size = Vector3(70, 20, 30); f2.material = (w.get_node("Draussen/Schneesturm") as FogVolume).material; dazu(f2, "SchneesturmSued", Vector3(0, 9, 48.8))
 	_flocken("SchneeSpieler", Vector3(0, 4, -20), Vector3(13, 5, 13), 2600, Vector3(8.0, -1.8, 0.6), 2.4, 0.05, Color(0.93, 0.96, 1, 0.8))
+
+## Garage des Winterdienstes, hinten auf dem Vorfeld
+func _garage() -> void:
+	g("Winterdienst"); boden("Boden", 33.85, -46.15, 48.15, -35.85, "beton"); decke(34, -46, 48, -36, 4.6, 4.8, false); spiegel(34, -46, 48, -36, 4.6)
+	wand("Wand", "x", -46.0, 33.85, 48.15, 4.8, [], "wellblech"); wand("Wand", "x", -36.0, 33.85, 48.15, 4.8, [[38.0, 4.4, 3.2], [45.6, 1.12, 2.17]], "wellblech")
+	wand("Wand", "z", 34.0, -45.85, -36.15, 4.8, [], "wellblech"); wand("Wand", "z", 48.0, -45.85, -36.15, 4.8, [], "wellblech")
+	tuer("TorWinter", Vector3(38.0, 0, -36.0), 0, true); tuer("TuerWinter", Vector3(45.6, 0, -36.0), 0); schild("WinterSchild", "schild_winter", Vector3(41.9, 3.6, -35.83), Vector2(3.4, 0.64), 0, 0.5)
+	for i in 3: block("Traeger", Vector3(41, 4.35, -44 + i * 3.0), Vector3(13.7, 0.3, 0.2), "rahmen", false)
+	leuchte(38, 4.2, -41, true, 9, 6.0, true); leuchte(45, 4.2, -40.5, true, 8, 4.0)
+	kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(47.4, 0, -43.0), -90); kiste("kiste_holz", "Ersatzteilkiste", "hangar", Vector3(42.4, 0, -45.3), 0); kiste("spind", "Spind", "spind_winter", Vector3(47.6, 0, -39.4), -90); kiste("spind", "Spind", "spind_winter", Vector3(47.6, 0, -40.04), -90); kiste("spind", "Spind", "spind_winter", Vector3(47.6, 0, -40.68), -90, &"brechstange")
+	fest("schreibtisch", Vector3(45.2, 0, -45.4), 0, Vector3(1.6, 0.76, 0.76)); notiz("winter1", Vector3(44.8, 0.76, -45.3), 15); modell("schlafplatz", Vector3(35.0, 0, -44.6), 0, "Lager"); notiz("jonas", Vector3(35.6, 0.006, -43.8), -30); ding(&"kanister", Vector3(35.9, 0, -45.3)); ding(&"tee", Vector3(35.7, 0, -44.5))
+
+## Was herumsteht und liegt: gibt den Hallen Alter und Geschichte. [Modell, x, y, z, Drehung, fest?]
+const DEKO := [
+	# Gepaeckausgabe
+	["kamera", -12.98, 3.5, 6.2, 90], ["kamera", 12.98, 3.5, -7.6, -90], ["uhr", -4.6, 3.1, 8.98, 180], ["schild_nass", 1.4, 0, -5.9, 25], ["schild_nass", 6.4, 0, -6.6, -60], ["muellsack", -12.5, 0, 5.75, 20], ["muellsack", -12.1, 0, 6.35, 140], ["muellsack", -12.6, 0, 6.6, 250], ["karton", 12.4, 0, -7.9, 4, 1], ["karton", 12.35, 0.39, -7.95, 22], ["karton", 11.75, 0, -8.3, 75, 1], ["feuermelder", -12.98, 1.4, -6.2, 90], ["klemmbrett", 10.2, 1.092, -0.75, 70], ["muellsack", 9.2, 0, -8.35, 80], ["kissen", -10.6, 0.46, 2.0, 95], ["kissen", 5.8, 0.46, 7.75, 170], ["weste", 0.9, 0.42, -0.95, 95],
+	# Dienstgang und Funkraum
+	["schaltkasten", -13.6, 0, -7.8, -90, 1], ["karton", -14.0, 0, 1.0, 85, 1], ["karton", -14.05, 0, 1.75, 100, 1], ["karton", -14.0, 0.39, 1.3, 70], ["eimer", -13.7, 0, 3.0, 10], ["sackkarre", -13.8, 0, 4.4, -90, 1], ["rack", -17.35, 0, 7.6, -90, 1], ["kissen", -18.7, 0.0, 3.0, 10], ["radio", -19.6, 0, 5.1, 80], ["uhr", -18.6, 2.3, 2.17, 0], ["klemmbrett", -19.3, 0.765, 6.75, 100],
+	# Abflughalle
+	["kamera", -19.96, 4.6, 17.5, 90], ["kamera", 19.96, 4.8, 13.0, -90], ["kamera", 8.17, 3.1, 25.5, -90], ["uhr", -8.6, 3.4, 9.32, 0], ["feuermelder", 2.9, 1.4, 9.32, 0], ["wagen", -18.4, 0, 25.6, 90, 1], ["wagen", 6.6, 0, 24.6, 14, 1], ["betonsperre", 2.7, 0, 15.3, 90, 1], ["betonsperre", 2.8, 0, 20.1, 84, 1], ["betonsperre", 3.0, 0, 24.3, 100, 1], ["suchgeraet", 7.6, 0, 15.9, 30], ["muellsack", -19.3, 0, 11.0, 0], ["muellsack", -18.8, 0, 11.5, 90], ["muellsack", -19.4, 0, 11.8, 200], ["karton", 18.9, 0, 10.2, 12, 1], ["karton", 19.3, 0, 10.9, 90, 1], ["karton", 19.0, 0.39, 10.4, 48], ["schild_nass", -11.2, 0, 20.4, 40], ["kissen", -14.2, 0.46, 17.0, 5], ["weste", -5.6, 0.46, 18.8, 88], ["weste", -3.0, 0, 31.6, 15], ["muellsack", 4.7, 0, 31.8, 60], ["tafel", 17.2, 0, 17.6, -110, 1],
+	# Sicherheitszentrale
+	["rack", 8.6, 0, 28.0, 90, 1], ["rack", 8.6, 0, 28.95, 90, 1], ["stapelkiste", 19.4, 0, 30.6, 5], ["stapelkiste", 19.4, 0.25, 30.6, 9], ["stapelkiste", 19.35, 0, 31.1, 90], ["fernseher", 16.0, 0, 32.8, 172, 1], ["uhr", 14.0, 2.7, 33.13, 180], ["schrank", 19.55, 0, 29.6, -90, 1], ["suchgeraet", 18.4, 0, 25.0, 100], ["klemmbrett", 11.6, 0.765, 32.5, 10],
+	# Ladenzeile
+	["sofa", 35.4, 0, 30.4, 90, 1], ["radio", 40.0, 0, 29.6, -150], ["kissen", 36.6, 0, 27.3, 60], ["kissen", 39.6, 0, 26.0, 160], ["kissen", 41.2, 0, 27.4, -40], ["weste", 38.0, 0, 29.2, 70], ["muellsack", 43.8, 0, 32.6, 10], ["muellsack", 43.3, 0, 32.8, 100], ["konserven", 42.6, 0.0, 29.3, 95], ["konserven", 36.2, 0, 26.2, 10], ["hocker", 22.6, 0, 28.1, 0, 1], ["hocker", 23.6, 0, 28.05, 30, 1], ["hocker", 25.4, 0, 28.15, 60, 1], ["dart", 20.31, 1.75, 28.0, 90], ["fernseher", 29.6, 1.9, 27.4, -90], ["tafel", 21.6, 0, 25.0, 170, 1], ["behaelter", 21.0, 0, 32.4, 90, 1], ["schrank", 43.9, 0, 11.0, -90, 1], ["uhr", 44.27, 3.2, 13.6, -90], ["karton", 35.6, 0, 15.2, 0], ["karton", 36.3, 0, 9.8, 80, 1], ["registrierkasse", 43.35, 1.05, 16.1, -90], ["muellsack", 20.8, 0, 22.8, 30], ["muellsack", 20.9, 0, 23.5, 190], ["stapelkiste", 22.4, 0, 21.4, 15], ["stapelkiste", 22.4, 0.25, 21.4, 22], ["stapelkiste", 20.7, 0, 19.0, 88], ["kamera", 20.33, 3.7, 15.0, 90], ["klima", 32.6, 3.4, 9.55, 0], ["wagen", 30.6, 0, 10.4, 5, 1],
+	# Frachthalle
+	["fass_blau", -47.8, 0, 20.4, 0, 1], ["fass_blau", -47.8, 0, 21.1, 40, 1], ["fass_blau", -47.15, 0, 20.75, 80, 1], ["tonne_blau", -47.8, 0, 22.0, 10, 1], ["tonne_blau", -47.3, 0, 21.6, 70, 1], ["sackkarre", -37.0, 0, 12.0, 160, 1], ["reifen", -31.9, 0, 11.6, 0, 1], ["reifen", -31.9, 0.17, 11.6, 40, 1], ["reifen", -31.85, 0.34, 11.65, 80, 1], ["reifen", -31.2, 0, 11.4, 20, 1], ["werkzeugschrank", -20.7, 0, 25.4, -90, 1], ["schaltkasten", -20.6, 0, 16.0, -90, 1], ["schaltkasten", -20.6, 0, 15.4, -90, 1], ["gasflasche", -31.6, 0, 36.7, 0, 1], ["gasflasche", -31.1, 0, 36.8, 50, 1], ["gasflasche", -31.35, 0, 36.3, 100, 1], ["klima", -48.1, 4.4, 24.0, 90], ["karton", -38.9, 0, 19.2, 0, 1], ["karton", -38.9, 0, 19.9, 12, 1], ["karton", -38.95, 0.39, 19.5, 40], ["stapelkiste", -44.6, 0, 19.0, 0], ["stapelkiste", -44.6, 0.25, 19.0, 8], ["stapelkiste", -44.0, 0, 18.9, 80], ["behaelter", -33.5, 0, 34.6, 5, 1], ["behaelter", -33.5, 0.43, 34.6, 12, 1], ["muellsack", -20.9, 0, 33.9, 0], ["muellsack", -21.4, 0, 34.3, 120], ["kissen", -23.3, 0.1, 30.1, 80], ["radio", -20.95, 0.765, 31.9, -90], ["fernseher", -24.6, 0, 31.8, 170, 1], ["weste", -22.4, 0, 28.0, 30], ["klemmbrett", -29.7, 0.0, 16.6, 30], ["kamera", -20.35, 5.2, 12.0, -90], ["werkzeugschrank", -47.8, 0, 28.6, 90, 1],
+	# Gates
+	["sofa", 43.7, 0, -1.4, -90, 1], ["sofa", 41.4, 0, -4.2, 0, 1], ["kissen", 43.6, 0.42, -0.9, -80], ["uhr", 13.31, 3.5, -4.0, 90], ["kamera", 13.32, 3.7, 6.4, 90], ["kamera", 44.28, 3.7, 1.2, -90], ["schild_nass", 38.2, 0, -7.4, 20], ["muellsack", 30.0, 0, 8.4, 0], ["muellsack", 29.4, 0, 8.5, 100], ["karton", 34.2, 0, 8.3, 10, 1], ["wagen", 27.4, 0, 8.1, 3, 1], ["tafel", 24.0, 0, -7.6, 15, 1], ["weste", 16.1, 0.46, 1.4, 95], ["kissen", 25.3, 0.46, -3.1, 200], ["klima", 20.0, 3.6, 8.8, 180], ["feuermelder", 13.31, 1.4, 1.6, 90], ["fernseher", 34.1, 1.095, -7.4, 10],
+	# Hangar
+	["reifen", -50.6, 0, -42.6, 0, 1], ["reifen", -50.6, 0.17, -42.6, 30, 1], ["reifen", -50.55, 0.34, -42.6, 60, 1], ["reifen", -50.6, 0.51, -42.55, 80, 1], ["reifen", -49.9, 0, -42.9, 15, 1], ["fass_blau", -26.8, 0, -28.6, 0, 1], ["fass_blau", -26.8, 0, -29.3, 50, 1], ["fass_blau", -27.4, 0, -29.0, 95, 1], ["gasflasche", -26.7, 0, -30.2, 0, 1], ["werkzeugschrank", -29.6, 0, -43.4, 0, 1], ["sackkarre", -33.2, 0, -42.9, 10, 1], ["schrank", -26.55, 0, -42.2, -90, 1], ["sofa", -26.75, 0, -33.4, -90, 1], ["kissen", -26.8, 0.42, -33.9, -70], ["stapelkiste", -36.2, 0, -43.0, 4], ["stapelkiste", -36.2, 0.25, -43.0, -5], ["behaelter", -47.6, 0, -19.0, 0, 1], ["zement", -49.4, 0, -19.0, 90], ["zement", -49.4, 0.17, -19.0, 80], ["zement", -49.9, 0, -18.9, 97], ["schaltkasten", -26.5, 0, -24.0, -90, 1], ["klima", -26.2, 5.0, -38.0, -90], ["weste", -26.9, 0.77, -37.05, 0], ["eimer", -35.6, 0, -28.2, 0], ["radio", -27.0, 0.765, -35.95, -80],
+	# Vorfeld
+	["auto", 10.2, -0.02, -15.4, 98, 1], ["auto", 15.6, -0.02, -14.2, 74, 1], ["auto", 29.0, -0.02, -44.5, 12, 1], ["betonsperre", -18.6, 0, -11.6, 20, 1], ["betonsperre", -20.4, 0, -12.5, 34, 1], ["betonsperre", 34.6, 0, -13.4, -15, 1], ["betonsperre", 36.6, 0, -13.0, -4, 1], ["betonsperre", 30.0, 0, -36.0, 80, 1], ["betonsperre", 33.0, 0, -34.2, 10, 1], ["tonne_blau", -23.0, 0, -11.2, 0, 1], ["fass_blau", 25.9, 0, -38.9, 0, 1], ["fass_blau", 26.6, 0, -38.7, 40, 1], ["wagen", -8.0, 0, -12.6, 30, 1], ["wagen", 20.4, 0, -11.6, -40, 1], ["reifen", 43.0, 0, -34.9, 10, 1],
+	# Winterdienst
+	["auto", 37.6, 0, -42.0, 4, 1], ["reifen", 34.6, 0, -37.2, 0, 1], ["reifen", 34.6, 0.17, -37.2, 30, 1], ["reifen", 34.65, 0.34, -37.2, 60, 1], ["reifen", 34.6, 0, -37.9, 40, 1], ["werkzeugschrank", 47.6, 0, -44.4, -90, 1], ["fass_blau", 40.4, 0, -45.4, 0, 1], ["fass_blau", 41.0, 0, -45.5, 50, 1], ["gasflasche", 47.6, 0, -41.7, 0, 1], ["gasflasche", 47.6, 0, -42.15, 60, 1], ["eimer", 43.6, 0, -45.4, 0], ["zement", 40.8, 0, -36.6, 90], ["zement", 40.8, 0.18, -36.6, 84], ["zement", 41.6, 0, -36.6, 95], ["klemmbrett", 45.7, 0.765, -45.4, 200], ["schaltkasten", 47.65, 0, -37.0, -90, 1], ["kissen", 35.0, 0.12, -45.3, 5], ["stapelkiste", 43.2, 0, -36.6, 3], ["stapelkiste", 43.2, 0.25, -36.6, 12],
+]
+func _deko() -> void:
+	g("Deko")
+	for q: Array in DEKO:
+		var k := modell("d_" + q[0], Vector3(q[1], q[2], q[3]), q[4], q[0].capitalize().replace(" ", "")); k.add_to_group("deko", true)
+		if q.size() < 6: continue
+		var b := AABB(); for m: MeshInstance3D in k.find_children("*", "MeshInstance3D", true, false): b = m.get_aabb() if b.size == Vector3.ZERO else b.merge(m.get_aabb())
+		huelle(k, b.get_center(), b.size)
+	g("Spuren")   # Schmutz, Papier und Risse; eigener Zufall, damit sich sonst nichts verschiebt
+	var r := RandomNumberGenerator.new(); r.seed = 5
+	for f: Array in [[-13, -9, 13, 9, 18], [-20, -9, -13.3, 9, 8], [-20, 9.3, 20, 33.3, 30], [20.3, 9.3, 44.3, 33.3, 20], [-48.3, 9.3, -20.3, 37.3, 22], [13.3, -9, 44.3, 9, 18], [-52, -44, -26, -18, 14], [34, -46, 48, -36, 8]]:
+		for i in f[4]:
+			var bild: String = ["fleck1", "fleck2", "papiere", "fleck1", "riss", "papiere", "fleck2"][i % 7]
+			if bild == "papiere" and f[0] in [-48.3, -52, 34] and i % 2: bild = "fleck2"
+			var gr := r.randf_range(1.6, 3.6) if bild.begins_with("fleck") else r.randf_range(1.5, 2.1)
+			_spur(bild, Vector3(r.randf_range(f[0] + 0.8, f[2] - 0.8), 0, r.randf_range(f[1] + 0.8, f[3] - 0.8)), Vector3(gr, 0.12, gr), Vector3(0, r.randf() * 360, 0), r.randf_range(0.5, 0.95))
+	# Laufspuren unter Dach und Fenstern: Decals wirken nach unten, darum an die Wand gekippt
+	for q: Array in [[-12.99, 6.4, 90], [12.99, 3.0, -90], [12.99, -4.0, -90], [-19.98, 12.0, 90], [-19.98, 30.5, 90], [19.98, 12.0, -90], [20.31, 31.0, 90], [44.29, 20.4, -90], [44.29, 6.6, -90], [-48.29, 18.0, 90], [-48.29, 32.0, 90], [-20.31, 35.0, -90], [-20.31, 13.0, -90], [-13.31, -2.6, -90], [-19.99, -8.4, 90]]:
+		_spur("laufspur", Vector3(q[0], 2.0 if q[0] > -21 and q[0] < -13.2 and q[1] < 9 else 3.0, q[1]), Vector3(2.2, 0.1, 2.0 if q[1] < 9 else 3.0), Vector3(90, q[2], 0), 0.9)
+func _spur(bild: String, p: Vector3, s_: Vector3, r: Vector3, a: float) -> void:
+	var d := Decal.new(); d.size = s_; d.texture_albedo = load("res://texturen/%s.png" % bild); d.modulate = Color(1, 1, 1, a); d.normal_fade = 0.5; d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 20; d.distance_fade_length = 6; dazu(d, "Spur", p, r)

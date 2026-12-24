@@ -13,8 +13,10 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 - `skripte/beute.gd` – alle Gegenstaende und was in welchem Koffer liegen kann.
 - `skripte/waffen.gd` – alle Waffen mit Schaden, Tempo, Laerm, Magazin.
 - `skripte/bauwerk.gd` – Bauplaene und Rezepte zum Herstellen; `falle.gd`, `lagerkiste.gd`.
+- `skripte/rucksack.gd` – das Rucksackfenster; `bauen.gd` – Vorschau, Einrasten, Material aus Kisten.
+- `skripte/auftraege.gd` – alle Auftraege von Karin und Marit mit Belohnung.
 - `skripte/tausch.gd` – Karins Angebote und die Waffenruhe; `abwurf.gd` das Versorgungspaket.
-- `skripte/gegner.gd` – die drei Gruppen (Leben, Sichtweite, Mut, Waffen) und ihr Verhalten.
+- `skripte/gegner.gd` – die drei Gruppen und die besonderen Gegner (RAENGE) und ihr Verhalten.
 - `skripte/geschichte.gd` – alle Notizen und Funksprueche.
 - `skripte/flugzeug.gd` – Teile, Kerosin, Reichweite, Abflug. `raum.gd` (LAGER, _verstecken) – wo Gruppen und Teile sind.
 - `skripte/netz.gd` – zusammen spielen, Beitrittscode, Speichern. Oben steht, wie Dinge gemeinsam geaendert werden.
@@ -24,9 +26,9 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 - `skripte/bauwerk.gd` – Bauplaene und Kosten. `feuertonne.gd` – Brennstoff und Brenndauer.
 - `skripte/zerlegbar.gd` – was Moebel beim Zerlegen ergeben.
 - `werkzeuge/` – erzeugt Texturen, Modelle und den Raum neu. Achtung: `2_raum.gd` ueberschreibt Aenderungen an `raum.tscn`.
-- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) `test_etappe3.gd` (Flughafen, Gruppen, Flucht) `test_etappe4.gd` (neue Waffen, Fallen, Tauschhandel, Versorgungspaket) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen)
+- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) `test_etappe3.gd` (Flughafen, Gruppen, Flucht) `test_etappe4.gd` (neue Waffen, Fallen, Tauschhandel, Versorgungspaket) `test_etappe5.gd` (Aufsaetze, Rucksack, Einrasten, Gegnertypen, Auftraege) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen)
 
-Modelle, Texturen und Geraeusche sind selbst erzeugt; die Menschen beruhen auf dem CC0-Grundkoerper von MakeHuman (`werkzeuge/figuren_erzeugen.py`). Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
+Viele Oberflaechen und Gegenstaende sind Scans von Poly Haven (CC0, Liste in `werkzeuge/scans_liste.py`), der Rest und alle Geraeusche sind selbst erzeugt; die Menschen beruhen auf dem CC0-Grundkoerper von MakeHuman (`werkzeuge/figuren_erzeugen.py`). Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
 Beim Zusammenspielen entscheidet der Host. Gemeinsame Dinge haben `host_…`-Funktionen und `merken()`/`erinnern()`; damit funktionieren Dazukommen und Speichern von selbst.
 
 ## Neue Version

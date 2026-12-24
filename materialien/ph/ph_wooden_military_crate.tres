@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_wooden_military_crate_farbe.jpg" id="1_nhhk7"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_wooden_military_crate_orm.jpg" id="2_b5ixx"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_wooden_military_crate_normal.jpg" id="3_qdiiu"]
+
+[resource]
+albedo_texture = ExtResource("1_nhhk7")
+metallic = 1.0
+metallic_texture = ExtResource("2_b5ixx")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_b5ixx")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_qdiiu")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_b5ixx")

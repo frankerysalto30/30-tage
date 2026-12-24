@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_machete_farbe.jpg" id="1_oox5s"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_machete_orm.jpg" id="2_kx24n"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_machete_normal.jpg" id="3_xo55t"]
+
+[resource]
+albedo_texture = ExtResource("1_oox5s")
+metallic = 1.0
+metallic_texture = ExtResource("2_kx24n")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_kx24n")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_xo55t")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_kx24n")

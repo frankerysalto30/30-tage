@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_trashbag_farbe.jpg" id="1_6nrq4"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_trashbag_orm.jpg" id="2_tke7m"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_trashbag_normal.jpg" id="3_cbj81"]
+
+[resource]
+albedo_texture = ExtResource("1_6nrq4")
+metallic_texture = ExtResource("2_tke7m")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_tke7m")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_cbj81")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_tke7m")

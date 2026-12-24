@@ -41,20 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"metall_klein": {
+"ph_service_pistol": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall_klein.tres",
-"use_external/path": "res://materialien/metall_klein.tres"
-},
-"schwarz_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz_klein.tres",
-"use_external/path": "res://materialien/schwarz_klein.tres"
-},
-"waffenstahl": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/waffenstahl.tres",
-"use_external/path": "res://materialien/waffenstahl.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_service_pistol.tres",
+"use_external/path": "res://materialien/ph/ph_service_pistol.tres"
 }
 }
 }

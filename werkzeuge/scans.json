@@ -1,0 +1,1441 @@
+{
+ "ph_Barrel_02": {
+  "alpha": false,
+  "arm": "ph_Barrel_02_orm.jpg",
+  "bild": "ph_Barrel_02_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_Barrel_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_CashRegister_01": {
+  "alpha": false,
+  "arm": "ph_CashRegister_01_orm.jpg",
+  "bild": "ph_CashRegister_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_CashRegister_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_CashRegister_01_glass": {
+  "alpha": true,
+  "arm": "ph_CashRegister_01_glass_orm.jpg",
+  "bild": "ph_CashRegister_01_glass_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_CashRegister_01_glass_normal.jpg",
+  "rauh": 1
+ },
+ "ph_Television_01": {
+  "alpha": false,
+  "arm": "ph_Television_01_orm.jpg",
+  "bild": "ph_Television_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_Television_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_WetFloorSign_01": {
+  "alpha": false,
+  "arm": "ph_WetFloorSign_01_orm.jpg",
+  "bild": "ph_WetFloorSign_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_WetFloorSign_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_ammo_box": {
+  "alpha": false,
+  "arm": "ph_ammo_box_orm.jpg",
+  "bild": "ph_ammo_box_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_ammo_box_normal.jpg",
+  "rauh": 1
+ },
+ "ph_antique_katana_01": {
+  "alpha": false,
+  "arm": "ph_antique_katana_01_orm.jpg",
+  "bild": "ph_antique_katana_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_antique_katana_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_axe_03": {
+  "alpha": false,
+  "arm": "ph_axe_03_orm.jpg",
+  "bild": "ph_axe_03_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_axe_03_normal.jpg",
+  "rauh": 1
+ },
+ "ph_barrel_03": {
+  "alpha": false,
+  "arm": "ph_barrel_03_orm.jpg",
+  "bild": "ph_barrel_03_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_barrel_03_normal.jpg",
+  "rauh": 1
+ },
+ "ph_barrel_stove": {
+  "alpha": false,
+  "arm": "ph_barrel_stove_orm.jpg",
+  "bild": "ph_barrel_stove_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_barrel_stove_normal.jpg",
+  "rauh": 1
+ },
+ "ph_baseball_bat": {
+  "alpha": false,
+  "arm": "ph_baseball_bat_orm.jpg",
+  "bild": "ph_baseball_bat_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_baseball_bat_normal.jpg",
+  "rauh": 1
+ },
+ "ph_binoculars": {
+  "alpha": false,
+  "arm": "ph_binoculars_orm.jpg",
+  "bild": "ph_binoculars_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_binoculars_normal.jpg",
+  "rauh": 1
+ },
+ "ph_binoculars_glass": {
+  "alpha": true,
+  "arm": "ph_binoculars_glass_orm.jpg",
+  "bild": "ph_binoculars_glass_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_binoculars_glass_normal.jpg",
+  "rauh": 1
+ },
+ "ph_bolt_action_rifle_7_62": {
+  "alpha": false,
+  "arm": "ph_bolt_action_rifle_7_62_orm.jpg",
+  "bild": "ph_bolt_action_rifle_7_62_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_bolt_action_rifle_7_62_normal.jpg",
+  "rauh": 1
+ },
+ "ph_bolt_action_rifle_7_62_accesories": {
+  "alpha": false,
+  "arm": "ph_bolt_action_rifle_7_62_accesories_orm.jpg",
+  "bild": "ph_bolt_action_rifle_7_62_accesories_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_bolt_action_rifle_7_62_accesories_normal.jpg",
+  "rauh": 1
+ },
+ "ph_bolt_action_rifle_7_62_accesories_glass": {
+  "alpha": true,
+  "arm": "ph_bolt_action_rifle_7_62_accesories_glass_orm.jpg",
+  "bild": "ph_bolt_action_rifle_7_62_accesories_glass_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_bolt_action_rifle_7_62_accesories_glass_normal.jpg",
+  "rauh": 1
+ },
+ "ph_bolt_cutters_01": {
+  "alpha": false,
+  "arm": "ph_bolt_cutters_01_orm.jpg",
+  "bild": "ph_bolt_cutters_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_bolt_cutters_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_book_encyclopedia_set_01_cover": {
+  "alpha": false,
+  "arm": "ph_book_encyclopedia_set_01_cover_orm.jpg",
+  "bild": "ph_book_encyclopedia_set_01_cover_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_book_encyclopedia_set_01_cover_normal.jpg",
+  "rauh": 1
+ },
+ "ph_book_encyclopedia_set_01_paper": {
+  "alpha": false,
+  "arm": "ph_book_encyclopedia_set_01_paper_orm.jpg",
+  "bild": "ph_book_encyclopedia_set_01_paper_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_book_encyclopedia_set_01_paper_normal.jpg",
+  "rauh": 1
+ },
+ "ph_boombox": {
+  "alpha": false,
+  "arm": "ph_boombox_orm.jpg",
+  "bild": "ph_boombox_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_boombox_normal.jpg",
+  "rauh": 1
+ },
+ "ph_boombox_speakers": {
+  "alpha": true,
+  "arm": "ph_boombox_speakers_orm.jpg",
+  "bild": "ph_boombox_speakers_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "rauh": 1
+ },
+ "ph_brass_pan_01": {
+  "alpha": false,
+  "arm": "ph_brass_pan_01_orm.jpg",
+  "bild": "ph_brass_pan_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_brass_pan_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_cardboard_box_01": {
+  "alpha": false,
+  "arm": "ph_cardboard_box_01_orm.jpg",
+  "bild": "ph_cardboard_box_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_cardboard_box_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_cement_bag": {
+  "alpha": false,
+  "arm": "ph_cement_bag_orm.jpg",
+  "bild": "ph_cement_bag_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_cement_bag_normal.jpg",
+  "rauh": 1
+ },
+ "ph_classic_laptop": {
+  "alpha": false,
+  "arm": "ph_classic_laptop_orm.jpg",
+  "bild": "ph_classic_laptop_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_classic_laptop_normal.jpg",
+  "rauh": 1
+ },
+ "ph_classic_laptop_screen": {
+  "alpha": false,
+  "farbe": [
+   0.018754420801997185,
+   0.018754420801997185,
+   0.018754420801997185,
+   1
+  ],
+  "metall": 0,
+  "rauh": 0.6000000238418579
+ },
+ "ph_clipboard": {
+  "alpha": false,
+  "arm": "ph_clipboard_orm.jpg",
+  "bild": "ph_clipboard_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_clipboard_normal.jpg",
+  "rauh": 1
+ },
+ "ph_concrete_road_barrier_02": {
+  "alpha": false,
+  "arm": "ph_concrete_road_barrier_02_orm.jpg",
+  "bild": "ph_concrete_road_barrier_02_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_concrete_road_barrier_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_covered_car": {
+  "alpha": false,
+  "arm": "ph_covered_car_orm.jpg",
+  "bild": "ph_covered_car_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_covered_car_normal.jpg",
+  "rauh": 1
+ },
+ "ph_crowbar_01": {
+  "alpha": false,
+  "arm": "ph_crowbar_01_orm.jpg",
+  "bild": "ph_crowbar_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_crowbar_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_dartboard": {
+  "alpha": false,
+  "arm": "ph_dartboard_orm.jpg",
+  "bild": "ph_dartboard_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_dartboard_normal.jpg",
+  "rauh": 1
+ },
+ "ph_drain_cleaner": {
+  "alpha": false,
+  "arm": "ph_drain_cleaner_orm.jpg",
+  "bild": "ph_drain_cleaner_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_drain_cleaner_normal.jpg",
+  "rauh": 1
+ },
+ "ph_exterior_aircon_unit_01": {
+  "alpha": false,
+  "arm": "ph_exterior_aircon_unit_01_orm.jpg",
+  "bild": "ph_exterior_aircon_unit_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_exterior_aircon_unit_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_exterior_aircon_unit_02": {
+  "alpha": true,
+  "arm": "ph_exterior_aircon_unit_02_orm.jpg",
+  "bild": "ph_exterior_aircon_unit_02_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_exterior_aircon_unit_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_exterior_aircon_unit_rusted_01": {
+  "alpha": false,
+  "arm": "ph_exterior_aircon_unit_rusted_01_orm.jpg",
+  "bild": "ph_exterior_aircon_unit_rusted_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_exterior_aircon_unit_rusted_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_exterior_aircon_unit_rusted_02": {
+  "alpha": true,
+  "arm": "ph_exterior_aircon_unit_rusted_02_orm.jpg",
+  "bild": "ph_exterior_aircon_unit_rusted_02_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_exterior_aircon_unit_rusted_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_fire_alarm": {
+  "alpha": false,
+  "arm": "ph_fire_alarm_orm.jpg",
+  "bild": "ph_fire_alarm_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_fire_alarm_normal.jpg",
+  "rauh": 1
+ },
+ "ph_fish_knife": {
+  "alpha": false,
+  "arm": "ph_fish_knife_orm.jpg",
+  "bild": "ph_fish_knife_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_fish_knife_normal.jpg",
+  "rauh": 1
+ },
+ "ph_garden_gloves_01": {
+  "alpha": false,
+  "arm": "ph_garden_gloves_01_orm.jpg",
+  "bild": "ph_garden_gloves_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_garden_gloves_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_hand_truck": {
+  "alpha": false,
+  "arm": "ph_hand_truck_orm.jpg",
+  "bild": "ph_hand_truck_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_hand_truck_normal.jpg",
+  "rauh": 1
+ },
+ "ph_hanging_industrial_lamp": {
+  "alpha": false,
+  "arm": "ph_hanging_industrial_lamp_orm.jpg",
+  "bild": "ph_hanging_industrial_lamp_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_hanging_industrial_lamp_normal.jpg",
+  "rauh": 1
+ },
+ "ph_hanging_industrial_lamp_glass": {
+  "alpha": false,
+  "farbe": [
+   0.800000011920929,
+   0.800000011920929,
+   0.800000011920929,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_hanging_industrial_lamp_glass_normal.jpg",
+  "rauh": 0.10000000149011612
+ },
+ "ph_hatchet": {
+  "alpha": false,
+  "arm": "ph_hatchet_orm.jpg",
+  "bild": "ph_hatchet_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_hatchet_normal.jpg",
+  "rauh": 1
+ },
+ "ph_industrial_storage_cart": {
+  "alpha": false,
+  "arm": "ph_industrial_storage_cart_orm.jpg",
+  "bild": "ph_industrial_storage_cart_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_industrial_storage_cart_normal.jpg",
+  "rauh": 1
+ },
+ "ph_life_jacket": {
+  "alpha": false,
+  "arm": "ph_life_jacket_orm.jpg",
+  "bild": "ph_life_jacket_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_life_jacket_normal.jpg",
+  "rauh": 1
+ },
+ "ph_long_life_food": {
+  "alpha": false,
+  "arm": "ph_long_life_food_orm.jpg",
+  "bild": "ph_long_life_food_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_long_life_food_normal.jpg",
+  "rauh": 1
+ },
+ "ph_lubricant_spray": {
+  "alpha": false,
+  "arm": "ph_lubricant_spray_orm.jpg",
+  "bild": "ph_lubricant_spray_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_lubricant_spray_normal.jpg",
+  "rauh": 1
+ },
+ "ph_machete": {
+  "alpha": false,
+  "arm": "ph_machete_orm.jpg",
+  "bild": "ph_machete_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_machete_normal.jpg",
+  "rauh": 1
+ },
+ "ph_medical_box": {
+  "alpha": false,
+  "arm": "ph_medical_box_orm.jpg",
+  "bild": "ph_medical_box_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_medical_box_normal.jpg",
+  "rauh": 1
+ },
+ "ph_medical_tape": {
+  "alpha": false,
+  "arm": "ph_medical_tape_orm.jpg",
+  "bild": "ph_medical_tape_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_medical_tape_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_detector": {
+  "alpha": false,
+  "arm": "ph_metal_detector_orm.jpg",
+  "bild": "ph_metal_detector_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_detector_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_jerrycan_green": {
+  "alpha": false,
+  "arm": "ph_metal_jerrycan_green_orm.jpg",
+  "bild": "ph_metal_jerrycan_green_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_jerrycan_green_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_office_desk": {
+  "alpha": false,
+  "arm": "ph_metal_office_desk_orm.jpg",
+  "bild": "ph_metal_office_desk_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_office_desk_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_stool_01": {
+  "alpha": false,
+  "arm": "ph_metal_stool_01_orm.jpg",
+  "bild": "ph_metal_stool_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_stool_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_tool_chest": {
+  "alpha": false,
+  "arm": "ph_metal_tool_chest_orm.jpg",
+  "bild": "ph_metal_tool_chest_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_tool_chest_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_trash_can": {
+  "alpha": false,
+  "arm": "ph_metal_trash_can_orm.jpg",
+  "bild": "ph_metal_trash_can_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_trash_can_normal.jpg",
+  "rauh": 1
+ },
+ "ph_metal_trash_can_rust": {
+  "alpha": false,
+  "arm": "ph_metal_trash_can_rust_orm.jpg",
+  "bild": "ph_metal_trash_can_rust_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_metal_trash_can_rust_normal.jpg",
+  "rauh": 1
+ },
+ "ph_modified_thermos": {
+  "alpha": false,
+  "arm": "ph_modified_thermos_orm.jpg",
+  "bild": "ph_modified_thermos_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_modified_thermos_normal.jpg",
+  "rauh": 1
+ },
+ "ph_oil_tin": {
+  "alpha": false,
+  "arm": "ph_oil_tin_orm.jpg",
+  "bild": "ph_oil_tin_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_oil_tin_normal.jpg",
+  "rauh": 1
+ },
+ "ph_old_gas_mask": {
+  "alpha": false,
+  "arm": "ph_old_gas_mask_orm.jpg",
+  "bild": "ph_old_gas_mask_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_old_gas_mask_normal.jpg",
+  "rauh": 1
+ },
+ "ph_old_tyre": {
+  "alpha": false,
+  "arm": "ph_old_tyre_orm.jpg",
+  "bild": "ph_old_tyre_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_old_tyre_normal.jpg",
+  "rauh": 1
+ },
+ "ph_painted_wooden_cabinet": {
+  "alpha": false,
+  "arm": "ph_painted_wooden_cabinet_orm.jpg",
+  "bild": "ph_painted_wooden_cabinet_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_painted_wooden_cabinet_normal.jpg",
+  "rauh": 1
+ },
+ "ph_pastic_torch_6v": {
+  "alpha": false,
+  "arm": "ph_pastic_torch_6v_orm.jpg",
+  "bild": "ph_pastic_torch_6v_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_pastic_torch_6v_normal.jpg",
+  "rauh": 1
+ },
+ "ph_pastic_torch_6v_glass": {
+  "alpha": true,
+  "arm": "ph_pastic_torch_6v_glass_orm.jpg",
+  "bild": "ph_pastic_torch_6v_glass_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_pastic_torch_6v_glass_normal.jpg",
+  "rauh": 1
+ },
+ "ph_pipe_wrench": {
+  "alpha": false,
+  "arm": "ph_pipe_wrench_orm.jpg",
+  "bild": "ph_pipe_wrench_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_pipe_wrench_normal.jpg",
+  "rauh": 1
+ },
+ "ph_plastic_container": {
+  "alpha": false,
+  "arm": "ph_plastic_container_orm.jpg",
+  "bild": "ph_plastic_container_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_plastic_container_normal.jpg",
+  "rauh": 1
+ },
+ "ph_plastic_crate_02": {
+  "alpha": true,
+  "arm": "ph_plastic_crate_02_orm.jpg",
+  "bild": "ph_plastic_crate_02_farbe.png",
+  "farbe": [
+   1,
+   0.40816283226013184,
+   0,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_plastic_crate_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_plastic_jerrycan": {
+  "alpha": false,
+  "arm": "ph_plastic_jerrycan_orm.jpg",
+  "bild": "ph_plastic_jerrycan_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_plastic_jerrycan_normal.jpg",
+  "rauh": 1
+ },
+ "ph_portable_generator": {
+  "alpha": false,
+  "arm": "ph_portable_generator_orm.jpg",
+  "bild": "ph_portable_generator_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_portable_generator_normal.jpg",
+  "rauh": 1
+ },
+ "ph_portable_generator_glass": {
+  "alpha": true,
+  "arm": "ph_portable_generator_glass_orm.jpg",
+  "bild": "ph_portable_generator_glass_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_portable_generator_glass_normal.jpg",
+  "rauh": 1
+ },
+ "ph_propane_tank": {
+  "alpha": false,
+  "arm": "ph_propane_tank_orm.jpg",
+  "bild": "ph_propane_tank_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_propane_tank_normal.jpg",
+  "rauh": 1
+ },
+ "ph_rubber_boots": {
+  "alpha": false,
+  "arm": "ph_rubber_boots_orm.jpg",
+  "bild": "ph_rubber_boots_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_rubber_boots_normal.jpg",
+  "rauh": 1
+ },
+ "ph_rubber_boots_dirty": {
+  "alpha": false,
+  "arm": "ph_rubber_boots_dirty_orm.jpg",
+  "bild": "ph_rubber_boots_dirty_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_rubber_boots_dirty_normal.jpg",
+  "rauh": 1
+ },
+ "ph_security_camera_02": {
+  "alpha": false,
+  "arm": "ph_security_camera_02_orm.jpg",
+  "bild": "ph_security_camera_02_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_security_camera_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_security_camera_02_glass": {
+  "alpha": true,
+  "arm": "ph_security_camera_02_glass_orm.jpg",
+  "bild": "ph_security_camera_02_glass_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_security_camera_02_glass_normal.jpg",
+  "rauh": 1
+ },
+ "ph_service_pistol": {
+  "alpha": false,
+  "arm": "ph_service_pistol_orm.jpg",
+  "bild": "ph_service_pistol_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_service_pistol_normal.jpg",
+  "rauh": 1
+ },
+ "ph_sledgehammer_01": {
+  "alpha": false,
+  "arm": "ph_sledgehammer_01_orm.jpg",
+  "bild": "ph_sledgehammer_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_sledgehammer_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_small_lpg_tank": {
+  "alpha": false,
+  "arm": "ph_small_lpg_tank_orm.jpg",
+  "bild": "ph_small_lpg_tank_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_small_lpg_tank_normal.jpg",
+  "rauh": 1
+ },
+ "ph_sofa_02": {
+  "alpha": false,
+  "arm": "ph_sofa_02_orm.jpg",
+  "bild": "ph_sofa_02_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_sofa_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_standing_chalkboard_01_board": {
+  "alpha": false,
+  "arm": "ph_standing_chalkboard_01_board_orm.jpg",
+  "bild": "ph_standing_chalkboard_01_board_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_standing_chalkboard_01_board_normal.jpg",
+  "rauh": 1
+ },
+ "ph_standing_chalkboard_01_frame": {
+  "alpha": false,
+  "arm": "ph_standing_chalkboard_01_frame_orm.jpg",
+  "bild": "ph_standing_chalkboard_01_frame_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_standing_chalkboard_01_frame_normal.jpg",
+  "rauh": 1
+ },
+ "ph_throw_pillows_01": {
+  "alpha": false,
+  "arm": "ph_throw_pillows_01_orm.jpg",
+  "bild": "ph_throw_pillows_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_throw_pillows_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_trashbag": {
+  "alpha": false,
+  "arm": "ph_trashbag_orm.jpg",
+  "bild": "ph_trashbag_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 0,
+  "normale": "ph_trashbag_normal.jpg",
+  "rauh": 1
+ },
+ "ph_utility_box_01": {
+  "alpha": false,
+  "arm": "ph_utility_box_01_orm.jpg",
+  "bild": "ph_utility_box_01_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_utility_box_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_vintage_lighter": {
+  "alpha": false,
+  "arm": "ph_vintage_lighter_orm.jpg",
+  "bild": "ph_vintage_lighter_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_vintage_lighter_normal.jpg",
+  "rauh": 1
+ },
+ "ph_vintage_lighter_alpha": {
+  "alpha": true,
+  "arm": "ph_vintage_lighter_alpha_orm.jpg",
+  "bild": "ph_vintage_lighter_alpha_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_vintage_lighter_alpha_normal.jpg",
+  "rauh": 1
+ },
+ "ph_vintage_radio_transceiver": {
+  "alpha": false,
+  "arm": "ph_vintage_radio_transceiver_orm.jpg",
+  "bild": "ph_vintage_radio_transceiver_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_vintage_radio_transceiver_normal.jpg",
+  "rauh": 1
+ },
+ "ph_vintage_radio_transceiver_accessories": {
+  "alpha": false,
+  "arm": "ph_vintage_radio_transceiver_accessories_orm.jpg",
+  "bild": "ph_vintage_radio_transceiver_accessories_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_vintage_radio_transceiver_accessories_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wall_clock": {
+  "alpha": false,
+  "arm": "ph_wall_clock_orm.jpg",
+  "bild": "ph_wall_clock_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wall_clock_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wall_clock_glass": {
+  "alpha": true,
+  "arm": "ph_wall_clock_glass_orm.jpg",
+  "farbe": [
+   0.800000011920929,
+   0.800000011920929,
+   0.800000011920929,
+   0.4000000059604645
+  ],
+  "metall": 0,
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_clearwater": {
+  "alpha": true,
+  "arm": "ph_wine_bottles_01_clearwater_orm.jpg",
+  "bild": "ph_wine_bottles_01_clearwater_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_clearwater_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_ftero_vinea_01": {
+  "alpha": true,
+  "arm": "ph_wine_bottles_01_ftero_vinea_01_orm.jpg",
+  "bild": "ph_wine_bottles_01_ftero_vinea_01_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_ftero_vinea_01_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_ftero_vinea_02": {
+  "alpha": true,
+  "arm": "ph_wine_bottles_01_ftero_vinea_02_orm.jpg",
+  "bild": "ph_wine_bottles_01_ftero_vinea_02_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_ftero_vinea_02_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_glass_clear": {
+  "alpha": false,
+  "arm": "ph_wine_bottles_01_glass_clear_orm.jpg",
+  "bild": "ph_wine_bottles_01_glass_clear_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_glass_clear_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_glass_green": {
+  "alpha": false,
+  "arm": "ph_wine_bottles_01_glass_green_orm.jpg",
+  "bild": "ph_wine_bottles_01_glass_green_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_glass_green_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_glass_orange": {
+  "alpha": false,
+  "arm": "ph_wine_bottles_01_glass_orange_orm.jpg",
+  "bild": "ph_wine_bottles_01_glass_orange_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_glass_orange_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_glass_yellow": {
+  "alpha": false,
+  "arm": "ph_wine_bottles_01_glass_yellow_orm.jpg",
+  "bild": "ph_wine_bottles_01_glass_yellow_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_glass_yellow_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_intertwine": {
+  "alpha": true,
+  "arm": "ph_wine_bottles_01_intertwine_orm.jpg",
+  "bild": "ph_wine_bottles_01_intertwine_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_intertwine_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_seal_cork": {
+  "alpha": true,
+  "arm": "ph_wine_bottles_01_seal_cork_orm.jpg",
+  "bild": "ph_wine_bottles_01_seal_cork_farbe.png",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wine_bottles_01_seal_cork_normal.jpg",
+  "rauh": 1
+ },
+ "ph_wine_bottles_01_wine_clear": {
+  "alpha": false,
+  "farbe": [
+   1,
+   0.9324522614479065,
+   0.7874122262001038,
+   1
+  ],
+  "metall": 0,
+  "rauh": 0.20512822270393372
+ },
+ "ph_wine_bottles_01_wine_light_red": {
+  "alpha": false,
+  "farbe": [
+   1,
+   0.08782617002725601,
+   0.04163853079080582,
+   1
+  ],
+  "metall": 0,
+  "rauh": 0.12820515036582947
+ },
+ "ph_wine_bottles_01_wine_red": {
+  "alpha": false,
+  "farbe": [
+   0.5224650502204895,
+   0.04925941303372383,
+   0.024301469326019287,
+   1
+  ],
+  "metall": 0,
+  "rauh": 0.12820515036582947
+ },
+ "ph_wooden_military_crate": {
+  "alpha": false,
+  "arm": "ph_wooden_military_crate_orm.jpg",
+  "bild": "ph_wooden_military_crate_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_wooden_military_crate_normal.jpg",
+  "rauh": 1
+ },
+ "ph_worn_metal_rack": {
+  "alpha": false,
+  "arm": "ph_worn_metal_rack_orm.jpg",
+  "bild": "ph_worn_metal_rack_farbe.jpg",
+  "farbe": [
+   1,
+   1,
+   1,
+   1
+  ],
+  "metall": 1,
+  "normale": "ph_worn_metal_rack_normal.jpg",
+  "rauh": 1
+ }
+}

@@ -41,40 +41,20 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"bildschirm": {
+"ph_classic_laptop": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/bildschirm.tres",
-"use_external/path": "res://materialien/bildschirm.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_classic_laptop.tres",
+"use_external/path": "res://materialien/ph/ph_classic_laptop.tres"
 },
-"holz": {
+"ph_classic_laptop_screen": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/holz.tres",
-"use_external/path": "res://materialien/holz.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_classic_laptop_screen.tres",
+"use_external/path": "res://materialien/ph/ph_classic_laptop_screen.tres"
 },
-"lack_dunkel": {
+"ph_metal_office_desk": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/lack_dunkel.tres",
-"use_external/path": "res://materialien/lack_dunkel.tres"
-},
-"lack_hell": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/lack_hell.tres",
-"use_external/path": "res://materialien/lack_hell.tres"
-},
-"metall": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall.tres",
-"use_external/path": "res://materialien/metall.tres"
-},
-"papier": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/papier.tres",
-"use_external/path": "res://materialien/papier.tres"
-},
-"schwarz": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz.tres",
-"use_external/path": "res://materialien/schwarz.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_metal_office_desk.tres",
+"use_external/path": "res://materialien/ph/ph_metal_office_desk.tres"
 }
 }
 }

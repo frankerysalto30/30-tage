@@ -41,20 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"gelb_klein": {
+"ph_ammo_box": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/gelb_klein.tres",
-"use_external/path": "res://materialien/gelb_klein.tres"
-},
-"karton": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/karton.tres",
-"use_external/path": "res://materialien/karton.tres"
-},
-"messing": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/messing.tres",
-"use_external/path": "res://materialien/messing.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_ammo_box.tres",
+"use_external/path": "res://materialien/ph/ph_ammo_box.tres"
 }
 }
 }

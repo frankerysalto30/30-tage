@@ -41,20 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"gelb_klein": {
+"ph_metal_jerrycan_green": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/gelb_klein.tres",
-"use_external/path": "res://materialien/gelb_klein.tres"
-},
-"schwarz_klein": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz_klein.tres",
-"use_external/path": "res://materialien/schwarz_klein.tres"
-},
-"stoff_blau": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/stoff_blau.tres",
-"use_external/path": "res://materialien/stoff_blau.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_metal_jerrycan_green.tres",
+"use_external/path": "res://materialien/ph/ph_metal_jerrycan_green.tres"
 }
 }
 }

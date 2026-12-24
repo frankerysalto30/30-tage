@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_baseball_bat_farbe.jpg" id="1_l7gsx"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_baseball_bat_orm.jpg" id="2_bruwg"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_baseball_bat_normal.jpg" id="3_kc3uq"]
+
+[resource]
+albedo_texture = ExtResource("1_l7gsx")
+metallic_texture = ExtResource("2_bruwg")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_bruwg")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_kc3uq")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_bruwg")

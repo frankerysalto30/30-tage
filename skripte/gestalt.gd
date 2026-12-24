@@ -14,6 +14,7 @@ const HAUT := [Color(0.62, 0.42, 0.33), Color(0.50, 0.32, 0.23), Color(0.34, 0.2
 
 var modell := "mensch_pluenderer"
 var variante := 0
+var eigen := {}                # Farben, die von der Gruppe abweichen
 ## Vorgaben von aussen
 var tempo := Vector3.ZERO      # Geschwindigkeit in Weltkoordinaten
 var neigung := 0.0             # Blick hoch/runter
@@ -44,12 +45,12 @@ func _ready() -> void:
 	var m: Node3D = (load("res://modelle/%s.glb" % modell) as PackedScene).instantiate()
 	m.rotation.y = PI; add_child(m)
 	_sk = m.find_children("*", "Skeleton3D", true, false)[0]
-	faerbe(_sk, modell, variante)
+	faerbe(_sk, modell, variante, eigen)
 	for i in _sk.get_bone_count(): _k[_sk.get_bone_name(i)] = i; _ruhe.append(_sk.get_bone_global_rest(i))
 	for s: String in ["L", "R"]: greifen(_sk, _k, _ruhe, s, 1.0)
 
-static func faerbe(sk: Skeleton3D, modell_: String, variante_: int) -> void:
-	var f: Dictionary = FARBEN[modell_][variante_ % FARBEN[modell_].size()].duplicate(); f["haut"] = HAUT[variante_ % HAUT.size()]
+static func faerbe(sk: Skeleton3D, modell_: String, variante_: int, eigen_ := {}) -> void:
+	var f: Dictionary = FARBEN[modell_][variante_ % FARBEN[modell_].size()].duplicate(); f["haut"] = HAUT[variante_ % HAUT.size()]; f.merge(eigen_, true)
 	for mi: MeshInstance3D in sk.find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var a := mi.mesh.surface_get_material(i) as StandardMaterial3D

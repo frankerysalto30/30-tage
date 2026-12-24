@@ -41,15 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"metall": {
+"ph_metal_trash_can": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall.tres",
-"use_external/path": "res://materialien/metall.tres"
-},
-"schwarz": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz.tres",
-"use_external/path": "res://materialien/schwarz.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_metal_trash_can.tres",
+"use_external/path": "res://materialien/ph/ph_metal_trash_can.tres"
 }
 }
 }

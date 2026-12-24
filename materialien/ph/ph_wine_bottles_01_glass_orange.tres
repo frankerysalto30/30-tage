@@ -1,0 +1,18 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_wine_bottles_01_glass_orange_farbe.jpg" id="1_3v7pq"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_wine_bottles_01_glass_orange_orm.jpg" id="2_q4s5w"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_wine_bottles_01_glass_orange_normal.jpg" id="3_psx4s"]
+
+[resource]
+albedo_texture = ExtResource("1_3v7pq")
+metallic = 1.0
+metallic_texture = ExtResource("2_q4s5w")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_q4s5w")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_psx4s")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_q4s5w")

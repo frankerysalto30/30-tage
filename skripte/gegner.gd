@@ -8,10 +8,21 @@ const GRUPPEN := {
 	&"arbeiter": {"name": "Frachtarbeiter", "modell": "mensch_arbeiter", "leben": 105.0, "sicht": 17.0, "mut": 0.7, "beute": "arbeiter", "waffen": {&"brechstange": 5, &"feueraxt": 3, &"schrotflinte": 1}},
 	&"security": {"name": "Security", "modell": "mensch_security", "leben": 115.0, "sicht": 24.0, "mut": 1.0, "beute": "security", "waffen": {&"pistole": 6, &"taser": 2, &"mp": 2, &"sturmgewehr": 1}},
 }
+## Besondere Leute innerhalb der Gruppen. Werte sind Faktoren
+const RAENGE := {
+	&"laeufer": {"name": "Läufer", "leben": 0.7, "tempo": 1.32, "groesse": 0.96, "schaden": 0.9, "waffen": [&"messer", &"machete", &"baseballschlaeger"], "beute": [&"tee"], "farben": {"jacke": Color(0.23, 0.25, 0.27), "hose": Color(0.05, 0.05, 0.06)}},
+	&"brecher": {"name": "Brecher", "leben": 1.9, "tempo": 0.84, "groesse": 1.13, "schaden": 1.25, "tuer": 3.2, "waffen": [&"vorschlaghammer"], "beute": [&"suppe", &"metall"], "farben": {"jacke": Color(0.13, 0.035, 0.025), "weste": Color(0.05, 0.05, 0.05), "tuch": Color(0.05, 0.05, 0.05)}},
+	&"brandstifter": {"name": "Brandstifter", "leben": 0.9, "tempo": 1.0, "groesse": 1.0, "schaden": 1.0, "waffen": [&"rohrzange", &"beil"], "beute": [&"molotow", &"feuerzeug"], "farben": {"tuch": Color(0.55, 0.16, 0.02), "jacke": Color(0.07, 0.06, 0.05)}},
+	&"schild": {"name": "Gepanzerter", "leben": 1.45, "tempo": 0.92, "groesse": 1.05, "schaden": 1.0, "panzer": 0.55, "waffen": [&"schrotflinte", &"mp"], "beute": [&"weste"], "farben": {"weste": Color(0.10, 0.105, 0.09), "jacke": Color(0.02, 0.02, 0.022)}},
+	&"anfuehrer": {"name": "Kommandant Falk", "leben": 2.5, "tempo": 1.0, "groesse": 1.06, "schaden": 1.15, "panzer": 0.7, "waffen": [&"mp"], "beute": [&"weste", &"schalldaempfer", &"munition"], "farben": {"jacke": Color(0.16, 0.02, 0.02), "weste": Color(0.02, 0.02, 0.02), "muetze": Color(0.12, 0.015, 0.015)}},
+}
 const GEHT := 1.25
 const LAEUFT := 3.9
 
 var gruppe: StringName = &"gestrandete"
+var rang: StringName = &""
+var _r := {}                    # Werte des Rangs, leer = einfaches Mitglied
+var _wurf_in := 3.0
 var waffe: StringName = &"faust"
 var variante := 0
 var leben := 70.0
@@ -52,16 +63,21 @@ static func wuerfle_waffe(g: StringName, z: RandomNumberGenerator, tag: int) -> 
 
 func einrichten(g: StringName, extra: Dictionary) -> void:
 	gruppe = g; variante = extra.get("variante", 0); waffe = extra.get("waffe", &"faust"); leben = GRUPPEN[g].leben; posten = extra.get("posten", []); mehr = extra.get("mehr", []); revier = not posten.is_empty()
+	rang = extra.get("rang", &""); _r = RAENGE.get(rang, {})
+	if _r:
+		leben *= _r.leben; if not waffe in _r.waffen: waffe = _r.waffen[variante % _r.waffen.size()]
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	collision_layer = 16; collision_mask = 1 | 4 | 16 | 32; floor_snap_length = 0.4
 	_form = CollisionShape3D.new(); var k := CapsuleShape3D.new(); k.radius = 0.32; k.height = 1.8; _form.shape = k; _form.position.y = 0.9; add_child(_form)
-	_g = Gestalt.new(); _g.modell = GRUPPEN[g].modell; _g.variante = variante; add_child(_g)
+	_g = Gestalt.new(); _g.modell = GRUPPEN[g].modell; _g.variante = variante; if _r: _g.eigen = _r.farben; _g.scale = Vector3.ONE * _r.groesse
+	add_child(_g)
 	_nav = NavigationAgent3D.new(); _nav.path_desired_distance = 0.5; _nav.target_desired_distance = 0.6; _nav.radius = 0.4; add_child(_nav)
 func _ready() -> void:
 	add_to_group("gegner"); add_to_group("merkbar"); _g.waffe(waffe); _start = global_position; _seite = 1.0 if variante % 2 else -1.0; _denk = randf() * 0.2
 	if revier: zustand = Z.STREIFT if posten.size() > 1 else Z.WACHT
 
 func ahnungslos() -> bool: return zustand in [Z.WACHT, Z.STREIFT, Z.BETAEUBT]
+func bezeichnung() -> String: return _r.name if _r else {&"gestrandete": "Gestrandeter", &"arbeiter": "Frachtarbeiter", &"security": "Security"}[gruppe]
 ## Karin hat Waffenruhe befohlen
 func friedlich() -> bool: return revier and Netz.runde.friede(gruppe)
 func beruhigen() -> void:
@@ -146,6 +162,7 @@ func _physics_process(dt: float) -> void:
 		Z.BETAEUBT:
 			_lahm -= dt
 			if _lahm <= 0: zustand = Z.SUCHT; argwohn = 0.8; suche(_letzter, true)
+	tempo *= _r.get("tempo", 1.0); _hindernis(dt)
 	var ziel := Vector3.ZERO
 	if tempo > 0 and not _nav.is_navigation_finished():
 		var n := _nav.get_next_path_position() - global_position; n.y = 0
@@ -163,13 +180,23 @@ func _physics_process(dt: float) -> void:
 func _tuer_im_weg(r: Vector3) -> Tuer:
 	var t := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.1, 0), global_position + Vector3(0, 1.1, 0) + r * 0.95, 32))
 	return t.collider as Tuer if t else null
+## Eine gebaute Wand versperrt den Weg: einreissen
+var _an_wand := 0.0
+func _hindernis(dt: float) -> void:
+	if zustand not in [Z.KAEMPFT, Z.SUCHT] or not (_klemmt > 0.4 or _nav.is_navigation_finished() or not _nav.is_target_reachable()): _an_wand = 0; return
+	_an_wand += dt; if _an_wand < 1.3: return
+	_an_wand = 0; var vor := -global_basis.z
+	if zustand == Z.KAEMPFT and _ziel and is_instance_valid(_ziel): vor = _ziel.global_position - global_position; vor.y = 0; vor = vor.normalized()
+	if ist_schuetze() and _sicht_da: return
+	var t := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.6, 0), global_position + Vector3(0, 0.6, 0) + vor * 1.5, 1))
+	if t and t.collider is Bauwerk and t.collider.leben > 0: t.collider.schlag(randf_range(12, 20) * _r.get("tuer", 1.0), self); Netz.zeige("gegnerhieb", [str(name), 0.8])
 ## Tuer aufmachen, Tor hochstemmen oder Bretter einschlagen. true = noch beschaeftigt
 var _an_tuer := 0.0
 func _an_der_tuer(t: Tuer, dt: float) -> bool:
 	if t.offen: return false
 	_an_tuer += dt
 	if t.riegel > 0:
-		if _an_tuer > 1.1: _an_tuer = 0; t.schlag(randf_range(6, 11), self); Netz.zeige("gegnerhieb", [str(name), 0.8])
+		if _an_tuer > 1.1: _an_tuer = 0; t.schlag(randf_range(6, 11) * _r.get("tuer", 1.0), self); Netz.zeige("gegnerhieb", [str(name), 0.8])
 	elif _an_tuer > (2.8 if t.tor else 0.5): _an_tuer = 0; t.host_stelle(1, true, self)
 	return true
 
@@ -183,6 +210,10 @@ func _kampf(dt: float) -> Array:
 	if _ziel == null or not is_instance_valid(_ziel) or not _ziel.lebt or _ziel.liegt: zustand = Z.SUCHT; argwohn = 0.6; suche(_letzter); return [0.0, Vector3.ZERO]
 	if _blind > 6: argwohn = 0.7; suche(_letzter, true); return [0.0, Vector3.ZERO]
 	var zu := _ziel.global_position - global_position; var d := zu.length(); zu.y = 0; var w: Dictionary = Waffen.ARTEN[waffe]
+	_wurf_in -= dt
+	if rang == &"brandstifter" and _wurf_in <= 0 and _sicht_da and d > 4.5 and d < 14:
+		_wurf_in = randf_range(7, 11); _pause = 1.0; Netz.zeige("gegnerhieb", [str(name), 0.8]); _wirf(_ziel.global_position)
+		return [0.0, zu]
 	if _hieb >= 0:
 		_hieb -= dt
 		if _hieb < 0 and d < w.weite + 0.35 and _sicht_da and (-global_basis.z).angle_to(zu) < 0.9:
@@ -203,7 +234,10 @@ func _kampf(dt: float) -> Array:
 		return [0.0, zu]
 	_nav.target_position = _ziel.global_position if _sicht_da else _letzter
 	return [LAEUFT, zu if d < 3 else Vector3.ZERO]
-func _schade(f: Node3D, s: float, lahm := 0.0) -> void: Netz.an(f.id if f is Mitspieler else 1, "schaden", [s, global_position, lahm])
+func _wirf(ort: Vector3) -> void:
+	var von := global_position + Vector3(0, 1.75, 0) - global_basis.z * 0.75; var weg := ort - von; var zeit := clampf(Vector2(weg.x, weg.z).length() / 10.5, 0.35, 1.5)
+	Netz.erzeuge("wurf", &"molotow", von, 0.0, {"v": Vector3(weg.x / zeit, weg.y / zeit + 4.9 * zeit, weg.z / zeit)})
+func _schade(f: Node3D, s: float, lahm := 0.0) -> void: s *= _r.get("schaden", 1.0); Netz.an(f.id if f is Mitspieler else 1, "schaden", [s, global_position, lahm])
 func _feuere(w: Dictionary, d: float) -> void:
 	var von := global_position + Vector3(0, 1.5, 0); var auf := _ziel.global_position + Vector3(0, 0.7 if (_ziel.geduckt() if _ziel is Spieler else _ziel.ducken) else 1.2, 0); var v: Vector3 = _ziel.velocity if _ziel is Spieler else _ziel.tempo
 	var chance := clampf(1.0 - d / 32.0, 0.1, 0.85) * (0.65 if v.length() > 3.4 else 1.0) * lerpf(0.6, 1.0, _hell(_ziel)) * (0.8 if auf.y - _ziel.global_position.y < 1 else 1.0)
@@ -219,14 +253,15 @@ func _feuere(w: Dictionary, d: float) -> void:
 func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: float, nah: bool) -> void:
 	if is_queued_for_deletion(): return
 	if ahnungslos() and nah: schaden *= 1.6
-	if gruppe == &"security" and not kopf: schaden *= 0.72
+	if not kopf: schaden *= _r.get("panzer", 0.72 if gruppe == &"security" else 1.0)
+	if rang in [&"brecher", &"anfuehrer"] and lahm < 6: lahm *= 0.4   # so leicht bringt die nichts aus dem Tritt
 	if id > 0 and gruppe == Tausch.FREMD and revier: Netz.runde.bruch()
 	leben -= schaden; velocity += Vector3(richtung.x, 0, richtung.z).normalized() * (2.6 if nah else 1.0); _g.treffer(); _hieb = -1 if lahm > 0.3 else _hieb; _pause = maxf(_pause, lahm)
 	if leben <= 0: _stirbt(id); return
 	Netz.zeige("ruf", [str(name), 0]); argwohn = 1; _letzter = global_position - richtung * 4
 	for f in Netz.alle_figuren(): if (f.id if f is Mitspieler else 1) == id: _ziel = f; _letzter = f.global_position
 	if lahm > 1: zustand = Z.BETAEUBT; _lahm = lahm; _g.schlaeft = lahm > 3; return
-	if leben < GRUPPEN[gruppe].leben * 0.35 and randf() > GRUPPEN[gruppe].mut: zustand = Z.FLIEHT; _warte = 14; _nav.target_position = _start; return
+	if rang != &"anfuehrer" and leben < GRUPPEN[gruppe].leben * 0.35 and randf() > GRUPPEN[gruppe].mut: zustand = Z.FLIEHT; _warte = 14; _nav.target_position = _start; return
 	if id == 0: suche(global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))
 	elif zustand != Z.BETAEUBT: _alarm(); _blind = 0
 ## In einer Brandpfuetze: nichts wie weg
@@ -236,11 +271,12 @@ func brennt(feuer: Vector3) -> void:
 func _stirbt(id: int) -> void:
 	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z)
 	if waffe != &"faust": i.append(waffe)
-	for a: StringName in mehr: i.append(a)
+	for a: StringName in mehr + _r.get("beute", []): i.append(a)
+	Netz.runde.auftraege.ereignis("besiege", gruppe, id); if rang != &"": Netz.runde.auftraege.ereignis("besiege", rang, id)
 	Netz.zeige("ruf", [str(name), 9])
 	if id > 0: Netz.an(id, "besiegt", [GRUPPEN[gruppe].name])
 	Netz.entferne(self)
-	Netz.erzeuge("leiche", gruppe, global_position, rotation.y, {"variante": variante, "inhalt": i})
+	Netz.erzeuge("leiche", gruppe, global_position, rotation.y, {"variante": variante, "inhalt": i, "rang": rang})
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)
 
 # ---------- Zeigen und Netz ----------

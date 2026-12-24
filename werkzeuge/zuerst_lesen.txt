@@ -10,7 +10,11 @@
 
 WASD Laufen, Maus Umsehen, Umschalt Rennen, Strg Ducken, Leertaste Springen
 E Benutzen (bei Koffern halten)     X halten: leere Koffer und Paletten zerlegen
-B Bauen (Linksklick setzen, R oder Mausrad drehen, Rechtsklick abbrechen)
-Tab Rucksack (dort essen und anziehen), F Taschenlampe, Esc Pause
+B Bauen (Linksklick setzen, R oder Mausrad drehen, Mittelklick Einrasten
+  an/aus, Rechtsklick abbrechen)
+1 bis 4 Waffen, 5 Verbinden, 6 Essen, V Fernglas, F Taschenlampe
+Tab Rucksack, Q Gleiches in Kisten legen, M Karte, J Auftraege, Esc Pause
+Im Rucksack: Klick hinueberlegen, Umschalt+Klick alle davon,
+  Rechtsklick benutzen, Mittelklick merken (bleibt immer im Rucksack)
 
 Ruckelt es? Esc > Grafik > Niedrig.

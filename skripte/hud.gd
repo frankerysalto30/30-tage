@@ -7,8 +7,6 @@ const GELB := Color(0.93, 0.72, 0.16)
 const GRUND := Color(0.035, 0.042, 0.05, 0.93)
 
 var sp: Spieler
-var koffer: Behaelter
-var _rtitel: Label
 var _punkt: Control
 var _hinweis: Label
 var _taste: Label
@@ -17,15 +15,7 @@ var _ring := 0.0
 var _meldung: Label
 var _mtween: Tween
 var _hilfe: Label
-var _rucksack: Control
-var _links: VBoxContainer
-var _rechts: VBoxContainer
-var _rechts_kasten: Control
-var _kopf_l: Label
-var _balken: ProgressBar
-var _stand: Label
-var _info: Label
-var _alles: Button
+var _rucksack: Rucksackfenster
 var _pause: Control
 var _wurzel: Control
 var _zeile2: Control
@@ -78,12 +68,12 @@ func einrichten(s: Spieler) -> void:
 	var e := _hinweiszeile("E"); hv.add_child(e[0]); _hzeile = e[0]; _taste = e[1]; _hinweis = e[2]
 	var x := _hinweiszeile("X"); hv.add_child(x[0]); _zeile2 = x[0]; _hinweis2 = x[2]; _zeile2.visible = false
 	_meldung = _text("", 24); _schatten(_meldung); _meldung.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -190; _meldung.offset_bottom = -140; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
-	_hilfe = _text("WASD  Laufen     Umschalt  Rennen     Strg  Ducken     E  Benutzen     X  Zerlegen     B  Bauen     M  Karte     Tab  Rucksack     1 2 4  Waffen     Esc  Pause", 20, HELL); _schatten(_hilfe)
-	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 420; _hilfe.offset_right = -48; _hilfe.offset_top = -80; _hilfe.offset_bottom = -44; _wurzel.add_child(_hilfe)
+	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -230; _meldung.offset_bottom = -180; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
+	_hilfe = _text("E  Benutzen     X  Zerlegen     B  Bauen     Tab  Rucksack     M  Karte     V  Fernglas     J  Aufträge     1 bis 6  Schnellzugriff     Esc  Alle Tasten", 19, HELL); _schatten(_hilfe)
+	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 440; _hilfe.offset_right = -120; _hilfe.offset_top = -156; _hilfe.offset_bottom = -124; _wurzel.add_child(_hilfe)
 	create_tween().tween_property(_hilfe, "modulate:a", 0.0, 2.0).set_delay(14.0)
-	_baue_werte(); _baue_kampf(); _baue_ziele(); _baue_text(); _baue_rucksack(); _baue_baumenue(); _baue_schwarz(); _baue_ende(); _baue_pause()
-	sp.inventar.geaendert.connect(_fuelle)
+	_baue_werte(); _baue_kampf(); _baue_leiste(); _baue_ziele(); _baue_text(); _baue_rucksack(); _baue_baumenue(); _baue_schwarz(); _baue_ende(); _baue_pause()
+	sp.inventar.geaendert.connect(_rucksack.fuelle)
 	sp.welt.strom_weg.connect(func() -> void: meldung("Die Notbeleuchtung ist ausgefallen."))
 
 func _text(s: String, g := 22, f := HELL) -> Label: return Bedien.text(s, g, f)
@@ -123,12 +113,64 @@ func zeige_hinweis(eins: String, zwei: String, anteil: float, halten: bool) -> v
 
 func zeige_bau() -> void:
 	_hzeile.visible = true; _zeile2.visible = false; _taste.visible = false; _hinweis.modulate = Color.WHITE
-	_hinweis.text = "Linksklick  Bauen     R oder Mausrad  Drehen     Rechtsklick  Abbrechen"
+	_hinweis.text = "Linksklick  Bauen     R oder Mausrad  Drehen     Mittelklick  Einrasten %s     Rechtsklick  Abbrechen" % ("aus" if sp.bauen.einrasten else "an")
 
 func meldung(t: String) -> void:
 	_meldung.text = t
 	if _mtween: _mtween.kill()
 	_mtween = create_tween(); _mtween.tween_property(_meldung, "modulate:a", 1.0, 0.12); _mtween.tween_interval(2.4); _mtween.tween_property(_meldung, "modulate:a", 0.0, 0.6)
+
+# ---------- Schnellleiste und Fernglas ----------
+var _leiste6: Array = []
+var _glas: Control
+var _glas_text: Label
+var _glas_takt := 0.0
+func _baue_leiste() -> void:
+	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BEGIN; h.offset_bottom = -34; h.add_theme_constant_override("separation", 8); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(h)
+	for t: String in ["1", "2", "4", "5", "6"]:
+		var p := Panel.new(); p.custom_minimum_size = Vector2(74, 74); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var st := StyleBoxFlat.new(); st.bg_color = Color(0.03, 0.036, 0.043, 0.62); st.set_corner_radius_all(4); st.border_color = GELB; p.add_theme_stylebox_override("panel", st); h.add_child(p)
+		var i := TextureRect.new(); i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(i)
+		var k := _text(t, 15, MATT); k.position = Vector2(6, 2); p.add_child(k)
+		var z := _text("", 16); _schatten(z); z.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); z.grow_horizontal = Control.GROW_DIRECTION_BEGIN; z.grow_vertical = Control.GROW_DIRECTION_BEGIN; z.offset_right = -6; z.offset_bottom = -3; p.add_child(z); _leiste6.append([p, i, z, st])
+	_glas = ColorRect.new(); var gm := ShaderMaterial.new(); gm.shader = load("res://materialien/fernglas.gdshader"); _glas.material = gm; _glas.set_anchors_preset(Control.PRESET_FULL_RECT); _glas.mouse_filter = Control.MOUSE_FILTER_IGNORE; _glas.visible = false; _wurzel.add_child(_glas); _wurzel.move_child(_glas, 0)
+	_glas_text = _text("", 24); _schatten(_glas_text); _glas_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER); _glas_text.grow_horizontal = Control.GROW_DIRECTION_BOTH; _glas_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _glas_text.offset_top = 90; _glas.add_child(_glas_text)
+func _fuelle_leiste() -> void:
+	if not is_inside_tree() or _leiste6.is_empty(): return
+	var wurf: StringName = sp.guertel[2]; if not sp.inventar.hat(wurf): wurf = &"molotow" if sp.inventar.hat(&"molotow") else (&"leerflasche" if sp.inventar.hat(&"leerflasche") else &"")
+	var l := [sp.guertel[0], sp.guertel[1], wurf, sp.bestes("gesundheit"), sp.bestes("satt")]
+	for n in 5:
+		var a: StringName = l[n]; if a != &"" and not sp.inventar.hat(a): a = &""
+		var q: Array = _leiste6[n]; q[1].texture = Beute.symbol(a) if a != &"" else null; q[0].modulate.a = 1.0 if a != &"" else 0.45
+		var zahl := sp.inventar.anzahl(a) if a != &"" else 0; q[2].text = str(zahl) if n >= 2 and zahl > 0 else ""; (q[3] as StyleBoxFlat).set_border_width_all(2 if a != &"" and a == sp.waffe else 0)
+func _spaehen(dt: float) -> void:
+	var an: bool = sp.spaeht()
+	if an != _glas.visible: _glas.visible = an; _punkt.visible = not an; sp.haende.visible = not an
+	if not an: return
+	(_glas.material as ShaderMaterial).set_shader_parameter("seite", _glas.size.x / maxf(_glas.size.y, 1))
+	_glas_takt -= dt; if _glas_takt > 0: return
+	_glas_takt = 0.15; var k := sp.kamera.global_position; var beste: Gegner = null; var eng := 0.06
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+		var zu := g.global_position + Vector3(0, 1.2, 0) - k; var w := (-sp.kamera.global_basis.z).angle_to(zu)
+		if w < eng and zu.length() < 90 and not sp.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(k, g.global_position + Vector3(0, 1.4, 0), 33)): eng = w; beste = g
+	_glas_text.text = "%s, %s, %d m\n%s" % [beste.bezeichnung(), "unbewaffnet" if beste.waffe == &"faust" else Beute.daten(beste.waffe).name, k.distance_to(beste.global_position), "Hat dich noch nicht bemerkt" if beste.ahnungslos() else "Sucht euch"] if beste else ""
+
+# ---------- Auftraege ----------
+var _auftragsbox: VBoxContainer
+func _zeige_auftraege() -> void:
+	if _auftragsbox == null or Netz.runde == null or Netz.runde.auftraege == null: return
+	for k in _auftragsbox.get_children(): _auftragsbox.remove_child(k); k.queue_free()
+	var l := Netz.runde.auftraege.laufende() as Array; if l.is_empty(): return
+	var t := _text("Aufträge  (J)", 18, GELB); _schatten(t); _auftragsbox.add_child(t)
+	for a: StringName in l.slice(0, 5): var z := _text(Netz.runde.auftraege.zeile(a), 17); _schatten(z); _auftragsbox.add_child(z)
+func _lies_auftraege() -> void:
+	var au: Auftraege = Netz.runde.auftraege; var t := ""
+	for a: StringName in au.laufende(): var d: Dictionary = Auftraege.LISTE[a]; t += "%s (%d von %d), für %s\n%s\n\n" % [d.titel, au.zahl(a), d.zahl, d.von, d.text]
+	if t == "": t = "Gerade nichts. Marit fragt über Funk nach Hilfe, Karin an ihrem Tisch in der Ladenzeile."
+	zeige_text("Aufträge", t.strip_edges(), "%d von %d erledigt" % [au.fertig.size(), Auftraege.LISTE.size()])
+func erledigt(titel: String, lohn: String) -> void:
+	_ortl.text = titel; _ortu.text = "Erledigt.  " + lohn; sp.ton("funk", -16)
+	if _ort_tween: _ort_tween.kill()
+	_ort_tween = create_tween(); _ort_tween.tween_property(_ortv, "modulate:a", 1.0, 0.4); _ort_tween.tween_interval(4.0); _ort_tween.tween_property(_ortv, "modulate:a", 0.0, 1.0)
 
 # ---------- Werte und Ziele ----------
 func _baue_werte() -> void:
@@ -156,7 +198,9 @@ func _baue_kampf() -> void:
 	for l: Label in [_tagl, _tagu]: _schatten(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.grow_horizontal = Control.GROW_DIRECTION_BOTH; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0; _wurzel.add_child(l)
 	_tagl.offset_top = 190; _tagu.offset_top = 288
 	_boden = _text("", 30); _schatten(_boden); _boden.set_anchors_and_offsets_preset(Control.PRESET_CENTER); _boden.grow_horizontal = Control.GROW_DIRECTION_BOTH; _boden.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _boden.offset_top = -120; _boden.visible = false; _wurzel.add_child(_boden)
+var _leiste_takt := 0.0
 func _kampfanzeige(dt: float) -> void:
+	_leiste_takt -= dt; if _leiste_takt <= 0: _leiste_takt = 0.2; _fuelle_leiste()
 	var neu := _kreuz > 0 or not _schaeden.is_empty() or Waffen.ist_schuss(sp.waffe) or sp.betaeubt > 0
 	_kreuz = maxf(_kreuz - dt, 0)
 	for q: Array in _schaeden: q[1] -= dt * 0.8
@@ -216,6 +260,7 @@ func _zeige_ziele(stufe: int) -> void:
 		liste.append(["Im Auge des Sturms starten", func() -> bool: return false, func() -> String: return "   (Tag %d, 8 bis 16 Uhr)" % sp.welt.fenster_tag()])
 	var t := _text("Überlebe den Sturm" if stufe == 0 else "Entkomme mit dem Flugzeug", 22, GELB); _schatten(t); _zielkasten.add_child(t)
 	for z: Array in liste: var l := _text(z[0], 18); _schatten(l); _zielkasten.add_child(l); _ziele.append([l, z[1], false, z[0], z[2] if z.size() > 2 else Callable()])
+	var luft := Control.new(); luft.custom_minimum_size.y = 8; _zielkasten.add_child(luft); _auftragsbox = VBoxContainer.new(); _auftragsbox.add_theme_constant_override("separation", 5); _auftragsbox.mouse_filter = Control.MOUSE_FILTER_IGNORE; _zielkasten.add_child(_auftragsbox); _zeige_auftraege()
 func _pruefe_ziele() -> void:
 	for q: Array in _ziele:
 		var ja: bool = q[1].call()
@@ -268,6 +313,10 @@ func _zeichne_plan() -> void:
 		else:
 			var oben: float = 22.0 if o[0] == "Abflughalle" else q.size.y / 2; _planbild.draw_string(s, q.position + Vector2(0, oben), o[0], HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 17 if s.get_string_size(o[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x < q.size.x else 11, HELL)
 			if o[3] != &"" and Netz.runde.revier_lebt(o[3]): _planbild.draw_string(s, q.position + Vector2(0, oben + 20), Gegner.GRUPPEN[o[3]].name, HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 14, Color(0.95, 0.5, 0.38))
+	if Netz.runde.auftraege.spuren:
+		var such := {}
+		for k: Behaelter in get_tree().get_nodes_in_group("behaelter"): for a: StringName in Flugzeug.TEILE: if a in k.inhalt and not k.is_in_group("lagerkiste"): such[a] = k.global_position
+		for a: StringName in such: var p: Vector2 = auf.call(such[a].x, such[a].z); _planbild.draw_circle(p, 26, Color(GELB, 0.22), true, -1, true); _planbild.draw_arc(p, 26, 0, TAU, 40, GELB, 2, true); _planbild.draw_string(s, p + Vector2(-60, 44), Flugzeug.TEILE[a], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, GELB)
 	for t: Tuer in get_tree().get_nodes_in_group("tuer"):
 		var r := t.global_basis.x * (2.2 if t.tor else 0.6); var p: Vector3 = t.global_position; _planbild.draw_line(auf.call(p.x - r.x, p.z - r.z), auf.call(p.x + r.x, p.z + r.z), Color(0.95, 0.35, 0.25) if t.riegel > 0 else GELB, 5.0)
 	for f in Netz.alle_figuren():
@@ -286,28 +335,34 @@ func _process(dt: float) -> void:
 	var pfeil := "steigt" if z.trend > 1 and z.waerme < 100 else ("fällt schnell" if z.trend < -9 else ("fällt" if z.trend < -1 else "hält sich"))
 	_grad.text = "Gefühlt %d °C, Wärme %s" % [roundi(z.gefuehlt), pfeil]
 	_uhr.text = "Tag %d von %d   %s" % [sp.welt.tag(), sp.welt.fenster_tag(), sp.welt.uhrzeit()]; _ortsanzeige(dt)
-	_kampfanzeige(dt)
+	_kampfanzeige(dt); _spaehen(dt)
 	_frost.set_shader_parameter("staerke", clampf((45.0 - z.waerme) / 45.0, 0, 1)); _frost.set_shader_parameter("schaden", clampf((40.0 - z.gesundheit) / 40.0, 0, 1))
 
 # ---------- Baumenue ----------
 func _baue_baumenue() -> void:
 	_bau = ColorRect.new(); _bau.color = Color(0, 0, 0, 0.35); _bau.set_anchors_preset(Control.PRESET_FULL_RECT); _bau.visible = false; _wurzel.add_child(_bau)
 	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _bau.add_child(m)
-	var a := _kasten(1240); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _bauliste = a[1]
+	var a := _kasten(1360); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _bauliste = a[1]
 
+func _bauspalte(titel: String, eltern: Control) -> VBoxContainer:
+	var v := VBoxContainer.new(); v.custom_minimum_size.x = 640; v.add_theme_constant_override("separation", 8); eltern.add_child(v); v.add_child(_text(titel, 30))
+	var s := ScrollContainer.new(); s.custom_minimum_size.y = 700; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
+	var l := VBoxContainer.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 6); s.add_child(l); return l
 func oeffne_bau() -> void:
 	if offen() or not sp.bedienbar: return
 	sp.bauen.abbrechen()
 	for k in _bauliste.get_children(): _bauliste.remove_child(k); k.queue_free()
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 28); _bauliste.add_child(h)
-	var spalten := []
-	for t: String in ["Bauen", "Herstellen"]:
-		var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.size_flags_stretch_ratio = 1; v.custom_minimum_size.x = 560; v.add_theme_constant_override("separation", 8); h.add_child(v); v.add_child(_text(t, 32)); spalten.append(v)
-	for p: StringName in Bauwerk.PLAENE:
-		var d: Dictionary = Bauwerk.PLAENE[p]; spalten[0].add_child(_bauknopf(d.name, d.kosten, d.info, func() -> void: schliesse(); sp.bauen.waehle(p)))
-	for p: StringName in Bauwerk.REZEPTE:
-		var d: Array = Bauwerk.REZEPTE[p]; spalten[1].add_child(_bauknopf(Beute.daten(p).name, d[0], d[2], func() -> void: schliesse(); sp.bauen.herstellen(p); oeffne_bau()))
-	_bauliste.add_child(_text("Material: X halten bei leeren Koffern, Paletten und (mit Multitool) Sitzbänken.", 18, MATT))
+	var links := _bauspalte("Bauen", h); var bank: bool = sp.bauen.werkbank(); var rechts := _bauspalte("Herstellen" + ("  an der Werkbank" if bank else ""), h)
+	# Was gerade geht, steht oben
+	var plaene := Bauwerk.PLAENE.keys(); var geht := plaene.filter(func(p: StringName) -> bool: return sp.bauen.reicht(Bauwerk.PLAENE[p].kosten))
+	for p: StringName in geht + plaene.filter(func(p: StringName) -> bool: return not p in geht):
+		var d: Dictionary = Bauwerk.PLAENE[p]; links.add_child(_bauknopf(d.name, d.kosten, d.info, func() -> void: schliesse(); sp.bauen.waehle(p)))
+	var rez := Bauwerk.REZEPTE.keys(); var frei := func(p: StringName) -> bool: return Bauwerk.REZEPTE[p].size() < 4 or bank
+	var kann := rez.filter(func(p: StringName) -> bool: return frei.call(p) and sp.bauen.reicht(Bauwerk.REZEPTE[p][0])); var rest := rez.filter(func(p: StringName) -> bool: return not p in kann)
+	for p: StringName in kann + rest.filter(frei) + rest.filter(func(p: StringName) -> bool: return not frei.call(p)):
+		var d: Array = Bauwerk.REZEPTE[p]; var q := _bauknopf(Beute.daten(p).name, d[0], d[2] if frei.call(p) else "Dafür brauchst du eine Werkbank in der Nähe.", func() -> void: schliesse(); sp.bauen.herstellen(p); oeffne_bau(), p); q.disabled = q.disabled or not frei.call(p); rechts.add_child(q)
+	_bauliste.add_child(_text("Material aus Lagerkisten in der Nähe zählt mit.  X halten zerlegt leere Koffer, Paletten und mit Multitool Sitzbänke.", 18, MATT))
 	_bau.visible = true; _maus_frei()
 
 ## Karins Tisch
@@ -319,6 +374,15 @@ func oeffne_tausch(t: Tausch) -> void:
 	var e: Array = Tausch.essen(sp); var b := _bauknopf("Waffenruhe für zwei Tage", {}, "Kostet %d Lebensmittel, du hast %d. Endet sofort, wenn ihr jemanden angreift oder die Vorräte plündert." % [Tausch.ESSEN, e.size()], func() -> void:
 		var weg := Tausch.essen(sp).slice(0, Tausch.ESSEN); for a: StringName in weg: sp.inventar.weg(a)
 		schliesse(); Netz.bitte(t, "friede", [weg])); b.disabled = e.size() < Tausch.ESSEN; _bauliste.add_child(b)
+	var au: Auftraege = Netz.runde.auftraege
+	for x: StringName in au.laufende("Karin") + au.offene("Karin"):
+		var d: Dictionary = Auftraege.LISTE[x]; var laeuft: bool = au.stand.has(x); var habe := au.dabei(x, sp)
+		if not t.offen(): break
+		var kn := _bauknopf(("Auftrag: " if not laeuft else "") + (au.zeile(x) if laeuft else d.titel), {}, d.text, func() -> void:
+			for a: StringName in habe: sp.inventar.weg(a)
+			schliesse(); if laeuft: Netz.bitte(au, "abgeben", [x, habe])
+			else: Netz.bitte(au, "annehmen", [x]); meldung("Auftrag angenommen: " + d.titel))
+		var m := _text("%d abgeben" % habe.size() if habe else ("läuft" if laeuft else "Annehmen"), 18, GELB if habe or not laeuft else MATT); kn.get_child(0).get_child(0).add_child(m); kn.disabled = laeuft and habe.is_empty(); _bauliste.add_child(kn)
 	_bauliste.add_child(_text("Heute im Tausch", 24)); var l := t.heute()
 	for i in l.size():
 		var n := {}; for a: StringName in l[i][1]: n[a] = n.get(a, 0) + 1
@@ -327,14 +391,15 @@ func oeffne_tausch(t: Tausch) -> void:
 			var weg := []; for a: StringName in l[i][0]: for j in l[i][0][a]: weg.append(a); sp.inventar.weg(a)
 			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg])); q.disabled = q.disabled or not t.frei(i); _bauliste.add_child(q)
 	_bauliste.add_child(_text("E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
-func _bauknopf(name_: String, kosten: Dictionary, info: String, tu: Callable) -> Button:
-	var b := Button.new(); b.custom_minimum_size.y = 88; b.focus_mode = Control.FOCUS_NONE; b.disabled = not sp.bauen.reicht(kosten); b.pressed.connect(tu)
-	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_left = 16; v.offset_right = -16; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", 1); b.add_child(v)
-	var z := HBoxContainer.new(); z.mouse_filter = Control.MOUSE_FILTER_IGNORE; z.add_theme_constant_override("separation", 16); v.add_child(z)
-	var t := _text(name_, 22, MATT if b.disabled else HELL); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t)
+func _bauknopf(name_: String, kosten: Dictionary, info: String, tu: Callable, bild: StringName = &"") -> Button:
+	var b := Button.new(); b.custom_minimum_size.y = 80; b.focus_mode = Control.FOCUS_NONE; b.disabled = not sp.bauen.reicht(kosten); b.pressed.connect(tu)
+	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); v.offset_left = 16 if bild == &"" else 88; v.offset_right = -16; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_theme_constant_override("separation", 1); b.add_child(v)
+	if bild != &"": var i := Rucksackfenster.bild(bild, 68); i.position = Vector2(8, 6); i.size = Vector2(68, 68); b.add_child(i)
+	var z := HBoxContainer.new(); z.mouse_filter = Control.MOUSE_FILTER_IGNORE; z.add_theme_constant_override("separation", 14); v.add_child(z)
+	var t := _text(name_, 21, MATT if b.disabled else HELL); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t)
 	for s: StringName in kosten:
-		var da := sp.inventar.anzahl(s); z.add_child(_text("%s %d/%d" % [Beute.daten(s).name, da, kosten[s]], 18, Color(0.55, 0.82, 0.55) if da >= kosten[s] else Color(0.90, 0.45, 0.36)))
-	v.add_child(_text(info, 16, MATT)); return b
+		var da: int = sp.bauen.vorhanden(s); z.add_child(_text("%s %d/%d" % [Beute.daten(s).name, da, kosten[s]], 17, Color(0.55, 0.82, 0.55) if da >= kosten[s] else Color(0.90, 0.45, 0.36)))
+	var l := _text(info, 16, MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; v.add_child(l); return b
 func _maus_frei() -> void:
 	sp.bedienbar = false; _hilfe.visible = false; _hzeile.visible = false; _zeile2.visible = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
@@ -391,86 +456,15 @@ func offen() -> bool: return _rucksack.visible or _bau.visible or _ende.visible 
 func _kasten(breite: float) -> Array: return Bedien.kasten(breite)
 
 func _baue_rucksack() -> void:
-	_rucksack = ColorRect.new(); _rucksack.color = Color(0, 0, 0, 0.35); _rucksack.set_anchors_preset(Control.PRESET_FULL_RECT); _rucksack.visible = false; _wurzel.add_child(_rucksack)
-	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _rucksack.add_child(m)
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 20); m.add_child(h)
-	var a := _kasten(700); h.add_child(a[0]); var v: VBoxContainer = a[1]
-	var z := HBoxContainer.new(); v.add_child(z); var t := _text("Rucksack", 32); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t); _kopf_l = _text("", 22, MATT); z.add_child(_kopf_l)
-	_balken = ProgressBar.new(); _balken.show_percentage = false; _balken.custom_minimum_size.y = 6
-	var b1 := StyleBoxFlat.new(); b1.bg_color = Color(1, 1, 1, 0.1); var b2 := StyleBoxFlat.new(); b2.bg_color = GELB; _balken.add_theme_stylebox_override("background", b1); _balken.add_theme_stylebox_override("fill", b2); v.add_child(_balken)
-	_links = _liste(v)
-	_info = _text("", 19, MATT); v.add_child(_info)
-	var c := _kasten(620); h.add_child(c[0]); _rechts_kasten = c[0]; var w: VBoxContainer = c[1]
-	_rtitel = _text("Koffer", 32); w.add_child(_rtitel); var luft := Control.new(); luft.custom_minimum_size.y = 6; w.add_child(luft)
-	_rechts = _liste(w)
-	_alles = Button.new(); _alles.text = "Alles nehmen  (R)"; _alles.focus_mode = Control.FOCUS_NONE; _alles.pressed.connect(_nimm_alles); w.add_child(_alles)
-	_stand = _text("", 19, MATT)
-	_stand.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); _stand.grow_horizontal = Control.GROW_DIRECTION_BOTH; _stand.position.y -= 60; _rucksack.add_child(_stand)
-
-func _liste(v: VBoxContainer) -> VBoxContainer:
-	var s := ScrollContainer.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
-	var l := VBoxContainer.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 6); s.add_child(l); return l
-
-func _zeile(art: StringName, anzahl: int, klick: Callable, knopf := "", tat := Callable(), schuss := 0) -> Button:
-	var d := Beute.daten(art)
-	var b := Button.new(); b.custom_minimum_size.y = 78; b.focus_mode = Control.FOCUS_NONE; b.pressed.connect(klick)
-	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); h.offset_left = 8; h.offset_right = -16; h.add_theme_constant_override("separation", 14); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(h)
-	var i := TextureRect.new(); i.texture = Beute.symbol(art); i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = Vector2(72, 72); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(i)
-	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.alignment = BoxContainer.ALIGNMENT_CENTER; v.add_theme_constant_override("separation", 0); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_child(v)
-	v.add_child(_text(d.name + ("  × %d" % anzahl if anzahl > 1 else ("  × %d" % schuss if schuss else "")), 22)); v.add_child(_text(d.info, 17, MATT))
-	if anzahl > 0: h.add_child(_text(Beute.kg(d.kg * anzahl), 19, MATT))
-	if knopf != "":
-		var n := Button.new(); n.text = knopf; n.focus_mode = Control.FOCUS_NONE; n.size_flags_vertical = Control.SIZE_SHRINK_CENTER; n.add_theme_font_size_override("font_size", 18); n.add_theme_color_override("font_color", GELB); n.pressed.connect(tat); h.add_child(n)
-	return b
-
-func _fuelle() -> void:
-	if not _rucksack.visible: return
-	for l in [_links, _rechts]:
-		for k in l.get_children(): l.remove_child(k); k.queue_free()
-	var zahl := {}
-	for a in sp.inventar.inhalt: zahl[a] = zahl.get(a, 0) + 1
-	for a: StringName in zahl: _links.add_child(_zeile(a, zahl[a], _raus.bind(a), Beute.daten(a).get("nutzen", ""), _nutze.bind(a)))
-	for a: StringName in sp.patronen: if sp.patronen[a] > 0:
-		_links.add_child(_zeile(a, 0, _raus.bind(a), "", Callable(), sp.patronen[a]))
-	for a in sp.zustand.an: _links.add_child(_zeile(a, 0, func() -> void: pass, "Ausziehen", _aus.bind(a)))
-	if zahl.is_empty() and sp.zustand.an.is_empty(): _links.add_child(_text("Noch leer.", 20, MATT))
-	var g := sp.inventar.gewicht(); _balken.max_value = sp.inventar.max_kg; _balken.value = g; _kopf_l.text = "%s / %s" % [Beute.kg(g), Beute.kg(sp.inventar.max_kg).replace(",0", "")]
-	_rtitel.text = koffer.titel if koffer else ""; _info.text = "Anklicken: hineinlegen" if koffer else "Anklicken: auf den Boden legen"
-	if not is_instance_valid(koffer): koffer = null
-	_rechts_kasten.visible = koffer != null
-	if koffer:
-		for a in koffer.inhalt: _rechts.add_child(_zeile(a, 1, _rein.bind(a)))
-		if koffer.inhalt.is_empty(): _rechts.add_child(_text("Leer.", 20, MATT))
-		_alles.disabled = koffer.inhalt.is_empty()
-	_stand.text = ""
-
-func _rein(a: StringName) -> void:
-	if not is_instance_valid(koffer): return
-	if sp.inventar.passt(a): Netz.bitte(koffer, "nimm", [[a]]); sp.ton("nehmen")
-	else: meldung("Zu schwer. Leg erst etwas ab.")
-func _nutze(a: StringName) -> void: sp.nutze(a); _fuelle()
-func _aus(a: StringName) -> void: sp.ausziehen(a); _fuelle()
-func _raus(a: StringName) -> void:
-	if is_instance_valid(koffer) and not Beute.daten(a).has("patronen"):
-		if sp.inventar.weg(a): Netz.bitte(koffer, "lege", [a]); sp.ton("nehmen")
-	else: sp.ablegen(a)
-	_fuelle()
-func _nimm_alles() -> void:
-	if not is_instance_valid(koffer): return
-	var frei := sp.inventar.max_kg - sp.inventar.gewicht(); var nimm := []
-	for a: StringName in koffer.inhalt:
-		if Beute.daten(a).kg <= frei + 0.001: frei -= Beute.daten(a).kg; nimm.append(a)
-	var rest := nimm.size() < koffer.inhalt.size(); sp.ton("nehmen")
-	if nimm: Netz.bitte(koffer, "nimm", [nimm])
-	if rest: _fuelle(); meldung("Nicht alles passt. Der Rucksack ist zu schwer.")
-	else: schliesse()
+	_rucksack = Rucksackfenster.new(); _wurzel.add_child(_rucksack); _rucksack.einrichten(sp, self)
+func _rein(a: StringName) -> void: _rucksack.rein(a)
+func _raus(a: StringName) -> void: _rucksack.raus(a)
 
 func oeffne_rucksack(k: Behaelter = null) -> void:
 	if offen() or sp.schlaeft or not sp.lebt or sp.liegt: return
-	sp.bauen.abbrechen(); koffer = k; if k and not k.geaendert.is_connected(_fuelle): k.geaendert.connect(_fuelle)
-	_rucksack.visible = true; _maus_frei(); _fuelle()
+	sp.bauen.abbrechen(); _rucksack.auf(k); _maus_frei()
 func schliesse() -> void:
-	_rucksack.visible = false; _bau.visible = false; _blatt.visible = false; _plan.visible = false; _hilfe.visible = true; koffer = null; sp.bedienbar = sp.lebt; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_rucksack.visible = false; _bau.visible = false; _blatt.visible = false; _plan.visible = false; _hilfe.visible = true; _rucksack.kiste = null; sp.bedienbar = sp.lebt; Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func schliesse_alles() -> void:
 	if _rucksack.visible or _bau.visible or _blatt.visible or _plan.visible: schliesse()
@@ -485,7 +479,7 @@ func _baue_pause() -> void:
 	_knopf(v, "Weiter", func() -> void: _pausiere(false))
 	_koop = VBoxContainer.new(); _koop.add_theme_constant_override("separation", 8); v.add_child(_koop); Netz.geaendert.connect(_zeige_koop); _zeige_koop()
 	Bedien.einstellungen(v)
-	v.add_child(_text("WASD Laufen · Umschalt Rennen · Strg Ducken und Schleichen · Leertaste Springen\nE Benutzen · Tab Rucksack · F Taschenlampe · X Zerlegen · B Bauen · M Karte\nLinke Maustaste Angriff · Rechte Zielen oder Stoßen · R Nachladen\n1 Nahkampf · 2 Schusswaffe · 3 Hände frei · 4 Werfen", 17, MATT))
+	v.add_child(_text("WASD Laufen · Umschalt Rennen · Strg Ducken und Schleichen · Leertaste Springen\nE Benutzen · Tab Rucksack · F Taschenlampe · X Zerlegen · B Bauen · M Karte\nLinke Maustaste Angriff · Rechte Zielen oder Stoßen · R Nachladen\n1 Nahkampf · 2 Schusswaffe · 3 Hände frei · 4 Werfen · 5 Verbinden · 6 Essen\nV Fernglas · Q In Kisten einlagern · J Aufträge", 17, MATT))
 	_knopf(v, "Speichern und zum Hauptmenü" if Netz.host() else "Zum Hauptmenü", func() -> void: _pausiere(false); Netz.zum_menue())
 	_knopf(v, "Speichern und beenden" if Netz.host() else "Spiel beenden", func() -> void: Einstellungen.speichern(); if sp.lebt: Netz.sichern(); get_tree().quit())
 func _zeige_koop() -> void:
@@ -519,6 +513,7 @@ func _input(e: InputEvent) -> void:
 		if _plan.visible: schliesse()
 		else: _plan.visible = true; _maus_frei(); _planbild.queue_redraw()
 	elif _plan.visible: return
+	elif e.is_action_pressed("auftraege") and not offen() and sp.lebt: _lies_auftraege()
 	elif sp.schlaeft or sp.liegt or not sp.lebt: return
 	elif e.is_action_pressed("bauen"):
 		if _bau.visible: schliesse()
@@ -526,7 +521,8 @@ func _input(e: InputEvent) -> void:
 	elif e.is_action_pressed("rucksack"):
 		if _rucksack.visible or _bau.visible: schliesse()
 		else: oeffne_rucksack()
-	elif _rucksack.visible and e.is_action_pressed("alles"): _nimm_alles()
+	elif _rucksack.visible and e.is_action_pressed("alles"): _rucksack.nimm_alles()
+	elif _rucksack.visible and e.is_action_pressed("einlagern"): (sp.einlagern_in(_rucksack.kiste) if _rucksack.kiste and _rucksack.kiste.is_in_group("lagerkiste") else sp.einlagern())
 	elif _rucksack.visible and e.is_action_pressed("benutzen"): schliesse()
 	else: return
 	get_viewport().set_input_as_handled()

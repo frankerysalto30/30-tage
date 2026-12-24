@@ -41,30 +41,15 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"gelb": {
+"ph_portable_generator": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/gelb.tres",
-"use_external/path": "res://materialien/gelb.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_portable_generator.tres",
+"use_external/path": "res://materialien/ph/ph_portable_generator.tres"
 },
-"gummi": {
+"ph_portable_generator_glass": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/gummi.tres",
-"use_external/path": "res://materialien/gummi.tres"
-},
-"metall": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/metall.tres",
-"use_external/path": "res://materialien/metall.tres"
-},
-"roehre": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/roehre.tres",
-"use_external/path": "res://materialien/roehre.tres"
-},
-"schwarz": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/schwarz.tres",
-"use_external/path": "res://materialien/schwarz.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_portable_generator_glass.tres",
+"use_external/path": "res://materialien/ph/ph_portable_generator_glass.tres"
 }
 }
 }

@@ -41,15 +41,10 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
-"kohle": {
+"ph_barrel_stove": {
 "use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/kohle.tres",
-"use_external/path": "res://materialien/kohle.tres"
-},
-"tonne": {
-"use_external/enabled": true,
-"use_external/fallback_path": "res://materialien/tonne.tres",
-"use_external/path": "res://materialien/tonne.tres"
+"use_external/fallback_path": "res://materialien/ph/ph_barrel_stove.tres",
+"use_external/path": "res://materialien/ph/ph_barrel_stove.tres"
 }
 }
 }

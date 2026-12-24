@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_medical_tape_farbe.jpg" id="1_v17oq"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_medical_tape_orm.jpg" id="2_1du38"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_medical_tape_normal.jpg" id="3_ty8yq"]
+
+[resource]
+albedo_texture = ExtResource("1_v17oq")
+metallic_texture = ExtResource("2_1du38")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_1du38")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_ty8yq")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_1du38")

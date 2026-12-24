@@ -1,8 +1,8 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://texturen/lack_farbe.png" id="1_o0t4w"]
-[ext_resource type="Texture2D" path="res://texturen/lack_normal.png" id="2_cdekw"]
-[ext_resource type="Texture2D" path="res://texturen/lack_orm.png" id="3_x3nke"]
+[ext_resource type="Texture2D" path="res://texturen/lack_farbe.jpg" id="1_o0t4w"]
+[ext_resource type="Texture2D" path="res://texturen/lack_normal.jpg" id="2_cdekw"]
+[ext_resource type="Texture2D" path="res://texturen/lack_orm.jpg" id="3_x3nke"]
 
 [resource]
 albedo_color = Color(0.62, 0.63, 0.62, 1)

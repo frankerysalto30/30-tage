@@ -1,0 +1,17 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_throw_pillows_01_farbe.jpg" id="1_2xnfv"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_throw_pillows_01_orm.jpg" id="2_o80xv"]
+[ext_resource type="Texture2D" path="res://texturen/ph/ph_throw_pillows_01_normal.jpg" id="3_k50gg"]
+
+[resource]
+albedo_texture = ExtResource("1_2xnfv")
+metallic_texture = ExtResource("2_o80xv")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2_o80xv")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("3_k50gg")
+ao_enabled = true
+ao_light_affect = 0.3
+ao_texture = ExtResource("2_o80xv")

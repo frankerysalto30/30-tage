@@ -1,0 +1,23 @@
+"""Aufsaetze fuer Waffen und groessere Bauwerke. Aufruf: blender -b -P werkzeuge/modelle_neu.py
+Bausteine und Achsen wie in modelle_flughafen.py."""
+import os
+_f = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "modelle_flughafen.py")).read()
+exec(_f[_f.index("import os, re"):_f.index("# Rolltor als zwei Teile")].replace("import os, re", "import os, re", 1))
+def rohr_y(n, prof, m, c): o = lathe(n, prof, m, 28); o.data.transform(Matrix.Rotation(-math.pi / 2, 4, "X")); o.data.transform(Matrix.Translation(c)); return o
+# ---------- Aufsaetze: Ursprung an der Stelle, an der sie an der Waffe sitzen, Lauf nach +y ----------
+reset(); beute("schalldaempfer", [rohr_y("r", [(.001, 0), (.0125, 0), (.0135, .004), (.0135, .022), (.0175, .026), (.0175, .165), (.016, .170), (.006, .170), (.005, .160), (.001, .160)], "waffenstahl", (0, 0, 0))] + [rohr_y("n", [(.0177, y), (.0181, y + .001), (.0181, y + .003), (.0177, y + .004)], "schwarz_klein", (0, 0, 0)) for y in (.05, .08, .11, .14)])
+reset(); beute("leuchtpunkt", [box("f", (0, 0, .006), (.024, .062, .012), "schwarz_klein", .002), box("l", (-.0165, -.002, .030), (.005, .034, .040), "schwarz_klein", .0015), box("r", (.0165, -.002, .030), (.005, .034, .040), "schwarz_klein", .0015), box("o", (0, -.002, .0515), (.038, .034, .005), "schwarz_klein", .0015), box("u", (0, -.002, .0125), (.038, .034, .006), "schwarz_klein", .0015), cyl("s", (.019, -.002, .020), (.026, -.002, .020), .007, "metall_klein", 18), box("p", (0, .012, .032), (.0016, .0006, .0016), "leuchtpunkt", 0)])
+reset(); beute("grossmagazin", [poly("m", [(-.016, -.10), (.016, -.10), (.030, .10), (-.002, .10)], .024, "schwarz_klein", .004) if "poly" in globals() else box("m", (0, 0, .0), (.024, .034, .20), "schwarz_klein", .004), box("b", (0, -.002, -.10), (.030, .042, .010), "metall_klein", .003)])
+# ---------- Bauwerke ----------
+reset(); T = [brett("p", (0, -.30 + i * .15, .86), (1.70, .142, .045)) for i in range(5)] + [brett("b", (x, y, .42), (.09, .09, .84)) for x in (-.76, .76) for y in (-.28, .28)] + [brett("q", (0, y, .72), (1.44, .035, .12)) for y in (-.30, .30)] + [brett("u", (0, -.22 + i * .15, .20), (1.5, .14, .03)) for i in range(4)] + [brett("r", (0, .335, 1.18), (1.66, .03, .60))]
+T += [box("sf", (-.62, -.20, .915), (.10, .16, .06), "stoff_blau", .008), box("sb", (-.62, -.235, .97), (.13, .035, .07), "stoff_blau", .006), box("sc", (-.62, -.315, .97), (.13, .030, .07), "stoff_blau", .006), cyl("ss", (-.62, -.42, .945), (-.62, -.25, .945), .011, "metall", 14), cyl("sg", (-.70, -.41, .945), (-.54, -.41, .945), .006, "metall", 10)]
+T += [box("h", (.30 + i * .13, .315, 1.20), (.022, .02, .26 - .03 * (i % 2)), "rot" if i % 2 else "schwarz", .005) for i in range(4)] + [box("hm", (.30 + i * .13, .312, 1.345), (.09 if i == 0 else .035, .022, .035), "metall", .004) for i in range(4)] + [box("ka", (.55, .08, .945), (.30, .20, .12), "rot", .008), tube("kg", [(.43, .08, 1.0), (.43, .08, 1.06), (.67, .08, 1.06), (.67, .08, 1.0)], .007, "metall", .02, 8), cyl("do", (.12, .16, .885), (.12, .16, .985), .036, "metall", 20, bevel=.003), box("se", (-.10, -.05, .893), (.34, .11, .010), "metall", .002, 1, (.3, "Z"))]
+join("Werkbank", T); export("werkbank")
+reset(); T = [brett("s", (x, .05, 1.10), (.09, .07, 2.20)) for x in (-.93, 0, .93)] + [brett("v", (random.uniform(-.015, .015), -.012, .13 + i * .218), (2.0 - random.uniform(0, .05), .034, .205)) for i in range(10)]
+T += [cyl("n", (x + random.uniform(-.02, .02), -.031, .13 + i * .218 + dz), (x, -.026, .13 + i * .218 + dz), .006, "metall", 8) for x in (-.93, 0, .93) for i in range(10) for dz in (-.05, .05)] + [box("bl", (.42, -.035, 1.36), (.62, .006, .44), "metall", .002, 1, (.04, "Y"))]
+join("Holzwand", T); export("holzwand")
+reset(); T = [tube("b", [(x, y, 0), (x * .25, y * .25, 1.28)], .013, "gelb", .02, 10) for x, y in ((-.36, -.28), (.36, -.28), (0, .38))] + [cyl("m", (0, 0, 1.20), (0, 0, 1.62), .016, "metall", 14), box("q", (0, 0, 1.62), (.52, .03, .03), "schwarz", .006)]
+for x in (-.15, .15): T += [box("k", (x, 0, 1.76), (.25, .09, .20), "gelb", .012, 2), box("g", (x, -.047, 1.76), (.21, .006, .16), "roehre", .001), box("r", (x, .06, 1.76), (.17, .04, .13), "schwarz", .006), tube("bg", [(x - .135, 0, 1.63), (x - .135, 0, 1.88), (x + .135, 0, 1.88), (x + .135, 0, 1.63)], .006, "schwarz", .02, 8)]
+T += [box("ak", (0, .0, .10), (.24, .17, .20), "schwarz", .012), box("ad", (0, 0, .205), (.245, .175, .02), "gelb", .004), tube("ka", [(0, .02, .21), (.05, .06, .60), (.02, .02, 1.10), (0, .04, 1.62)], .006, "schwarz", .1, 8)]
+join("Laterne", T); export("laterne")
+print("FERTIG")
