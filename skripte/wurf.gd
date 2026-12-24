@@ -16,5 +16,9 @@ func _trifft(k: Node) -> void:
 	if _aus or is_queued_for_deletion(): return
 	_aus = true; Netz.zeige("scherben", [global_position]); Netz.runde.laerm(global_position, Waffen.ARTEN[art].laerm)
 	if k is Gegner and art == &"leerflasche": k.host_treffer(1, 14.0, linear_velocity.normalized(), false, 1.2, false)
-	if art == &"molotow": Netz.erzeuge.call_deferred("brand", &"", Vector3(global_position.x, 0, global_position.z))
+	if art == &"molotow": Netz.erzeuge.call_deferred("brand", &"", _boden())
 	Netz.entferne(self)
+
+func _boden() -> Vector3:
+	var t := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 0.3, 0), global_position - Vector3(0, 12, 0), 1))
+	return t.position if t else Vector3(global_position.x, 0, global_position.z)

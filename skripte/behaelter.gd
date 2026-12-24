@@ -31,12 +31,14 @@ func _aufgehen(_frisch: bool) -> void: pass
 # ---- Benutzen (von der Figur aufgerufen) ----
 func hinweis(sp: Node) -> String:
 	if not offen and schloss != &"" and not _werkzeug(sp): return "!%s ist verschlossen. Du brauchst: %s" % [titel, Beute.daten(schloss).name]
+	if not offen and Netz.runde.get_node("Welt").vereist(global_position): return "%s vom Eis befreien   (ein Feuer daneben hilft)" % titel
 	if not offen: return "%s %s" % [titel, "aufbrechen" if schloss == &"brechstange" else "öffnen"]
 	return "%s durchsuchen   (%d)" % [titel, inhalt.size()]
 ## Ein Bolzenschneider ersetzt die Brechstange, schneller und leise
 func _werkzeug(sp: Node) -> bool: return sp.inventar.hat(schloss) or _leise(sp)
 func _leise(sp: Node) -> bool: return schloss == &"brechstange" and sp.inventar.hat(&"bolzenschneider")
-func dauer() -> float: return 0.0 if offen else (suchzeit if schloss == &"" or Netz.ich and _leise(Netz.ich) else suchzeit + 2.0)
+func dauer() -> float: return 0.0 if offen else _suchzeit() * (3.5 if Netz.runde and Netz.runde.get_node("Welt").vereist(global_position) else 1.0)
+func _suchzeit() -> float: return (suchzeit if schloss == &"" or Netz.ich and _leise(Netz.ich) else suchzeit + 2.0)
 func beginnt() -> void: _ton(geraeusch)
 func benutzen(sp: Node) -> void:
 	if offen: sp.zeige_koffer(self); return

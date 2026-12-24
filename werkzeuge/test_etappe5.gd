@@ -48,7 +48,7 @@ func _initialize() -> void:
 	# Auftraege
 	var au: Node = r.auftraege; ok(au.offene("Karin") == [&"suppe"] and au.offene("Marit") == [&"warm"], "Je ein erster Auftrag"); au.host_annehmen(1, &"suppe"); gib(sp, [&"suppe", &"suppe", &"suppe", &"kekse"]); var l: Array = au.dabei(&"suppe", sp); ok(l.size() == 4, "Vier Portionen dabei")
 	for a: StringName in l: sp.inventar.weg(a)
-	var h: int = sp.inventar.anzahl(&"handschuhe"); au.host_abgeben(1, &"suppe", l); ok(&"suppe" in au.fertig and sp.inventar.anzahl(&"handschuhe") == h + 1 and au.offene("Karin").size() == 2, "Suppe abgegeben, Lohn erhalten")
+	var h: int = sp.inventar.anzahl(&"handschuhe"); au.host_abgeben(1, &"suppe", l); ok(&"suppe" in au.fertig and sp.inventar.anzahl(&"handschuhe") == h + 1 and au.offene("Karin").size() == 3, "Suppe abgegeben, Lohn erhalten")
 	au.host_annehmen(1, &"lina"); ok(get_nodes_in_group("behaelter").any(func(q: Node) -> bool: return &"kinderbuch" in q.inhalt), "Linas Buch liegt in einem Koffer")
 	au.host_annehmen(1, &"warm"); n.runde.host_bauen(1, &"feuertonne", Vector3(4, 0, 18), 0.0); ok(&"warm" in au.fertig and get_node_count_in_group("abwurf") == 1, "Feuer gebaut, Paket kommt")
 	au.host_annehmen(1, &"antenne"); ok(au.dabei(&"antenne", sp).size() <= 5, "Antenne"); au.host_abgeben(1, &"antenne", [&"metall", &"metall", &"metall", &"batterien", &"batterien"]); ok(au.spuren, "Frachtpapiere zeigen die Teile"); await tippe(KEY_M); await bild("plan5"); hud.schliesse(); await tippe(KEY_J); ok(hud._blatt.visible, "J zeigt die Auftraege"); hud.schliesse()

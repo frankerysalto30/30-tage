@@ -22,6 +22,12 @@ const NOTIZEN := {
 	"zoll": ["Quittung vom Zoll", "Eingezogen: ein Zierschwert, 82 cm, Herkunft Osaka. Der Herr sagt, es sei stumpf.\n\nEs ist nicht stumpf. Der Kollege hat jetzt neun Finger.\n\nMit der nächsten Fuhre in die Fracht."],
 	"falk": ["Befehl Nr. 1, F. Falk", "Ab sofort gilt: Türen zu. Wer rein will, zahlt. Wer nicht zahlen kann, geht.\n\nIch weiß, wie das klingt. Ich habe eine Liste mit Kalorien und eine Liste mit Namen, und die zweite ist länger.\n\nDie Karte für Container 7 bleibt bei mir."],
 	"nils": ["Zettel an der Kiste", "Rolf, falls ich nicht zurück bin: Nachts steht einer am Tankwagen und winkt mit einer Lampe. Ich dachte, das bist du.\n\nNils"],
+	"keller1": ["Kladde der Gepäckabfertigung", "Band 3 steht. Die Koffer aus der Abflughalle rutschen noch bis zum Verteiler und bleiben dann liegen.\n\nVier Treppen führen hier herunter: Dienstgang, Fracht, Gates, Check-in. Wir haben immer gelacht, dass man durch den Keller schneller ist als oben durch die Kontrolle.\n\nJetzt lacht keiner, aber es stimmt noch."],
+	"keller2": ["Mit Kreide an die Wand geschrieben", "Hier unten ist es wärmer als oben, und sie finden uns nicht. Sie laufen über uns hin und her und rufen.\n\nNur das Licht. Wer hier bleibt, braucht eine Lampe und gute Nerven. Man hört jeden Schritt und weiß nie, welche Treppe es ist."],
+	"turm1": ["Wachbuch Tower, letzte Schicht", "04:10 Sicht null.\n04:40 Sicht null.\n05:15 Letzte Maschine abgewiesen. 212 Menschen, sie haben Danke gesagt.\n\nDie Kameras und das Bodenradar laufen, solange Strom da ist. Von hier oben sieht man auf dem Plan jeden, der sich bewegt. Nur helfen kann man keinem."],
+	"turm2": ["Zettel im Treppenhaus", "Eine Tür, fünf Treppen, oben zwei Scheiben kaputt. Wer hier wohnt, sieht jeden kommen und kommt selbst nicht weg.\n\nNehmt Decken mit."],
+	"bord": ["Ansage, von Hand notiert", "Meine Damen und Herren, hier spricht Ihr Kapitän. Wir warten weiterhin auf unsere Enteisung.\n\nWir haben die Tür am vierten Tag aufgemacht. Wer bleiben will, bleibt: Eine Treppe, eine Tür, und die Sitze geben gutes Futter für Decken ab. Platz ist allerdings wie immer keiner."],
+	"lounge": ["Gästebuch der Polar Lounge", "Herrliche Aussicht, sehr freundliches Personal! Familie Aune\n\nVon hier oben sieht man, wie sie unten ihre Waffen putzen. Sie sehen uns auch. B.\n\nWhisky gut, Küche warm, Nachbarn schlimm. Ein Stern Abzug."],
 	"gate": ["Durchsage, Manuskript", "Verehrte Fluggäste, Flug NV 902 nach Helsinki verspätet sich voraussichtlich um\n\n(Die Zeile ist elfmal durchgestrichen.)"],
 	"wetter": ["Ausdruck Wetterdienst", "Ortsfester Polarwirbel. Der Kern wandert im Kreis und kommt zurück. Wenn er über uns steht, ist es für einige Stunden windstill. Das Auge.\n\nDanach kommt die Rückseite. Temperaturen unter dem, was unsere Skala hergibt."],
 	"brandt2": ["Brief ohne Umschlag", "Marit, falls das jemand vorliest: Sie hatten recht mit dem Auge. Ich habe nachgerechnet. Ich gehe jetzt zu Fuß zum Hangar und sehe nach, ob Ove noch da ist. Wenn nicht, muss es jemand anders tun.\n\nSagen Sie nicht, wie viele wir sind. Sagen Sie, dass welche kommen.\n\nJonas"],
@@ -40,6 +46,8 @@ const FUNK := [
 	[0.93, "Morgen ist es so weit. Ab acht Uhr wird es still, bis sechzehn Uhr, länger nicht. Alle Teile drin? Vollgetankt? Dann schlaft. Ich bleibe wach."],
 	[1.0, "Es ist still, oder? Das ist das Auge. Ihr habt bis sechzehn Uhr. Einsteigen, alle, und Richtung Süden. Ich mache das Licht an der Bahn an. Bis gleich."],
 ]
+## Einen Tag, bevor ein Bereich zufriert. {ort} wird eingesetzt
+const FUNK_FROST := "Hövik, kurz und wichtig: Unsere Karte zeigt, dass die Kälte bei euch von außen nach innen wandert. {ort}: Morgen friert dort alles zu. Holt heute raus, was ihr braucht. Danach kommt ihr an die Kisten nur noch mit viel Geduld oder einem Feuer daneben."
 const FUNK_DANACH := "Ich habe gewartet, bis es dunkel war. … Ihr lebt? Gut. Dann hört zu: Der Kern dreht noch eine Runde. In {rest} Tagen steht das Auge wieder über euch. Es wird kälter als alles bisher. Haltet durch."
 
 static func funk(tag: int, fenster: int) -> String:

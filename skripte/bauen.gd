@@ -61,13 +61,14 @@ func _process(_dt: float) -> void:
 func pruefe() -> void:
 	var raum := sp.get_world_3d().direct_space_state
 	var von := sp.kamera.global_position; var vor := -sp.kamera.global_basis.z
-	# Punkt auf dem Boden vor der Figur, 1,1 bis 3 m entfernt
-	var weit := 3.0 if vor.y > -0.05 else clampf(von.y / -vor.y * Vector2(vor.x, vor.z).length(), 1.1, 3.0)
+	# Punkt auf dem Boden vor der Figur, 1,1 bis 3 m entfernt. Der Boden kann auf jeder Hoehe liegen
+	var fuss := sp.global_position.y; var hoch := von.y - fuss
+	var weit := 3.0 if vor.y > -0.05 else clampf(hoch / -vor.y * Vector2(vor.x, vor.z).length(), 1.1, 3.0)
 	var flach := Vector3(vor.x, 0, vor.z).normalized()
 	var ziel := Vector3(von.x, 0, von.z) + flach * weit
 	var masse: Vector3 = Bauwerk.PLAENE[plan].masse
 	# an Waende heranruecken statt hineinzuragen
-	var s := PhysicsRayQueryParameters3D.create(Vector3(von.x, 0.5, von.z), Vector3(ziel.x, 0.5, ziel.z), 33); var t := raum.intersect_ray(s)
+	var s := PhysicsRayQueryParameters3D.create(Vector3(von.x, fuss + 0.5, von.z), Vector3(ziel.x, fuss + 0.5, ziel.z), 33); var t := raum.intersect_ray(s)
 	if t: ziel = Vector3(t.position.x, 0, t.position.z) - flach * (minf(masse.x, masse.z) / 2 + 0.06)
 	# Einrasten: an der Wand ausrichten, an ein gleiches Stueck anschliessen, sonst auf ein Raster von 25 cm
 	var dreh := sp._blick.x + _drehung; var fuge := false
@@ -79,6 +80,7 @@ func pruefe() -> void:
 		var naht := _anschluss(ziel, masse)
 		if naht: ziel = naht[0]; dreh = naht[1]; fuge = true
 		elif not t: ziel = Vector3(snappedf(ziel.x, 0.25), 0, snappedf(ziel.z, 0.25))
+	ziel.y = _boden(ziel, fuss)
 	# Steht etwas im Weg, rutscht die Vorschau in kleinen Schritten zur Figur zurueck
 	_gut = _frei(ziel, dreh, masse, fuge)
 	if not _gut and not fuge:
@@ -88,11 +90,22 @@ func pruefe() -> void:
 	_winkel = dreh; _geist.global_position = ziel; _geist.rotation.y = dreh
 	_mat.albedo_color = Color(0.35, 0.9, 0.5, 0.38) if _gut else Color(1.0, 0.25, 0.18, 0.38)
 
+## Hoehe des Bodens unter dem Punkt; ohne Boden bleibt es bei der Hoehe der Figur
+func _boden(p: Vector3, fuss: float) -> float:
+	var t := sp.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(p.x, fuss + 0.45, p.z), Vector3(p.x, fuss - 0.6, p.z), 1))
+	return snappedf(t.position.y, 0.01) if t and t.normal.y > 0.95 and t.collider is not Bauwerk else fuss
+## Liegt in der Mitte und an allen vier Ecken Boden darunter? Sonst haengt es ueber einer Treppe
+func _steht(p: Vector3, dreh: float, m: Vector3) -> bool:
+	var raum := sp.get_world_3d().direct_space_state; var b := Basis(Vector3.UP, dreh)
+	for q: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+		var e := p + b * Vector3(q.x * m.x * 0.42, 0, q.y * m.z * 0.42); var t := raum.intersect_ray(PhysicsRayQueryParameters3D.create(e + Vector3(0, 0.2, 0), e - Vector3(0, 0.25, 0), 1))
+		if not t or t.normal.y < 0.95: return false
+	return true
 func _frei(ziel: Vector3, dreh: float, masse: Vector3, fuge: bool) -> bool:
 	var raum := sp.get_world_3d().direct_space_state
 	var f := PhysicsShapeQueryParameters3D.new(); var b := BoxShape3D.new(); b.size = Vector3(masse.x, masse.y - 0.06, masse.z) * (Vector3(0.94, 1, 0.9) if fuge else Vector3(0.97, 1, 0.97)); f.shape = b
 	f.transform = Transform3D(Basis(Vector3.UP, dreh), ziel + Vector3(0, masse.y / 2 + 0.05, 0)); f.collision_mask = 1 | 2 | 8 | 32 | (0 if plan == &"schlafplatz" else 4)
-	if not raum.intersect_shape(f, 1).is_empty(): return false
+	if not raum.intersect_shape(f, 1).is_empty() or not _steht(ziel, dreh, masse): return false
 	if not sp.welt.drinnen(ziel) and not plan in [&"alarm", &"nagelbrett", &"laterne", &"barrikade"]: return false
 	return raum.intersect_ray(PhysicsRayQueryParameters3D.create(sp.kamera.global_position, ziel + Vector3(0, 0.15, 0), 1 | 32)).is_empty()
 
@@ -109,7 +122,7 @@ func _anschluss(ziel: Vector3, m: Vector3) -> Array:
 			for q: float in [-1.0, 1.0]: orte.append([n.global_position + x * s * (m.x - m.z) / 2 + z * q * (m.x + m.z) / 2, w + PI / 2])
 			for o: Array in orte:
 				var d: float = o[0].distance_to(ziel)
-				if d < nah: nah = d; beste = [Vector3(o[0].x, 0, o[0].z), o[1]]
+				if d < nah: nah = d; beste = [o[0], o[1]]
 	return beste
 
 func setzen() -> bool:

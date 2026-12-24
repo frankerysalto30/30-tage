@@ -286,9 +286,10 @@ obj("Schneewehe", bm, "schnee", 90); export("schneewehe")
 
 # ---------- Flugzeug draussen ----------
 reset(); T = []; bm = bmesh.new(); rs = []; n = 32
-for x, r, z in [(-18, .05, 3.2), (-17.8, .5, 3.25), (-17, 1.05, 3.35), (-15.8, 1.55, 3.6), (-14, 1.9, 3.8), (-12, 2.0, 3.9), (6, 2.0, 3.9), (10, 1.8, 4.1), (14, 1.2, 4.6), (17, .55, 5.1), (18, .15, 5.25)]: rs.append([bm.verts.new((x, r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n))) for i in range(n)])
+for x, r, z in [(-18, .05, 3.2), (-17.8, .5, 3.25), (-17, 1.05, 3.35), (-15.8, 1.55, 3.6), (-14, 1.9, 3.8), (-13.65, 1.92, 3.82), (-12.75, 1.96, 3.86), (-12, 2.0, 3.9), (6, 2.0, 3.9), (10, 1.8, 4.1), (14, 1.2, 4.6), (17, .55, 5.1), (18, .15, 5.25)]: rs.append([bm.verts.new((x, r * math.cos(2 * math.pi * i / n), z + r * math.sin(2 * math.pi * i / n))) for i in range(n)])
 for a, b in zip(rs, rs[1:]):
     for i in range(n):
+        if abs(a[0].co.x + 13.65) < .01 and 13 <= i <= 18: continue   # offene Kabinentuer, hinein geht es in modelle_orte.py
         f = bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i])); f.material_index = 1 if (sum(v.co.z for v in f.verts) / 4 > a[0].co.z + 1.35) else 0
 bmesh.ops.recalc_face_normals(bm, faces=bm.faces); T.append(obj("rumpf", bm, ["flugzeug", "schnee"], 60))
 def fl(P, d, m):
@@ -300,7 +301,7 @@ for s in (-1, 1):
         T.append(fl([(-4, s * 1.7, 2.9 + dz), (2.5, s * 1.7, 2.9 + dz), (6, s * 15, 4.0 + dz), (4.2, s * 15, 4.0 + dz)], d, m)); T.append(fl([(13, s * .8, 4.9 + dz * .7), (16.2, s * .8, 4.9 + dz * .7), (18, s * 5.5, 5.3 + dz * .7), (16.6, s * 5.5, 5.3 + dz * .7)], (0, 0, d[2] * .7), m))
     T.append(cyl("tw", (-4.6, s * 5, 1.95), (-1.2, s * 5, 1.95), 1.0, "flugzeug", 28, .72)); T.append(cyl("twi", (-4.62, s * 5, 1.95), (-4.5, s * 5, 1.95), .84, "schwarz", 28))
     T.append(cyl("fw", (1.6, s * 2.6, 0), (1.6, s * 2.6, 3), .12, "metall")); T.append(cyl("r", (1.6, s * 2.6 - .3, .5), (1.6, s * 2.6 + .3, .5), .52, "gummi", 24))
-    T.append(box("tuer", (-13.2, s * 1.82, 3.9), (.9, .12, 1.7), "schwarz", .05))
+    if s > 0: T.append(box("tuer", (-13.2, s * 1.82, 3.9), (.9, .12, 1.7), "schwarz", .05))
     for i in range(26): T.append(box("fe", (-11.5 + i * .82, s * 1.985, 4.25), (.26, .05, .36), "schwarz", 0))
 T.append(fl([(11.5, -.12, 5.4), (17.3, -.12, 5.4), (19, -.12, 11), (16.8, -.12, 11)], (0, .24, 0), "leitwerk")); T.append(cyl("bf", (-14, 0, 0), (-14, 0, 3), .1, "metall")); T.append(cyl("br", (-14, -.25, .4), (-14, .25, .4), .4, "gummi", 24))
 T.append(box("cockpit", (-16.35, 0, 4.42), (.7, 1.7, .4), "schwarz", .1, 3, (-.55, "Y")))

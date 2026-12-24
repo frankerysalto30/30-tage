@@ -18,5 +18,6 @@ func benutzen(sp: Node) -> void:
 	for a: StringName in au.laufende("Marit"):
 		var l := au.dabei(a, sp); if l: for x: StringName in l: sp.inventar.weg(x)
 		if l: sp.ton("bauen", -8); Netz.bitte(au, "abgeben", [a, l])
+	if w.frost_morgen() != "": t += "\n\n" + Geschichte.FUNK_FROST.format({"ort": w.frost_morgen()})
 	for a: StringName in au.offene("Marit"): t += "\n\n" + Auftraege.LISTE[a].text; Netz.bitte(au, "annehmen", [a])
 	sp.hud.zeige_text("Kanal 7, Tag %d" % w.tag(), t, "Marit, Hövik")

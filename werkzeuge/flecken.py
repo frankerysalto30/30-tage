@@ -30,3 +30,5 @@ def riss(p,w,b,t):
         if r.random()<.07 and b>1: riss(p,w+r.choice([-.9,.9]),b-1,t//2)
 for k in range(3): riss((256,256),k*2.1+r.random(),3,30)
 a=np.asarray(im.filter(ImageFilter.GaussianBlur(.7)))/255.; spei('riss',(12,12,12),a*.85)
+# Reif und festgetretener Schnee auf dem Boden
+n=rausch(5); f=rausch(40,3); a=np.clip((1-d*1.02)*1.5+(n-.5)*1.7,0,1)*(.55+.45*f)*np.clip((1-d)*6,0,1); g=rausch(10)*18; spei('reif',(196+g,208+g,220+g),a*.92)

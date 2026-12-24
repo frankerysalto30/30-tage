@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://texturen/reif.png" id="1_gp4w0"]
+
+[resource]
+transparency = 1
+albedo_texture = ExtResource("1_gp4w0")
+roughness = 0.45

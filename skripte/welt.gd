@@ -47,7 +47,7 @@ func _process(dt: float) -> void:
 			var h := dt / SEKUNDEN_PRO_STUNDE
 			if _voraus < 0.05: vergehen(h); _voraus += h
 	_stimmung(dt); _wetter(dt); _licht_takt -= dt
-	if _licht_takt <= 0: _licht_takt = 0.2; licht()
+	if _licht_takt <= 0: _licht_takt = 0.2; licht(); _zeige_frost()
 @rpc("authority", "unreliable_ordered") func _zeit(s: float, schnell_: bool) -> void:
 	schnell = schnell_; var h := s - stunde; _voraus = -minf(h, 0)
 	if h > 0: vergehen(h)
@@ -134,6 +134,9 @@ func windschutz(pos: Vector3) -> float:
 
 ## Bereiche: Name, Kasten, Schutz in Grad gegen draussen, wem er gehoert
 const ORTE := [
+	["Gepäckkeller", AABB(Vector3(-25.4, -4.2, -8.4), Vector3(47, 3.55, 41.6)), 13.0, &""],
+	["Tower", AABB(Vector3(14.6, 0, -29.9), Vector3(8.8, 14, 8.8)), 1.0, &""],
+	["Lounge", AABB(Vector3(8, 3.4, 24), Vector3(12.2, 4, 9.5)), 13.0, &""],
 	["Funkraum", AABB(Vector3(-20.3, 0, 2.2), Vector3(3.6, 4, 7)), 14.0, &""],
 	["Dienstgang", AABB(Vector3(-20.4, 0, -9.2), Vector3(7.4, 4, 18.4)), 11.0, &""],
 	["Gepäckausgabe", AABB(Vector3(-13.2, 0, -9.2), Vector3(26.4, 6, 18.4)), 7.5, &""],
@@ -146,8 +149,52 @@ const ORTE := [
 	["Winterdienst", AABB(Vector3(34, 0, -46), Vector3(14, 6, 10)), 9.0, &""],
 ]
 func ort(pos: Vector3) -> Array:
+	if pos.y > 2.0 and in_kabine(pos): return KABINE
 	for o: Array in ORTE: if (o[1] as AABB).has_point(pos + Vector3(0, 0.5, 0)): return o
 	return ["Vorfeld", AABB(), -7.0, &""]
+## Die Verkehrsmaschine steht schraeg, darum mit eigener Rechnung
+const KABINE := ["Flugzeugkabine", AABB(Vector3(-17, 2.4, -36), Vector3(23, 3.4, 9)), 9.0, &""]
+static func in_kabine(pos: Vector3) -> bool:
+	var p := (pos - Vector3(-3, 0, -31)).rotated(Vector3.UP, deg_to_rad(-14)); return p.x > -14 and p.x < 7.6 and absf(p.z) < 1.9 and p.y > 2.4 and p.y < 5.8
+## Was fuer und gegen eine Basis an diesem Ort spricht; steht beim ersten Betreten unter dem Namen
+const LAGE := {
+	"Gepäckkeller": "Versteckt und mild, vier Treppen in alle Richtungen. Aber stockdunkel.",
+	"Tower": "Der Lageplan zeigt von hier jeden Gegner. Nur eine Tür, dafür zugig und kalt.",
+	"Flugzeugkabine": "Eine Treppe, eine Tür, viel Stoff. Aber eng.",
+	"Lounge": "Küche und warm, viel Platz. Aber offen zur Halle, und die Security wohnt darunter.",
+	"Funkraum": "Klein, warm und leicht zu verrammeln.",
+	"Hangar": "Direkt am Flugzeug. Riesig und eiskalt.",
+	"Winterdienst": "Abgelegen, mit Werkzeug. Weiter Weg über das Vorfeld.",
+}
+
+## Fuer den Lageplan: Raeume des Kellers und Treppen
+const KELLERPLAN := [[-12, -8, 12, 8], [-19.9, -3.9, -18.4, 1.0], [-19.9, 1.0, -12, 2.6], [-25.2, 9.7, -18.4, 11.2], [-19.9, 2.6, -18.4, 9.7], [12, 6, 21, 7.5], [-6.9, 31.3, -2.0, 32.8], [-2.4, 8, -0.2, 32.8]]
+const TREPPEN := [[-19.2, -4.2, "K"], [-25.6, 10.4, "K"], [21.4, 6.8, "K"], [-7.3, 32.0, "K"], [7.1, 23.4, "L"], [-13.6, -23.4, "F"]]
+## Bodenradar: laeuft mit Strom, solange jemand oben in der Kanzel ist
+func radar() -> bool: return strom and Netz.alle_figuren().any(func(f: Node3D) -> bool: return f.lebt and f.global_position.y > 8.0 and ort(f.global_position)[0] == "Tower")
+
+# ---- Zufrieren: von aussen nach innen, ein Bereich nach dem anderen ----
+## [Bereich, ab welchem Anteil der Runde]
+const FROST := [["Gates", 0.30], ["Hangar", 0.45], ["Frachthalle", 0.60], ["Abflughalle", 0.80]]
+func frosttag(i: int) -> int: return maxi(2, 1 + ceili(FROST[i][1] * (Netz.tage - 1)))
+func frost(ort_: String) -> bool:
+	for i in FROST.size(): if FROST[i][0] == ort_: return tag() >= frosttag(i)
+	return false
+## Friert morgen etwas zu? Leer, wenn nicht
+func frost_morgen() -> String:
+	for i in FROST.size(): if frosttag(i) == tag() + 1: return FROST[i][0]
+	return ""
+## Kisten in zugefrorenen Bereichen klemmen, ausser neben einem Feuer
+func vereist(pos: Vector3) -> bool: return frost(ort(pos)[0]) and not feuer_nah(pos)
+var _frost_tag := -1
+func _zeige_frost() -> void:
+	if _frost_tag == tag(): return
+	var neu := _frost_tag > 0; _frost_tag = tag()
+	for k: Node3D in get_tree().get_nodes_in_group("frost"):
+		var an := frost(k.get_meta("ort"))
+		if an and not k.visible and neu and Netz.host(): Netz.melde("%s: Über Nacht ist hier alles zugefroren." % k.get_meta("ort"))
+		k.visible = an
+
 func drinnen(pos: Vector3) -> bool: return ort(pos)[0] != "Vorfeld"
 
 func temperatur(pos: Vector3) -> float:
@@ -156,6 +203,8 @@ func temperatur(pos: Vector3) -> float:
 	if o[0] == "Gepäckausgabe":
 		if dicht: t += 2.5
 		else: t -= 7.0 * clampf(1.0 - pos.distance_to(LOCH) / 9.0, 0, 1) * (1.0 - 0.7 * s)
+	elif o[0] == "Gepäckkeller": t = maxf(lerpf(t, -4.0, 0.55), -12.0)   # die Erde gleicht aus: nachts und spaet in der Runde ein Vorteil
+	if frost(o[0]): t -= 6.0
 	var w := 0.0
 	for f in get_tree().get_nodes_in_group("feuer") + get_tree().get_nodes_in_group("glut"):
 		if f.an: w += 32.0 * clampf(1.0 - f.global_position.distance_to(pos) / 5.0, 0, 1) * (0.65 + 0.35 * s)
@@ -180,9 +229,17 @@ func _himmel(auf: bool, t: float) -> void:
 
 # ---- Draussen: Schnee um die Kamera, Nebel, lauter Wind ----
 var _klar := 0.0
+var _unten := false
+var _oben := false                 # Blick aus dem Tower: ueber dem Schneetreiben
 var _draussen := 0.0
 func _wetter(dt: float) -> void:
 	var kam := get_viewport().get_camera_3d(); if kam == null or _umgebung == null: return
+	_oben = ort(kam.global_position)[0] == "Tower" and kam.global_position.y > 8.0
+	# Tief im Keller sieht man von diesen Bereichen nichts: nicht zeichnen
+	var unten := kam.global_position.y < -1.2
+	if unten != _unten:
+		_unten = unten
+		for g: String in ["Draussen", "Vorfeld", "Hangar", "Winterdienst", "Tower", "Kabine", "Ladenzeile", "Lounge", "Moebel", "Koffer", "KofferHalle", "KofferGates", "Deko", "Spuren"]: var k := get_parent().get_node_or_null(g) as Node3D; if k: k.visible = not unten
 	_draussen = move_toward(_draussen, 0.0 if drinnen(kam.global_position) else 1.0, dt * 1.6); var st := sturm()
 	var s := get_parent().get_node_or_null("Vorfeld/SchneeSpieler") as GPUParticles3D
 	if s: s.emitting = _draussen > 0.3 and st > 0.2; if s.emitting: s.global_position = kam.global_position + Vector3(-6, 2, 0)
@@ -216,7 +273,7 @@ func licht() -> void:
 		_umgebung.ambient_light_color = Color(0.42, 0.52, 0.66) * ton
 	for sonde: ReflectionProbe in get_tree().get_nodes_in_group("sonde"): sonde.intensity = lerpf(0.04, 1.0, t)
 	var nebel := get_parent().get_node_or_null("Draussen/Schneesturm") as FogVolume
-	if nebel: (nebel.material as FogMaterial).emission = Color(0.50, 0.545, 0.62) * ton * k; (nebel.material as FogMaterial).density = lerpf(0.004, 0.05, st)
+	if nebel: (nebel.material as FogMaterial).emission = Color(0.50, 0.545, 0.62) * ton * k; (nebel.material as FogMaterial).density = lerpf(0.004, 0.05, st) * (0.35 if _oben else 1.0)
 	_klar = klar
 	for g: GPUParticles3D in get_tree().get_nodes_in_group("flocken"):
 		var m := (g.draw_pass_1 as QuadMesh).material as StandardMaterial3D

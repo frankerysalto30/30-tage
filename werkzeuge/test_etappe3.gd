@@ -27,12 +27,13 @@ func _initialize() -> void:
 	# Jeder Behaelter und jede Notiz muss von irgendwo greifbar sein
 	var raum: PhysicsDirectSpaceState3D = sp.get_world_3d().direct_space_state
 	for k: Node3D in get_nodes_in_group("behaelter") + r.find_children("Notiz*", "StaticBody3D", true, false) + get_nodes_in_group("funk"):
-		var gut := false; var m: Vector3 = k.global_position + Vector3(0, 0.03 if not k.get("masse") else k.masse.y * 0.6, 0)
+		var gut := false; var m: Vector3 = k.global_position + Vector3(0, 0.02 if not k.get("masse") else k.masse.y * 0.6, 0)
 		for a in 24:
 			if gut: break
 			for d: float in [0.8, 1.2, 1.7, 2.2] + ([3.6, 4.6] if k.get("modell") == "container" else []):
 				var p := k.global_position + Vector3(cos(a * TAU / 24) * d, 0, sin(a * TAU / 24) * d); p.y = 0.1
-				if weg(start, p) > 0.35: continue
+				for h: float in [-3.4, 2.8, 3.6, 9.25]: if k.global_position.y > h - 0.1 and (h > 0 or k.global_position.y < -0.5): p.y = h + 0.1   # Keller, Kabine, Lounge, Kanzel
+				if weg(start, p) > (0.35 if p.y < 1 and p.y > 0 else 0.5): continue
 				var f := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.6, 0), m, 1 | 2 | 8 | 32); var t := raum.intersect_ray(f)
 				if t and t.collider == k and t.position.distance_to(f.from) < 2.3: gut = true; break
 		if not gut: ok(false, "%s bei %s nicht erreichbar" % [k.name, k.global_position])

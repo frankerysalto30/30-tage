@@ -42,7 +42,7 @@ func _verteilen() -> void:
 
 ## Die drei Gruppen und wo sie herumlaufen
 const LAGER := {
-	&"security": {"zahl": 4, "waffen": [&"pistole", &"taser", &"pistole", &"pistole", &"sturmgewehr"], "posten": [Vector3(6.4, 0, 13), Vector3(12.8, 0, 21), Vector3(14, 0, 28), Vector3(-1.5, 0, 22.5), Vector3(6, 0, 27), Vector3(16, 0, 14)]},
+	&"security": {"zahl": 4, "waffen": [&"pistole", &"taser", &"pistole", &"pistole", &"sturmgewehr"], "posten": [Vector3(6.4, 0, 13), Vector3(12.8, 0, 21), Vector3(14, 0, 28), Vector3(-1.5, 0, 22.5), Vector3(4.6, 0, 24.6), Vector3(16, 0, 14)]},
 	&"gestrandete": {"zahl": 4, "waffen": [&"skistock", &"messer", &"golfschlaeger", &"faust", &"brechstange"], "posten": [Vector3(28, 0, 20), Vector3(26, 0, 25), Vector3(37.5, 0, 26.2), Vector3(39.6, 0, 20.2), Vector3(24, 0, 12.6), Vector3(35, 0, 28.8)]},
 	&"arbeiter": {"zahl": 4, "waffen": [&"brechstange", &"feueraxt", &"brechstange", &"schrotflinte", &"feueraxt"], "posten": [Vector3(-34, 0, 17.6), Vector3(-25, 0, 26), Vector3(-45.6, 0, 27), Vector3(-39.5, 0, 26), Vector3(-34, 0, 33.6), Vector3(-24, 0, 18)]},
 }
@@ -109,7 +109,7 @@ func _process(dt: float) -> void:
 	for e: Array in l: var g := get_node_or_null("Dynamik/" + e[0]) as Gegner; if g: g.lage(e)
 
 ## Ab dem zweiten Tag wirft jemand aus Hoevik an manchen Tagen ein Paket ab. Alle sehen den Rauch
-const ABWURF := [Vector3(-20, 0, -45), Vector3(18, 0, -18), Vector3(16, 0, -42), Vector3(27, 0, -48), Vector3(0, 0, -52), Vector3(29, 0, -53)]
+const ABWURF := [Vector3(-20, 0, -45), Vector3(9, 0, -20), Vector3(16, 0, -42), Vector3(27, 0, -48), Vector3(0, 0, -52), Vector3(29, 0, -53)]
 var _abwurf_tag := 0
 func _abwurf() -> void:
 	var w: Welt = $Welt
@@ -172,7 +172,8 @@ func geaendert() -> void: _neu_backen = 1.0
 func _backen() -> void:
 	if _backt: _neu_backen = 0.5; return
 	_backt = true
-	var n := NavigationMesh.new(); n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.cell_size = 0.15; n.cell_height = 0.2; n.agent_radius = 0.3; n.agent_height = 1.8; n.agent_max_climb = 0.4; n.agent_max_slope = 40.0; n.filter_ledge_spans = true; n.filter_baking_aabb = AABB(Vector3(-61, -0.6, -61), Vector3(112, 4.0, 101)); n.filter_low_hanging_obstacles = true
+	var n := NavigationMesh.new(); n.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS; n.geometry_collision_mask = 1; n.cell_size = 0.15; n.cell_height = 0.2; n.agent_radius = 0.3; n.agent_height = 1.8; n.agent_max_climb = 0.4; n.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE;   # die Vorgabe verwechselt Treppenlaeufe uebereinander
+	n.agent_max_slope = 40.0; n.filter_ledge_spans = true; n.filter_baking_aabb = AABB(Vector3(-61, -4.2, -61), Vector3(112, 15.6, 101)); n.filter_low_hanging_obstacles = true
 	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.15); NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.2)
 	var q := NavigationMeshSourceGeometryData3D.new(); NavigationServer3D.parse_source_geometry_data(n, q, self)
 	NavigationServer3D.bake_from_source_geometry_data_async(n, q, func() -> void:
@@ -183,11 +184,13 @@ func host_laerm(_id: int, ort: Vector3, weite: float) -> void: laerm(ort, weite)
 ## von: Gegner, der den Laerm macht. Seine eigenen Leute stoert das nicht
 func laerm(ort: Vector3, weite: float, von: Gegner = null) -> void:
 	if not Netz.host(): return
-	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if von == null or g.gruppe != von.gruppe: g.hoert(ort, weite)
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if von == null or g.gruppe != von.gruppe: g.hoert(ort, weite if absf(g.global_position.y - ort.y) < 2.4 else weite * 0.45)   # Decken daempfen
 func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array = []) -> void:
 	var tore := get_tree().get_nodes_in_group("eingang")
 	if tore.is_empty() or not Netz.host(): return
 	var figuren := Netz.alle_figuren(); var ziel: Vector3 = figuren[zufall.randi() % figuren.size()].global_position
+	# Wer im Keller haust, wird oft nicht gefunden: sie suchen die Hallen darueber ab
+	if ziel.y < -2.0 and zufall.randf() < 0.6: ziel = Vector3(ziel.x, 0, clampf(ziel.z, -7, 30)); Netz.melde.call_deferred("Über euch sind Schritte. Vielleicht gehen sie vorbei.")
 	# dort herein, wo gerade niemand direkt danebensteht
 	tore.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ziel) > b.global_position.distance_to(ziel))
 	var t: Node3D = tore[zufall.randi() % mini(2, tore.size())]

@@ -55,7 +55,7 @@ func _initialize() -> void:
 	z.seed = 11
 	w = Node3D.new(); w.name = "Raum"   # nicht in den Baum haengen: sonst laufen die Skripte schon beim Bauen
 	_huelle(); _fenster(); _moebel(); _koffer(); _licht(); _draussen()
-	_waende(); _dienstgang(); _halle(); _laeden(); _fracht(); _gates(); _hangar(); _vorfeld(); _garage(); _deko()
+	_waende(); _dienstgang(); _halle(); _laeden(); _fracht(); _gates(); _hangar(); _vorfeld(); _garage(); _deko(); _keller(); _turm(); _kabine(); _lounge(); _frost(); _ebenen()
 	gruppe = w
 	var we := Node.new(); we.set_script(load("res://skripte/welt.gd")); dazu(we, "Welt")
 	var lo := StaticBody3D.new(); lo.set_script(load("res://skripte/loch.gd")); lo.collision_layer = 8; lo.collision_mask = 0; dazu(lo, "KaputteScheibe", Vector3(-B / 2 + (LOCH + 0.5) * 2.6, 1.45, -8.1)); var lf := CollisionShape3D.new(); var lb := BoxShape3D.new(); lb.size = Vector3(2.3, 2.3, 0.3); lf.shape = lb; dazu(lf, "Form", Vector3.ZERO, Vector3.ZERO, lo)
@@ -204,7 +204,7 @@ func _draussen() -> void:
 	var b := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(420, 150); b.mesh = pm; b.material_override = mat("schnee_draussen"); dazu(b, "Schneefeld", Vector3(0, -0.02, -84.5)); huelle(b, Vector3(-5, -0.23, 49.5), Vector3(112, 0.5, 52))
 	for i in 9:
 		var h := modell("schneewehe", Vector3(-12 + i * 3.1, -0.05, -9.95), 0, "Wehe"); h.scale = Vector3(5.0, 0.55 + 0.75 * z.randf(), 1.9); (h.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override = mat("schnee_draussen")
-	var fz := modell("flugzeug", Vector3(-3, 0, -31), 14, "Flugzeug"); huelle(fz, Vector3(0, 3.6, 0), Vector3(4.2, 4.2, 30)); huelle(fz, Vector3(0, 0.9, 11.5), Vector3(0.8, 1.8, 0.8)); huelle(fz, Vector3(-3.2, 0.9, -2), Vector3(1.0, 1.8, 1.6)); huelle(fz, Vector3(3.2, 0.9, -2), Vector3(1.0, 1.8, 1.6))
+	modell("flugzeug", Vector3(-3, 0, -31), 14, "Flugzeug")
 	var so := DirectionalLight3D.new(); licht(so, "Himmelslicht", Vector3(0, 20, -30), Color(0.72, 0.83, 1.0), 0.55, Vector3(-58, 30, 0), true); so.add_to_group("himmel", true); so.directional_shadow_max_distance = 60; so.light_volumetric_fog_energy = 0.4
 	# Nebelwand nur draussen
 	var fm := FogMaterial.new(); fm.density = 0.05; fm.albedo = Color(0.8, 0.88, 1.0); fm.emission = Color(0.50, 0.545, 0.62); fm.edge_fade = 0.01
@@ -234,7 +234,9 @@ func wand(n: String, laengs: String, fest: float, von: float, bis: float, hoehe:
 		block("Sockel", Vector3(p.x, 0.07, p.z), dick.call(0.35, 0.14), "schwarz", false)
 		if blech: block("Blech", Vector3(p.x, 0.55, p.z), dick.call(0.335, 1.1), "metall_welt", false); block("Leiste", Vector3(p.x, 1.12, p.z), dick.call(0.36, 0.05), "rahmen", false)
 func boden(n: String, x0: float, z0: float, x1: float, z1: float, m := "boden") -> void:
-	var bo := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(x1 - x0, z1 - z0); bo.mesh = pm; bo.material_override = mat(m); dazu(bo, n, Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2)); huelle(bo, Vector3(0, -0.25, 0), Vector3(x1 - x0, 0.5, z1 - z0))
+	for q: Array in _streifen([[x0, z0, x1, z1]], SCHAECHTE.filter(func(l: Array) -> bool: return l[0] > x0 and l[2] < x1 and l[1] > z0 and l[3] < z1)):
+		var bo := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(q[2] - q[0], q[3] - q[1]); bo.mesh = pm; bo.material_override = mat(m); dazu(bo, n, Vector3((q[0] + q[2]) / 2, 0, (q[1] + q[3]) / 2)); huelle(bo, Vector3(0, -0.25, 0), Vector3(pm.size.x, 0.5, pm.size.y))
+		_verdecker(bo, Vector3(pm.size.x, 0.5, pm.size.y)); (bo.get_node("Verdecker") as Node3D).position.y = -0.27
 func decke(x0: float, z0: float, x1: float, z1: float, h: float, dach: float, platten := true) -> void:
 	var p := Vector3((x0 + x1) / 2, h, (z0 + z1) / 2)
 	if platten: var de := MeshInstance3D.new(); var dm := PlaneMesh.new(); dm.size = Vector2(x1 - x0, z1 - z0); dm.flip_faces = true; de.mesh = dm; de.material_override = mat("decke"); dazu(de, "Decke", p); huelle(de, Vector3(0, 0.3, 0), Vector3(x1 - x0, 0.6, z1 - z0))
@@ -316,7 +318,7 @@ func _dienstgang() -> void:
 	for q: Array in [[-15.2, -6.5, true], [-15.2, 0.0, false], [-15.2, 6.0, true]]: leuchte(q[0], 3.0, q[1], q[2], 7, 3.2, q[1] < 0, 0.0)
 	leuchte(-18.5, 3.0, 6.0, true, 6, 2.6)
 	for i in 5: kiste("spind", "Spind", "spind_personal", Vector3(-19.72, 0, -7.6 + i * 0.64), 90, &"brechstange" if i == 3 else &"")
-	fest("generator", Vector3(-18.6, 0, 0.6), 0, Vector3(1.6, 1.0, 0.9)); fest("schreibtisch", Vector3(-19.4, 0, 6.6), 90, Vector3(1.6, 0.76, 0.76))
+	fest("generator", Vector3(-18.6, 0, 1.3), 0, Vector3(1.6, 1.0, 0.9)); fest("schreibtisch", Vector3(-19.4, 0, 6.6), 90, Vector3(1.6, 0.76, 0.76))
 	var f := StaticBody3D.new(); f.set_script(load("res://skripte/funk.gd")); dazu(f, "Funkgeraet", Vector3(-19.45, 0.757, 7.15), Vector3(0, 100, 0))
 	fest("bistrostuhl", Vector3(-18.6, 0, 6.8), 60, Vector3(0.4, 0.8, 0.4)); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-19.4, 0, 2.6), 0); kiste("spind", "Spind", "spind_personal", Vector3(-17.7, 0, 8.68), 180)
 	notiz("marit1", Vector3(-19.2, 0.76, 6.1), 70); notiz("brandt2", Vector3(-17.8, 0.006, 5.6), 20); notiz("wetter", Vector3(-15.0, 0.006, 2.6), 100); notiz("abwurf", Vector3(-19.2, 0.76, 7.5), 40); schild("Lageplan", "plakat_evak", Vector3(-13.32, 1.7, 1.2), Vector2(0.6, 0.85), -90)
@@ -381,7 +383,7 @@ func _fracht() -> void:
 	for q: Array in [["a", -45.0, 0, 11.6, 90], ["b", -45.2, 2.62, 11.5, 90], ["b", -24.0, 0, 35.6, 90], ["a", -24.4, 2.62, 35.5, 88]]: fest("frachtcontainer_" + q[0], Vector3(q[1], q[2], q[3]), q[4], Vector3(2.5, 2.6, 6.1))
 	fest("gabelstapler", Vector3(-30.2, 0, 14.6), 35, Vector3(1.2, 2.2, 1.9), Vector3(0, 1.1, -0.2))
 	for q: Array in [[-39.6, 13.4, 5], [-38.2, 13.6, 94], [-36.6, 34.6, 0], [-29.4, 33.6, 20], [-22.0, 13.0, -90], [-40.0, 34.8, 184], [-22.0, 15.2, -88]]: kiste("kiste_holz", "Frachtkiste", "fracht", Vector3(q[0], 0, q[1]), q[2], &"brechstange" if int(q[2]) % 5 == 4 or q[2] == 184 else &"")
-	for q: Array in [[-27.4, 11.4, 5], [-25.8, 11.2, 0], [-36.4, 17.0, 12], [-33.0, 35.8, 90], [-47.0, 17.5, 88]]: palette(q[0], q[1], q[2])
+	for q: Array in [[-27.4, 11.4, 5], [-25.8, 13.2, 0], [-36.4, 17.0, 12], [-33.0, 35.8, 90], [-47.0, 17.5, 88]]: palette(q[0], q[1], q[2])
 	for q: Array in [[Vector3(-34, 0.004, 15.4), Vector3(0.12, 0.004, 12.2)], [Vector3(-30.6, 0.004, 15.4), Vector3(0.12, 0.004, 12.2)], [Vector3(-27.0, 0.004, 23.0), Vector3(13.5, 0.004, 0.12)], [Vector3(-25.4, 0.004, 19.2), Vector3(10.4, 0.004, 0.12)], [Vector3(-40.8, 0.004, 32.6), Vector3(0.12, 0.004, 9.0)]]: block("Markierung", q[0], q[1], "gelb", false)
 	block("Farbband", Vector3(-34.3, 1.9, 37.28), Vector3(28.0, 0.35, 0.03), "gelb", false); block("Farbband", Vector3(-48.28, 1.9, 23.3), Vector3(0.03, 0.35, 28.0), "gelb", false)
 	# Lager der Frachtarbeiter
@@ -421,7 +423,7 @@ func _vorfeld() -> void:
 	kiste("kiste_holz", "Zugeschneite Kiste", "hangar", Vector3(36.5, 0, -24.5), 40); kiste("kiste_holz", "Zugeschneite Kiste", "fracht", Vector3(8, 0, -47), -20)
 	# Schneehuegel als Deckung und Windlichter, die den Weg zeigen
 	for i in 16:
-		var p := Vector3(z.randf_range(-22, 46), -0.05, z.randf_range(-56, -15)); if p.distance_to(Vector3(-3, 0, -31)) < 21 or p.distance_to(Vector3(24, 0, -34)) < 6 or p.x > 28 and p.z < -30: continue
+		var p := Vector3(z.randf_range(-22, 46), -0.05, z.randf_range(-56, -15)); if p.distance_to(Vector3(-3, 0, -31)) < 21 or p.distance_to(Vector3(24, 0, -34)) < 6 or p.distance_to(TURM) < 9 or p.x > 28 and p.z < -30: continue
 		var h := modell("schneewehe", p, z.randf() * 360, "Wehe"); h.scale = Vector3(z.randf_range(4, 9), z.randf_range(0.5, 1.5), z.randf_range(3, 6)); (h.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).material_override = mat("schnee_draussen")
 	for p: Vector3 in [Vector3(-15, 0, -13), Vector3(-19, 0, -17), Vector3(-22.5, 0, -20), Vector3(40, 0, -13), Vector3(36, 0, -19), Vector3(31, 0, -26), Vector3(27.5, 0, -30.5)]:
 		block("Pfahl", p + Vector3(0, 0.6, 0), Vector3(0.06, 1.2, 0.06), "metall_welt", false); var k := block("Blinklicht", p + Vector3(0, 1.26, 0), Vector3(0.14, 0.14, 0.14), "gelb", false); var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color(5, 2.2, 0.4); k.material_override = gm
@@ -449,7 +451,7 @@ const DEKO := [
 	# Dienstgang und Funkraum
 	["schaltkasten", -13.6, 0, -7.8, -90, 1], ["karton", -14.0, 0, 1.0, 85, 1], ["karton", -14.05, 0, 1.75, 100, 1], ["karton", -14.0, 0.39, 1.3, 70], ["eimer", -13.7, 0, 3.0, 10], ["sackkarre", -13.8, 0, 4.4, -90, 1], ["rack", -17.35, 0, 7.6, -90, 1], ["kissen", -18.7, 0.0, 3.0, 10], ["radio", -19.6, 0, 5.1, 80], ["uhr", -18.6, 2.3, 2.17, 0], ["klemmbrett", -19.3, 0.765, 6.75, 100],
 	# Abflughalle
-	["kamera", -19.96, 4.6, 17.5, 90], ["kamera", 19.96, 4.8, 13.0, -90], ["kamera", 8.17, 3.1, 25.5, -90], ["uhr", -8.6, 3.4, 9.32, 0], ["feuermelder", 2.9, 1.4, 9.32, 0], ["wagen", -18.4, 0, 25.6, 90, 1], ["wagen", 6.6, 0, 24.6, 14, 1], ["betonsperre", 2.7, 0, 15.3, 90, 1], ["betonsperre", 2.8, 0, 20.1, 84, 1], ["betonsperre", 3.0, 0, 24.3, 100, 1], ["suchgeraet", 7.6, 0, 15.9, 30], ["muellsack", -19.3, 0, 11.0, 0], ["muellsack", -18.8, 0, 11.5, 90], ["muellsack", -19.4, 0, 11.8, 200], ["karton", 18.9, 0, 10.2, 12, 1], ["karton", 19.3, 0, 10.9, 90, 1], ["karton", 19.0, 0.39, 10.4, 48], ["schild_nass", -11.2, 0, 20.4, 40], ["kissen", -14.2, 0.46, 17.0, 5], ["weste", -5.6, 0.46, 18.8, 88], ["weste", -3.0, 0, 31.6, 15], ["muellsack", 4.7, 0, 31.8, 60], ["tafel", 17.2, 0, 17.6, -110, 1],
+	["kamera", -19.96, 4.6, 17.5, 90], ["kamera", 19.96, 4.8, 13.0, -90], ["kamera", 8.17, 3.1, 25.5, -90], ["uhr", -8.6, 3.4, 9.32, 0], ["feuermelder", 2.9, 1.4, 9.32, 0], ["wagen", -18.4, 0, 25.6, 90, 1], ["wagen", 4.4, 0, 27.0, 14, 1], ["betonsperre", 2.7, 0, 15.3, 90, 1], ["betonsperre", 2.8, 0, 20.1, 84, 1], ["betonsperre", 3.0, 0, 24.3, 100, 1], ["suchgeraet", 7.6, 0, 15.9, 30], ["muellsack", -19.3, 0, 11.0, 0], ["muellsack", -18.8, 0, 11.5, 90], ["muellsack", -19.4, 0, 11.8, 200], ["karton", 18.9, 0, 10.2, 12, 1], ["karton", 19.3, 0, 10.9, 90, 1], ["karton", 19.0, 0.39, 10.4, 48], ["schild_nass", -11.2, 0, 20.4, 40], ["kissen", -14.2, 0.46, 17.0, 5], ["weste", -5.6, 0.46, 18.8, 88], ["weste", -1.0, 0, 31.6, 15], ["muellsack", 4.7, 0, 31.8, 60], ["tafel", 17.2, 0, 17.6, -110, 1],
 	# Sicherheitszentrale
 	["rack", 8.6, 0, 28.0, 90, 1], ["rack", 8.6, 0, 28.95, 90, 1], ["stapelkiste", 19.4, 0, 30.6, 5], ["stapelkiste", 19.4, 0.25, 30.6, 9], ["stapelkiste", 19.35, 0, 31.1, 90], ["fernseher", 16.0, 0, 32.8, 172, 1], ["uhr", 14.0, 2.7, 33.13, 180], ["schrank", 19.55, 0, 29.6, -90, 1], ["suchgeraet", 18.4, 0, 25.0, 100], ["klemmbrett", 11.6, 0.765, 32.5, 10],
 	# Ladenzeile
@@ -485,3 +487,193 @@ func _deko() -> void:
 		_spur("laufspur", Vector3(q[0], 2.0 if q[0] > -21 and q[0] < -13.2 and q[1] < 9 else 3.0, q[1]), Vector3(2.2, 0.1, 2.0 if q[1] < 9 else 3.0), Vector3(90, q[2], 0), 0.9)
 func _spur(bild: String, p: Vector3, s_: Vector3, r: Vector3, a: float) -> void:
 	var d := Decal.new(); d.size = s_; d.texture_albedo = load("res://texturen/%s.png" % bild); d.modulate = Color(1, 1, 1, a); d.normal_fade = 0.5; d.cull_mask = 1; d.distance_fade_enabled = true; d.distance_fade_begin = 20; d.distance_fade_length = 6; dazu(d, "Spur", p, r)
+
+# ====================================================================
+# Orte fuer die Basis auf mehreren Ebenen: Keller, Turm, Kabine, Lounge
+# ====================================================================
+const TIEF := -3.4        # Boden des Gepaeckkellers
+const TURM := Vector3(19, 0, -25.5)
+const TURM_H := 9.25      # Boden der Kanzel
+const LOUNGE_H := 3.6
+## Loecher im Boden der oberen Raeume: [x0, z0, x1, z1]
+const SCHAECHTE := [[-19.9, -3.9, -18.4, 0.2], [-25.2, 9.7, -21.1, 11.2], [16.9, 6.0, 21.0, 7.5], [-6.9, 31.3, -2.8, 32.8]]
+const KELLER := [[-12, -8, 12, 8], [-19.9, -3.9, -18.4, 2.6], [-19.9, 1.0, -12, 2.6], [-25.2, 9.7, -18.4, 11.2], [-19.9, 2.6, -18.4, 11.2], [12, 6, 21, 7.5], [-6.9, 31.3, -0.2, 32.8], [-2.4, 8, -0.2, 32.8]]
+func _drin(l: Array, x: float, z_: float) -> bool: return l.any(func(q: Array) -> bool: return x > q[0] and x < q[2] and z_ > q[1] and z_ < q[3])
+## Zerlegt eine Flaeche mit Loechern in moeglichst wenige Rechtecke
+func _streifen(drauf: Array, loecher: Array) -> Array:
+	var xs := []; var zs := []; var aus := []
+	for q: Array in drauf + loecher: for i in 2: if not q[i * 2] in xs: xs.append(q[i * 2]); 
+	for q: Array in drauf + loecher: for i in 2: if not q[i * 2 + 1] in zs: zs.append(q[i * 2 + 1])
+	xs = xs.map(func(v: Variant) -> float: return float(v)); zs = zs.map(func(v: Variant) -> float: return float(v)); xs.sort(); zs.sort()
+	for j in zs.size() - 1:
+		var von := INF
+		for i in xs.size():
+			var ja: bool = i < xs.size() - 1 and xs[i + 1] - xs[i] > 0.001 and zs[j + 1] - zs[j] > 0.001 and _drin(drauf, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2) and not _drin(loecher, (xs[i] + xs[i + 1]) / 2, (zs[j] + zs[j + 1]) / 2)
+			if ja and von == INF: von = xs[i]
+			elif not ja and von < INF: aus.append([von, zs[j], xs[i], zs[j + 1]]); von = INF
+	return aus
+## Platte aus Rechtecken: oben = Hoehe der Oberseite
+func platte(n: String, l: Array, oben: float, dick: float, m: String, fest_ := true) -> void:
+	for q: Array in l: block(n, Vector3((q[0] + q[2]) / 2, oben - dick / 2, (q[1] + q[3]) / 2), Vector3(q[2] - q[0], dick, q[3] - q[1]), m, fest_)
+## Gerade Treppe von unten nach oben (Mitte der Kanten). Stufen sind ein Modell, begangen wird eine Rampe
+func treppe(unten: Vector3, oben: Vector3, breite: float, m := "beton", voll := true) -> void:
+	var weg := oben - unten; var flach := Vector3(weg.x, 0, weg.z); var lang := flach.length(); var n := roundi(weg.y / 0.185); var st := SurfaceTool.new(); var kante := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); kante.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var b := BoxMesh.new(); var h := 0.30 if voll else 0.045; b.size = Vector3(breite, h, lang / n + (0.0 if voll else 0.03)); var y := weg.y * (i + 1) / n
+		st.append_from(b, 0, Transform3D(Basis(), Vector3(0, y - h / 2, lang * (i + 0.5) / n)))
+		var k := BoxMesh.new(); k.size = Vector3(breite, 0.012, 0.05); kante.append_from(k, 0, Transform3D(Basis(), Vector3(0, y + 0.002, lang * i / n + 0.025)))
+	var mi := MeshInstance3D.new(); mi.mesh = st.commit(); mi.material_override = mat(m); var dreh := rad_to_deg(atan2(flach.x, flach.z)); dazu(mi, "Treppe", unten, Vector3(0, dreh, 0))
+	var ka := MeshInstance3D.new(); ka.mesh = kante.commit(); ka.material_override = mat("gelb"); ka.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dazu(ka, "Kanten", Vector3.ZERO, Vector3.ZERO, mi)
+	var hang := atan2(weg.y, lang); var l := weg.length(); huelle(mi, Vector3(0, weg.y / 2, lang / 2) + Vector3(0, -cos(hang), sin(hang)) * 0.1, Vector3(breite, 0.2, l + 0.04), Vector3(-rad_to_deg(hang), 0, 0))
+## Gelaender zwischen zwei Punkten auf gleicher Hoehe oder an einer Treppe entlang
+func gelaender(a: Vector3, b: Vector3, m := "gelb") -> void:
+	var d := b - a; var l := Vector2(d.x, d.z).length(); var n := maxi(1, roundi(l / 1.1)); var ry := rad_to_deg(atan2(-d.z, d.x)); var rz := rad_to_deg(atan2(d.y, l)); var k := Node3D.new(); dazu(k, "Gelaender", a)
+	for i in n + 1: var p := MeshInstance3D.new(); var c := BoxMesh.new(); c.size = Vector3(0.04, 1.0, 0.04); p.mesh = c; p.material_override = mat("metall_welt"); p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dazu(p, "Pfosten", d * i / n + Vector3(0, 0.5, 0), Vector3.ZERO, k)
+	for y: float in [0.52, 1.0]: var p := MeshInstance3D.new(); var c := BoxMesh.new(); c.size = Vector3(d.length() + 0.04, 0.045, 0.045); p.mesh = c; p.material_override = mat(m); dazu(p, "Holm", d / 2 + Vector3(0, y, 0), Vector3(0, ry, rz), k)
+	huelle(k, d / 2 + Vector3(0, 0.52, 0), Vector3(d.length(), 1.04, 0.06), Vector3(0, ry, rz))
+
+func _keller() -> void:
+	g("Gepaeckkeller"); platte("Boden", _streifen(KELLER, []), TIEF, 0.3, "beton"); platte("Rohdecke", _streifen(KELLER, SCHAECHTE), -0.50, 0.03, "beton", false)
+	# Waende rundherum: ueberall, wo innen an aussen stoesst
+	var xs := []; var zs := []
+	for q: Array in KELLER: for v: float in [float(q[0]), float(q[2])]: if not v in xs: xs.append(v)
+	for q: Array in KELLER: for v: float in [float(q[1]), float(q[3])]: if not v in zs: zs.append(v)
+	xs.sort(); zs.sort()
+	for quer in 2:
+		var a: Array = xs if quer == 0 else zs; var b: Array = zs if quer == 0 else xs
+		for i in a.size():
+			var von := INF; var seite := 0.0
+			for j in b.size():
+				var s := 0.0
+				if j < b.size() - 1:
+					var m: float = (b[j] + b[j + 1]) / 2; var links: bool = _drin(KELLER, a[i] - 0.05, m) if quer == 0 else _drin(KELLER, m, a[i] - 0.05); var rechts: bool = _drin(KELLER, a[i] + 0.05, m) if quer == 0 else _drin(KELLER, m, a[i] + 0.05)
+					if links != rechts: s = 1.0 if links else -1.0
+				if s != seite and von < INF:
+					var l: float = b[j] - von; var p := Vector3(a[i] + seite * 0.1, (TIEF - 0.01) / 2, von + l / 2); var g_ := Vector3(0.2, -TIEF - 0.01, l + 0.2)
+					if quer == 1: p = Vector3(p.z, p.y, p.x); g_ = Vector3(g_.z, g_.y, g_.x)
+					block("Wand", p, g_, "beton"); block("Farbband", Vector3(p.x, TIEF + 0.45, p.z), g_ * Vector3(1, 0, 1) + Vector3(0.012 if quer == 0 else -0.2, 0.9, 0.012 if quer == 1 else -0.2), "lack_dunkel", false); von = INF
+				if s != 0.0 and von == INF: von = b[j]
+				seite = s
+	# Vier Zugaenge
+	treppe(Vector3(-19.15, TIEF, 1.0), Vector3(-19.15, 0, -3.9), 1.5); gelaender(Vector3(-18.32, 0, -3.8), Vector3(-18.32, 0, 0.25)); gelaender(Vector3(-18.35, 0, 0.28), Vector3(-19.9, 0, 0.28))
+	treppe(Vector3(-20.3, TIEF, 10.45), Vector3(-25.2, 0, 10.45), 1.5); gelaender(Vector3(-25.1, 0, 11.28), Vector3(-21.0, 0, 11.28)); gelaender(Vector3(-21.02, 0, 11.25), Vector3(-21.02, 0, 9.5))
+	treppe(Vector3(16.1, TIEF, 6.75), Vector3(21.0, 0, 6.75), 1.5); gelaender(Vector3(20.9, 0, 5.92), Vector3(16.8, 0, 5.92)); gelaender(Vector3(20.9, 0, 7.58), Vector3(16.8, 0, 7.58)); gelaender(Vector3(16.82, 0, 5.95), Vector3(16.82, 0, 7.55))
+	treppe(Vector3(-2.0, TIEF, 32.05), Vector3(-6.9, 0, 32.05), 1.5); gelaender(Vector3(-6.8, 0, 31.22), Vector3(-2.7, 0, 31.22)); gelaender(Vector3(-6.8, 0, 32.88), Vector3(-2.7, 0, 32.88)); gelaender(Vector3(-2.72, 0, 31.25), Vector3(-2.72, 0, 32.85))
+	for q: Array in [[Vector3(-18.27, 0.75, -2.1), 90, 1.5], [Vector3(-23.4, 0.75, 11.34), 0, 1.5], [Vector3(19.2, 0.75, 5.86), 180, 1.5], [Vector3(-5.0, 0.75, 31.16), 180, 1.5]]: schild("KellerSchild", "schild_keller", q[0], Vector2(q[2], q[2] * 0.1875), q[1], 0.35)
+	# Pfeiler, Rohre und die alte Foerderanlage
+	for q: Array in [[-7, -4], [0, -4], [7, -4], [-7, 4], [7, 4]]: block("Pfeiler", Vector3(q[0], (TIEF - 0.5) / 2, q[1]), Vector3(0.6, 2.9, 0.6), "beton"); block("PfeilerBand", Vector3(q[0], TIEF + 1.2, q[1]), Vector3(0.62, 0.25, 0.62), "gelb", false)
+	for i in 3: block("Unterzug", Vector3(0, -0.70, [-4, 4, 0][i]), Vector3(24, 0.4, 0.3), "beton", false)
+	for z_: float in [-7.4, 7.3, 1.6]: var r := modell("rohr", Vector3(-4 if z_ != 1.6 else 6, -0.95, z_), 90, "Rohr"); r.scale = Vector3(0.7, 0.7, 1.9)
+	block("Kabeltrasse", Vector3(-1.75, -0.8, 20), Vector3(0.3, 0.08, 24), "metall_welt", false)
+	var bd := block("Foerderband", Vector3(-0.55, TIEF + 0.35, 19.5), Vector3(0.62, 0.14, 21.0), "gummi"); huelle(bd, Vector3(0, -0.2, 0), Vector3(0.6, 0.3, 21)); for x: float in [-0.88, -0.22]: block("Bandkante", Vector3(x, TIEF + 0.36, 19.5), Vector3(0.05, 0.22, 21.0), "lack_hell", false)
+	for i in 8: block("Bandfuss", Vector3(-0.55, TIEF + 0.14, 9.8 + i * 2.8), Vector3(0.6, 0.28, 0.08), "metall_welt", false)
+	block("Verteiler", Vector3(2.0, TIEF + 0.5, 0.4), Vector3(9.0, 0.16, 1.1), "gummi"); for z_: float in [-0.19, 0.99]: block("Bandkante", Vector3(2.0, TIEF + 0.53, z_), Vector3(9.0, 0.24, 0.06), "lack_hell", false)
+	for i in 5: block("Bandfuss", Vector3(-2.2 + i * 2.1, TIEF + 0.21, 0.4), Vector3(0.10, 0.42, 1.0), "metall_welt")
+	block("Schaltschrank", Vector3(7.4, TIEF + 0.95, 0.4), Vector3(0.6, 1.9, 0.9), "lack_hell"); block("Warnband", Vector3(7.09, TIEF + 1.5, 0.4), Vector3(0.02, 0.12, 0.8), "gelb", false)
+	for q: Array in [[-4.0, -7.3, 0, 1], [-1.0, -7.3, 0, 2], [4.0, -7.3, 0, 1], [10.0, -7.3, 0, 2]]: var rg := modell("regal_lager%d" % q[3], Vector3(q[0], TIEF, q[1]), q[2], "Regal"); rg.scale = Vector3(1, 0.62, 1); huelle(rg, Vector3(0, 2.1, 0), Vector3(2.75, 4.2, 1.1))
+	kiste("kiste_metall", "Kasse des Fundbüros", "keller", Vector3(11.4, TIEF, 2.6), -90, &"brechstange"); kiste("kiste_holz", "Kiste mit Fundsachen", "keller", Vector3(11.3, TIEF, 0.4), -90); kiste("spind", "Spind der Packer", "spind_personal", Vector3(-11.6, TIEF, -5.0), 90); kiste("spind", "Spind der Packer", "spind_personal", Vector3(-11.6, TIEF, -4.36), 90); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-11.4, TIEF, 6.6), 90)
+	var farben := [Color(0.045, 0.085, 0.15), Color(0.33, 0.035, 0.035), Color(0.035, 0.036, 0.04), Color(0.42, 0.43, 0.45), Color(0.46, 0.27, 0.06), Color(0.03, 0.15, 0.17), Color(0.16, 0.10, 0.065)]
+	var kg := gruppe; for i in 7: var q: Array = [[-1.4, 0.58, 0.4, 85], [1.2, 0.58, 0.45, 100], [3.9, 0.58, 0.35, 80], [-9.2, 0, 5.8, 20], [4.6, 0, 5.6, 200], [8.8, 0, -3.2, 60], [-0.6, 0.43, 14.5, 4]][i]; koffer(Vector3(q[0], TIEF + q[1], q[2]), q[3], i % 3, farben[i])
+	gruppe = kg; palette(-9.6, -1.4, 30); palette(9.4, 5.2, 80); palette(-8.6, 7.1, 0); for k: Node3D in gruppe.get_children().slice(-3): k.position.y = TIEF
+	notiz("keller1", Vector3(7.0, TIEF + 0.006, 2.0), 30); notiz("keller2", Vector3(-9.0, TIEF + 0.006, -5.6), 110); ding(&"batterien", Vector3(-11.4, TIEF + 0.65, 6.4)); ding(&"lampe", Vector3(-18.8, TIEF + 0.02, 1.7), Vector3(0, 40, 0))
+	# Eine einzige Leuchte haengt noch am Notstrom
+	leuchte(0, -0.52, 5.6, true, 6, 2.2, true); var rp := ReflectionProbe.new(); rp.size = Vector3(48, 3.35, 43); rp.interior = true; rp.ambient_mode = ReflectionProbe.AMBIENT_COLOR; rp.ambient_color = Color(0.4, 0.5, 0.65); rp.ambient_color_energy = 0.075; rp.intensity = 0.05; rp.blend_distance = 0.1; rp.update_mode = ReflectionProbe.UPDATE_ONCE; dazu(rp, "Dunkelheit", Vector3(-1.5, -1.72, 12))
+
+func _turm() -> void:
+	g("Tower"); var c := TURM; var b := 2.95; var h := TURM_H - 0.25
+	for q: Array in [["x", -b, []], ["x", b, [[c.x + 0.8, 1.12, 2.17]]], ["z", -b, []], ["z", b, []]]: wand("Wand", q[0], (c.z if q[0] == "x" else c.x) + q[1], (c.x if q[0] == "x" else c.z) - b - (0.15 if q[0] == "x" else -0.15), (c.x if q[0] == "x" else c.z) + b + (0.15 if q[0] == "x" else -0.15), h, q[2], "beton")
+	platte("Boden", [[c.x - 3.1, c.z - 3.1, c.x + 3.1, c.z + 3.1]], 0.0, 0.3, "beton"); tuer("TuerTurm", Vector3(c.x + 0.8, 0, c.z + b), 0); schild("TurmSchild", "schild_turm", Vector3(c.x + 0.8, 2.75, c.z + b + 0.17), Vector2(2.4, 0.45), 0, 0.5)
+	# Fuenf Laeufe an der Wand entlang, dazwischen Podeste
+	var e := 1.3; var s := TURM_H / 5; var m := 2.05
+	var L := [[Vector3(-m, 0, e), Vector3(-m, s, -e)], [Vector3(-e, s, -m), Vector3(e, s * 2, -m)], [Vector3(m, s * 2, -e), Vector3(m, s * 3, e)], [Vector3(e, s * 3, m), Vector3(-e, s * 4, m)], [Vector3(-m, s * 4, e), Vector3(-m, s * 5, -e)]]
+	for q: Array in L: treppe(c + q[0], c + q[1], 1.5, "metall_welt", false)
+	for q: Array in [[-m, -m, s], [m, -m, s * 2], [m, m, s * 3], [-m, m, s * 4]]: block("Podest", c + Vector3(q[0], q[2] - 0.06, q[1]), Vector3(1.5, 0.12, 1.5), "metall_welt")
+	var i_ := 1.27; gelaender(c + Vector3(-i_, 0, e), c + Vector3(-i_, s, -e)); gelaender(c + Vector3(-e, s, -i_), c + Vector3(e, s * 2, -i_)); gelaender(c + Vector3(i_, s * 2, -e), c + Vector3(i_, s * 3, e)); gelaender(c + Vector3(e, s * 3, i_), c + Vector3(-e, s * 4, i_)); gelaender(c + Vector3(-i_, s * 4, e), c + Vector3(-i_, s * 5, -e))
+	# Kanzel
+	var r := 4.2; platte("Kanzelboden", _streifen([[c.x - r, c.z - r, c.x + r, c.z + r]], [[c.x - 2.8, c.z - 1.3, c.x - 1.3, c.z + 2.8], [c.x - 1.3, c.z + 1.3, c.x - 0.2, c.z + 2.8]]), TURM_H, 0.25, "beton")
+	gelaender(c + Vector3(-1.25, TURM_H, -1.3), c + Vector3(-1.25, TURM_H, 1.25)); gelaender(c + Vector3(-1.25, TURM_H, 1.25), c + Vector3(-0.15, TURM_H, 1.25)); gelaender(c + Vector3(-0.15, TURM_H, 1.25), c + Vector3(-0.15, TURM_H, 2.85)); gelaender(c + Vector3(-0.15, TURM_H, 2.85), c + Vector3(-2.85, TURM_H, 2.85)); gelaender(c + Vector3(-2.85, TURM_H, 2.85), c + Vector3(-2.85, TURM_H, -1.3))
+	block("Kanzeldach", c + Vector3(0, TURM_H + 3.05, 0), Vector3(r * 2 + 1.0, 0.25, r * 2 + 1.0), "beton"); block("Dachschnee", c + Vector3(0, TURM_H + 3.27, 0), Vector3(r * 2 + 0.7, 0.2, r * 2 + 0.7), "schnee", false)
+	for k in 4:
+		var d := Basis(Vector3.UP, k * PI / 2); var mi := d * Vector3(0, 0, r); var quer := k % 2 == 0
+		block("Bruestung", c + mi + Vector3(0, TURM_H + 0.42, 0), Vector3(r * 2 + 0.2, 0.84, 0.2) if quer else Vector3(0.2, 0.84, r * 2 - 0.2), "wand_welt"); block("Sturz", c + mi + Vector3(0, TURM_H + 2.75, 0), Vector3(r * 2 + 0.2, 0.36, 0.2) if quer else Vector3(0.2, 0.36, r * 2 - 0.2), "rahmen")
+		for i in 4:
+			var o := d * Vector3(-r + 0.05 + i * (r * 2 - 0.1) / 3, 0, r); if i < 3: block("Pfosten", c + o + Vector3(0, TURM_H + 1.7, 0), Vector3(0.14, 1.75, 0.14), "rahmen")
+			if i == 3 or k == 0 and i == 1 or k == 2 and i == 0: continue   # zwei Scheiben fehlen: hier zieht es, aber man kann hinausschiessen
+			var sch := MeshInstance3D.new(); var q := QuadMesh.new(); q.size = Vector2(2.63, 1.74); sch.mesh = q; var gm: ShaderMaterial = mat("eisglas").duplicate(); gm.set_shader_parameter("mass", q.size); gm.set_shader_parameter("eis", 0.05 + 0.12 * (i % 2)); sch.material_override = gm; sch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			dazu(sch, "Scheibe", c + d * Vector3(-r + 0.05 + (i + 0.5) * (r * 2 - 0.1) / 3, TURM_H + 1.7, r), Vector3(0, k * 90, 0)); huelle(sch, Vector3.ZERO, Vector3(2.63, 1.74, 0.05))
+	block("Antenne", c + Vector3(2.6, TURM_H + 5.2, -2.6), Vector3(0.09, 4.2, 0.09), "rot", false); block("Antenne", c + Vector3(-2.4, TURM_H + 4.4, 2.0), Vector3(0.06, 2.6, 0.06), "metall_welt", false)
+	fest("lotsenpult", c + Vector3(0.6, TURM_H, -3.55), 0, Vector3(2.06, 0.82, 0.8)); fest("lotsenpult", c + Vector3(3.55, TURM_H, 0.2), -90, Vector3(2.06, 0.82, 0.8)); fest("bistrostuhl", c + Vector3(0.7, TURM_H, -2.5), 170, Vector3(0.36, 0.7, 0.36)); fest("bistrostuhl", c + Vector3(2.5, TURM_H, 0.5), 80, Vector3(0.36, 0.7, 0.36))
+	kiste("spind", "Spind der Lotsen", "tower", c + Vector3(3.8, TURM_H, 3.7), 180); kiste("kiste_metall", "Notfallkiste", "tower", c + Vector3(2.5, TURM_H, 3.7), 180); notiz("turm1", c + Vector3(0.1, TURM_H + 0.812, -3.4), 10); notiz("turm2", c + Vector3(1.6, 0.006, 0.4), 60); ding(&"fernglas", c + Vector3(3.5, TURM_H + 0.86, 0.9), Vector3(0, 50, 0))
+	leuchte(c.x + 1.2, TURM_H + 2.92, c.z - 0.4, true, 5, 1.8); leuchte(c.x + 0.6, s * 2 + 2.2, c.z - 2.3, false); var w1 := OmniLight3D.new(); w1.omni_range = 7; licht(w1, "Treppenlicht", c + Vector3(0, 3.0, 0), Color(1.0, 0.72, 0.42), 0.9); w1.add_to_group("strom", true); _fern(w1); var w2 := w1.duplicate(); dazu(w2, "Treppenlicht", c + Vector3(0, 7.4, 0)); w2.add_to_group("strom", true)
+	var bl := block("Flugwarnlicht", c + Vector3(2.6, TURM_H + 7.35, -2.6), Vector3(0.2, 0.2, 0.2), "rot", false); var gm2 := StandardMaterial3D.new(); gm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm2.albedo_color = Color(6, 0.3, 0.2); bl.material_override = gm2; bl.add_to_group("strom_sichtbar", true)
+
+	_klarluft(c + Vector3(0, TURM_H / 2, 0), Vector3(5.8, TURM_H, 5.8)); _klarluft(c + Vector3(0, TURM_H + 1.5, 0), Vector3(8.4, 3.0, 8.4))
+
+## In der Verkehrsmaschine auf dem Vorfeld. Alles in den Achsen des Flugzeugs: Nase nach -x, Boden auf 2,8 m
+func _kabine() -> void:
+	g("Kabine"); gruppe.position = Vector3(-3, 0, -31); gruppe.rotation_degrees.y = 14; modell("kabine", Vector3.ZERO, 0, "Innenraum"); var y := 2.8; var k := Node3D.new(); dazu(k, "Rumpf")
+	for q: Array in [[Vector3(-3.2, y - 0.1, 0), Vector3(21.4, 0.2, 3.4)], [Vector3(-3.2, y + 2.7, 0), Vector3(21.4, 0.2, 3.6)], [Vector3(-3.2, y + 1.3, -1.86), Vector3(21.4, 2.8, 0.2)], [Vector3(-2.625, y + 1.3, 1.86), Vector3(20.25, 2.8, 0.2)], [Vector3(-13.78, y + 1.3, 1.86), Vector3(0.26, 2.8, 0.2)], [Vector3(-13.2, y + 2.45, 1.86), Vector3(0.9, 0.5, 0.2)], [Vector3(-15.9, 3.9, 0), Vector3(4.0, 3.2, 3.2)], [Vector3(10.8, 4.2, 0), Vector3(6.6, 3.6, 3.6)], [Vector3(-3, 2.35, 0), Vector3(20, 0.6, 2.4)]]: huelle(k, q[0], q[1])
+	for s: float in [-1, 1]: huelle(k, Vector3(1.6, 1.0, s * 2.6), Vector3(1.1, 2.0, 0.7)); huelle(k, Vector3(-2.9, 1.95, s * 5), Vector3(3.6, 2.0, 2.0)); huelle(k, Vector3(-11.9, y + 1.0, s * 1.2), Vector3(0.06, 2.0, 1.1))
+	huelle(k, Vector3(-14, 0.5, 0), Vector3(0.8, 1.0, 0.6)); huelle(k, Vector3(-13.2, y + 0.58, -1.32), Vector3(1.14, 1.16, 0.7))
+	var tr := modell("fluggasttreppe", Vector3(-13.2, 0, 1.98), 0, "Fluggasttreppe"); huelle(tr, Vector3(0, 2.7, 0.45), Vector3(1.3, 0.2, 1.1)); var hang := atan2(2.8, 4.0); huelle(tr, Vector3(0, 1.4, 3.0) - Vector3(0, cos(hang), sin(hang)) * 0.1, Vector3(1.3, 0.2, sqrt(4.0 * 4.0 + 2.8 * 2.8) + 0.05), Vector3(rad_to_deg(hang), 0, 0))
+	for s: float in [-0.68, 0.68]: huelle(tr, Vector3(s, 3.35, 0.5), Vector3(0.05, 1.1, 1.0)); huelle(tr, Vector3(s, 2.0, 3.0), Vector3(0.05, 1.1, 4.9), Vector3(rad_to_deg(hang), 0, 0))
+	for i in 8:
+		for s: float in [-1.0, 1.0]:
+			if i in [3, 6] and s > 0: continue
+			var si := modell("flugsitz", Vector3(-10.6 + i * 1.02, y, s * 1.0), 90, "Flugsitz"); huelle(si, Vector3(0, 0.24, 0), Vector3(1.04, 0.48, 0.5)); huelle(si, Vector3(0, 0.75, 0.27), Vector3(1.02, 0.95, 0.12)); zerlegbar(si, "Sitze", [&"stoff", &"stoff", &"metall"], true)
+	kiste("trolley", "Bordtrolley", "trolley", Vector3(7.0, y, 1.1), 180); kiste("trolley", "Bordtrolley", "trolley", Vector3(7.0, y, 0.72), 176); kiste("kiste_metall", "Bordapotheke", "bord", Vector3(7.1, y, -1.0), -90); kiste("trolley", "Bordtrolley", "bord", Vector3(-13.5, y, -0.72), 0)
+	for q: Array in [[4.6, -0.9, 92], [2.4, -0.95, 88]]: modell("schlafplatz", Vector3(q[0], y, q[1]), q[2], "Lager")
+	for q: Array in [["d_kissen", 3.5, 0.9, 20], ["d_kissen", 5.6, -0.6, 70], ["d_konserven", 1.0, 1.2, 40], ["d_radio", 5.9, 1.2, -100]]: modell(q[0], Vector3(q[1], y, q[2]), q[3], q[0]).add_to_group("deko", true)
+	notiz("bord", Vector3(1.4, y + 0.006, -0.3), 80); ding(&"decke", Vector3(-7.0, y + 0.5, -1.0)); ding(&"wasser", Vector3(0.2, y + 0.02, 1.2)); var l := OmniLight3D.new(); l.omni_range = 5; licht(l, "Notlicht", Vector3(6.6, y + 2.2, 0), Color(0.5, 1.0, 0.7), 0.5); _fern(l)
+	for x: float in [-9.0, -2.0, 5.0]: var t := OmniLight3D.new(); t.omni_range = 5.5; t.light_specular = 0.1; licht(t, "Bullaugen", Vector3(x, y + 1.3, 0), Color(0.64, 0.78, 1.0), 0.7); t.add_to_group("fensterlicht", true); _fern(t)
+	var rp := ReflectionProbe.new(); rp.size = Vector3(21.6, 3.2, 3.9); rp.interior = true; rp.ambient_mode = ReflectionProbe.AMBIENT_COLOR; rp.ambient_color = Color(0.42, 0.52, 0.66); rp.ambient_color_energy = 0.14; rp.update_mode = ReflectionProbe.UPDATE_ONCE; rp.add_to_group("sonde", true); dazu(rp, "Spiegelung", Vector3(-3.2, y + 1.3, 0))
+
+	_klarluft(Vector3(-3.2, y + 1.3, 0), Vector3(21.4, 3.0, 3.8))
+
+## Lounge auf dem Dach der Sicherheitszentrale, offen zur Halle
+func _lounge() -> void:
+	g("Lounge"); var y := LOUNGE_H; block("Boden", Vector3(14.0, y - 0.045, 28.72), Vector3(12.0, 0.09, 9.44), "holz"); block("Stirn", Vector3(14.0, y - 0.1, 23.98), Vector3(12.1, 0.36, 0.08), "rahmen", false); block("Stirn", Vector3(7.98, y - 0.1, 28.7), Vector3(0.08, 0.36, 9.5), "rahmen", false)
+	treppe(Vector3(7.1, 0, 23.2), Vector3(7.1, y, 28.4), 1.4, "metall_welt", false); block("Podest", Vector3(7.2, y - 0.07, 29.2), Vector3(1.64, 0.14, 1.6), "metall_welt"); block("Stuetze", Vector3(6.45, y / 2 - 0.07, 29.9), Vector3(0.12, y - 0.14, 0.12), "rahmen"); block("Stuetze", Vector3(6.45, y / 2 - 0.07, 28.5), Vector3(0.12, y - 0.14, 0.12), "rahmen")
+	gelaender(Vector3(6.4, 0, 23.2), Vector3(6.4, y, 28.4)); gelaender(Vector3(6.4, y, 28.4), Vector3(6.4, y, 29.98)); gelaender(Vector3(6.4, y, 29.98), Vector3(8.0, y, 29.98))
+	# Bruestung mit Glas, zur Halle hin fehlen einige Scheiben
+	for q: Array in [[Vector3(8.06, y, 24.06), Vector3(19.95, y, 24.06), 6, [2, 3]], [Vector3(8.06, y, 24.1), Vector3(8.06, y, 28.35), 2, []], [Vector3(8.06, y, 30.0), Vector3(8.06, y, 33.3), 2, []]]:
+		gelaender(q[0], q[1], "metall_welt"); var d: Vector3 = q[1] - q[0]; var quer := absf(d.x) > 1
+		for i in q[2] + 1: block("Pfosten", q[0] + d * i / q[2] + Vector3(0, 1.65, 0), Vector3(0.08, 3.3, 0.08), "rahmen", false)
+		for i in q[2]:
+			if i in q[3]: continue
+			var sch := MeshInstance3D.new(); var qm := QuadMesh.new(); qm.size = Vector2(d.length() / q[2] - 0.08, 2.2); sch.mesh = qm; var gm: ShaderMaterial = mat("eisglas").duplicate(); gm.set_shader_parameter("mass", qm.size); gm.set_shader_parameter("eis", 0.02); sch.material_override = gm; sch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			dazu(sch, "Scheibe", q[0] + d * (i + 0.5) / q[2] + Vector3(0, 2.15, 0), Vector3(0, 0 if quer else 90, 0)); huelle(sch, Vector3.ZERO, Vector3(qm.size.x, 2.2, 0.05))
+	schild("LoungeSchild", "schild_lounge", Vector3(14, y - 0.02 + 3.0, 23.98), Vector2(3.4, 0.64), 180, 0.35); schild("LoungeSchild", "schild_lounge", Vector3(6.34, 1.5, 25.0), Vector2(1.6, 0.3), -90, 0.3)
+	# Bar und Kueche an der Rueckwand
+	var ba := modell("tresen", Vector3(17.2, y, 30.6), 180, "Bar"); huelle(ba, Vector3(0, 0.54, 0), Vector3(3.36, 1.09, 0.78)); fest("grill", Vector3(17.0, y, 32.75), 180, Vector3(2.5, 0.95, 0.8)); kiste("truhe", "Kühlschrank der Lounge", "lounge", Vector3(14.8, y, 32.85), 180); kiste("regal_duty", "Bar", "lounge_bar", Vector3(19.2, y, 32.8), 180); kiste("kiste_metall", "Küchenkiste", "burger", Vector3(19.6, y, 30.4), -90)
+	for x: float in [16.2, 17.2, 18.2]: fest("d_hocker", Vector3(x, y, 29.7), x * 40, Vector3(0.34, 0.86, 0.34)).add_to_group("deko", true)
+	for q: Array in [[10.6, 26.0, 0], [10.6, 28.4, 180], [18.8, 26.6, -90], [9.2, 32.2, 90]]: fest("d_sofa", Vector3(q[0], y, q[1]), q[2], Vector3(1.8, 0.42, 0.8)).add_to_group("deko", true)
+	for q: Array in [[10.6, 27.2], [17.2, 26.6], [13.8, 25.6]]: fest("bistrotisch", Vector3(q[0], y, q[1]), 0, Vector3(0.6, 0.76, 0.6))
+	for q: Array in [["d_kissen", 10.2, 0.44, 26.0, 40], ["d_kissen", 9.2, 0.44, 32.5, 10], ["d_konserven", 13.8, 0.76, 25.6, 30], ["d_uhr", 14.0, 2.5, 33.27, 180], ["d_muellsack", 13.0, 0, 32.8, 40]]: modell(q[0], Vector3(q[1], y + q[2], q[3]), q[4], q[0]).add_to_group("deko", true)
+	notiz("lounge", Vector3(17.6, y + 1.096, 30.5), 170); ding(&"tee", Vector3(16.4, y + 1.10, 30.6)); ding(&"buch", Vector3(10.6, y + 0.77, 27.2), Vector3(0, 30, 0)); schild("Plakat", "plakat_reise", Vector3(19.98, y + 1.7, 28.4), Vector2(0.9, 1.27), -90)
+	var w1 := OmniLight3D.new(); w1.omni_range = 7.5; licht(w1, "Barlicht", Vector3(17.2, y + 2.5, 30.6), Color(1.0, 0.68, 0.36), 1.6); w1.add_to_group("strom", true); _fern(w1); var w2 := OmniLight3D.new(); w2.omni_range = 6.5; licht(w2, "Stehlampe", Vector3(10.6, y + 1.9, 27.2), Color(1.0, 0.70, 0.40), 1.1); w2.add_to_group("strom", true); _fern(w2)
+	for p: Vector3 in [Vector3(17.2, y + 2.62, 30.6), Vector3(10.6, y + 2.02, 27.2)]: var sm := block("Lampenschirm", p, Vector3(0.3, 0.2, 0.3), "papier", false); sm.add_to_group("strom_sichtbar", true); block("Kabel", p + Vector3(0, (7.0 - p.y) / 2, 0), Vector3(0.015, 7.0 - p.y - 0.1, 0.015), "schwarz", false)
+
+## Was sichtbar wird, wenn ein Bereich zufriert (welt.gd, FROST)
+func _frost() -> void:
+	var r := RandomNumberGenerator.new(); r.seed = 21
+	for q: Array in [["Gates", 13.6, -8.7, 44.0, 8.8, 16], ["Frachthalle", -48.0, 9.6, -20.6, 37.0, 20], ["Hangar", -51.6, -43.6, -26.4, -18.4, 16], ["Abflughalle", -19.6, 9.6, 6.0, 33.0, 18]]:
+		g("Frost" + q[0]); gruppe.visible = false; gruppe.set_meta("ort", q[0]); gruppe.add_to_group("frost", true)
+		for i in q[5]:
+			var gr := r.randf_range(4.0, 7.0); var p := Vector3(r.randf_range(q[1] + 2, q[3] - 2), 0.007 + i * 0.0006, r.randf_range(q[2] + 2, q[4] - 2))
+			if SCHAECHTE.any(func(l: Array) -> bool: return p.x + gr / 2 > l[0] and p.x - gr / 2 < l[2] and p.z + gr / 2 > l[1] and p.z - gr / 2 < l[3]): continue
+			var mi := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(gr, gr); mi.mesh = pm; mi.material_override = mat("reif"); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; dazu(mi, "Reif", p, Vector3(0, [0, 90, 180, 270][i % 4], 0))
+		for i in 12:
+			var quer := i % 2 == 0; var p := Vector3(r.randf_range(q[1] + 2, q[3] - 2), -0.02, q[2] + 0.45 if i % 4 == 0 else q[4] - 0.45) if quer else Vector3(q[1] + 0.45 if i % 4 == 1 else q[3] - 0.45, -0.02, r.randf_range(q[2] + 2, q[4] - 2))
+			if SCHAECHTE.any(func(l: Array) -> bool: return p.x > l[0] - 3 and p.x < l[2] + 3 and p.z > l[1] - 1.5 and p.z < l[3] + 1.5): continue
+			var h := modell("schneewehe", p, (0.0 if i % 4 == 0 else 180.0) if quer else (90.0 if i % 4 == 1 else -90.0), "Eiswehe"); h.scale = Vector3(r.randf_range(2.5, 5.0), r.randf_range(0.45, 1.0), r.randf_range(1.0, 1.9))
+
+## Drinnen kein Schneetreiben: nimmt den Nebel weg, der sonst durch die Waende zieht
+func _klarluft(p: Vector3, s_: Vector3) -> void:
+	var f := FogVolume.new(); f.size = s_; var m := FogMaterial.new(); m.density = -0.08; m.edge_fade = 0.02; f.material = m; dazu(f, "Klarluft", p)
+
+## Lampen von oben sollen nicht durch die Kellerdecke scheinen
+func _ebenen() -> void:
+	var k: Node3D = w.get_node("Gepaeckkeller")
+	for m: Node in k.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1 << 4
+	for l: Node in w.find_children("*", "Light3D", true, false): if not k.is_ancestor_of(l): (l as Light3D).light_cull_mask &= ~(1 << 4)

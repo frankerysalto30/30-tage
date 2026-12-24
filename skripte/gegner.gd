@@ -71,7 +71,7 @@ func einrichten(g: StringName, extra: Dictionary) -> void:
 	_form = CollisionShape3D.new(); var k := CapsuleShape3D.new(); k.radius = 0.32; k.height = 1.8; _form.shape = k; _form.position.y = 0.9; add_child(_form)
 	_g = Gestalt.new(); _g.modell = GRUPPEN[g].modell; _g.variante = variante; if _r: _g.eigen = _r.farben; _g.scale = Vector3.ONE * _r.groesse
 	add_child(_g)
-	_nav = NavigationAgent3D.new(); _nav.path_desired_distance = 0.5; _nav.target_desired_distance = 0.6; _nav.radius = 0.4; add_child(_nav)
+	floor_snap_length = 0.45; floor_max_angle = deg_to_rad(48); _nav = NavigationAgent3D.new(); _nav.path_desired_distance = 0.5; _nav.target_desired_distance = 0.6; _nav.radius = 0.4; add_child(_nav)
 func _ready() -> void:
 	add_to_group("gegner"); add_to_group("merkbar"); _g.waffe(waffe); _start = global_position; _seite = 1.0 if variante % 2 else -1.0; _denk = randf() * 0.2
 	if revier: zustand = Z.STREIFT if posten.size() > 1 else Z.WACHT

@@ -27,3 +27,4 @@ plakat("waffen", "ACHTUNG", ["Flüssigkeiten, Messer,", "Schusswaffen und", "Ski
 plakat("evak", "RÄUMUNG", ["Tag 1: Busse ab Halle A", "Tag 2: Busse ab Halle A", "Tag 3: keine Busse", "", "Wer das liest:", "Funkraum, Kanal 7."], (222, 220, 212), SW, (150, 32, 28))
 plakat("reise", "HÖVIK", ["420 Kilometer südlich.", "Sechs Grad plus.", "", "Direktflug ab 79 Euro."], (24, 78, 104), WE, (250, 214, 130))
 schild("winter", "Winterdienst", "Zutritt nur für Personal", "W", (30, 40, 52), WE)
+schild("keller", "Gepäckkeller", "Zutritt verboten", "K", (30, 40, 52), WE); schild("turm", "Tower", "Flugsicherung", "T", (30, 40, 52), WE); schild("lounge", "Polar Lounge", "Business Class", "P", (28, 34, 40), (222, 196, 130))

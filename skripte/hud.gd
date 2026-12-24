@@ -269,6 +269,7 @@ func _pruefe_ziele() -> void:
 	if _zielstufe == 0 and (_ziele.all(func(q: Array) -> bool: return q[2]) or sp.zaehler.get("hangar", 0) > 0 or sp.welt.tag() > 1 and _ziele[4][2]): _zeige_ziele(1)
 
 # ---------- Wo bin ich ----------
+var _besucht := {}
 func _ortsanzeige(dt: float) -> void:
 	_ort_takt -= dt
 	if _ort_takt > 0: return
@@ -278,9 +279,13 @@ func _ortsanzeige(dt: float) -> void:
 	var erstes := _ort == ""; _ort = o[0]
 	if erstes: return
 	_ortl.text = _ort; _ortu.text = "Revier: " + Gegner.GRUPPEN[o[3]].name + (" (Waffenruhe)" if Netz.runde.friede(o[3]) else "") if o[3] != &"" and Netz.runde.revier_lebt(o[3]) else ""
+	if _ortu.text == "":
+		if sp.welt.frost(_ort): _ortu.text = "Zugefroren. Kisten gehen nur langsam auf"
+		elif Welt.LAGE.has(_ort) and not _besucht.has(_ort): _ortu.text = Welt.LAGE[_ort]
+	var lang := 6.0 if Welt.LAGE.has(_ort) and not _besucht.has(_ort) else 2.2; _besucht[_ort] = true
 	if _ort_tween: _ort_tween.kill()
 	_ort_tween = create_tween()
-	_ort_tween.tween_property(_ortv, "modulate:a", 1.0, 0.4); _ort_tween.tween_interval(2.2); _ort_tween.tween_property(_ortv, "modulate:a", 0.0, 1.0)
+	_ort_tween.tween_property(_ortv, "modulate:a", 1.0, 0.4); _ort_tween.tween_interval(lang); _ort_tween.tween_property(_ortv, "modulate:a", 0.0, 1.0)
 
 # ---------- Texte: Notizen und Funk ----------
 func _baue_text() -> void:
@@ -304,10 +309,17 @@ func _zeichne_plan() -> void:
 	var auf := func(x: float, z: float) -> Vector2: return mitte + Vector2(x, z) * m
 	var s := _wurzel.theme.default_font; _planbild.draw_string(s, Vector2(60, 66), "Lageplan", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, HELL)
 	_planbild.draw_rect(Rect2(auf.call(-60, -60), Vector2(110, 51) * m), Color(0.55, 0.68, 0.8, 0.08)); _planbild.draw_string(s, auf.call(-14, -52), "Vorfeld", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, MATT)
-	for i in range(Welt.ORTE.size() - 1, -1, -1):
-		var o: Array = Welt.ORTE[i]; var b: AABB = o[1]; var q := Rect2(auf.call(b.position.x, b.position.z), Vector2(b.size.x, b.size.z) * m).grow(-2); var fremd: bool = o[3] != &"" and Netz.runde.revier_lebt(o[3])
+	var eben := Welt.ORTE.filter(func(o: Array) -> bool: return not o[0] in ["Gepäckkeller", "Lounge"])
+	for i in range(eben.size() - 1, -1, -1):
+		var o: Array = eben[i]; var b: AABB = o[1]; var q := Rect2(auf.call(b.position.x, b.position.z), Vector2(b.size.x, b.size.z) * m).grow(-2); var fremd: bool = o[3] != &"" and Netz.runde.revier_lebt(o[3])
 		_planbild.draw_rect(q, Color(0.05, 0.065, 0.08)); _planbild.draw_rect(q, Color(0.75, 0.25, 0.15, 0.22) if fremd else Color(0.8, 0.85, 0.9, 0.10)); _planbild.draw_rect(q, Color(0.85, 0.88, 0.9, 0.55), false, 2.0)
-	for o: Array in Welt.ORTE:
+		if sp.welt.frost(o[0]): _planbild.draw_rect(q, Color(0.55, 0.78, 1.0, 0.22)); _planbild.draw_string(s, q.position + Vector2(6, q.size.y - 8), "zugefroren", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.65, 0.85, 1.0))
+	# Keller, Lounge und Kabine liegen darunter oder darueber
+	var hier: String = sp.welt.ort(sp.global_position)[0]; var tief := Color(0.45, 0.75, 1.0)
+	for r: Array in Welt.KELLERPLAN: _planbild.draw_rect(Rect2(auf.call(r[0], r[1]), Vector2(r[2] - r[0], r[3] - r[1]) * m), Color(tief, 0.30 if hier == "Gepäckkeller" else 0.07))
+	for r: Array in Welt.TREPPEN: var p: Vector2 = auf.call(r[0], r[1]); _planbild.draw_rect(Rect2(p - Vector2(9, 9), Vector2(18, 18)), Color(0.08, 0.16, 0.24)); _planbild.draw_string(s, p + Vector2(-9, 6), r[2], HORIZONTAL_ALIGNMENT_CENTER, 18, 15, tief)
+	_planbild.draw_string(s, Vector2(60, 94), "K  Treppe in den Gepäckkeller     L  Treppe zur Lounge     F  Flugzeugkabine", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, tief)
+	for o: Array in eben:
 		var b: AABB = o[1]; var q := Rect2(auf.call(b.position.x, b.position.z), Vector2(b.size.x, b.size.z) * m); var klein := q.size.x < 90
 		if klein: _planbild.draw_string(s, Vector2(q.position.x - 150, q.position.y + (q.size.y / 2 if o[0] == "Funkraum" else 40.0)), o[0], HORIZONTAL_ALIGNMENT_RIGHT, 140, 16, HELL)
 		else:
@@ -319,6 +331,10 @@ func _zeichne_plan() -> void:
 		for a: StringName in such: var p: Vector2 = auf.call(such[a].x, such[a].z); _planbild.draw_circle(p, 26, Color(GELB, 0.22), true, -1, true); _planbild.draw_arc(p, 26, 0, TAU, 40, GELB, 2, true); _planbild.draw_string(s, p + Vector2(-60, 44), Flugzeug.TEILE[a], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, GELB)
 	for t: Tuer in get_tree().get_nodes_in_group("tuer"):
 		var r := t.global_basis.x * (2.2 if t.tor else 0.6); var p: Vector3 = t.global_position; _planbild.draw_line(auf.call(p.x - r.x, p.z - r.z), auf.call(p.x + r.x, p.z + r.z), Color(0.95, 0.35, 0.25) if t.riegel > 0 else GELB, 5.0)
+	# Sitzt jemand am Bodenradar im Tower, sehen alle, wo sich etwas bewegt
+	if sp.welt.radar():
+		_planbild.draw_string(s, Vector2(60, 120), "Bodenradar aus dem Tower", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.5, 0.38))
+		for g: Gegner in get_tree().get_nodes_in_group("gegner"): _planbild.draw_circle(auf.call(g.global_position.x, g.global_position.z), 5, Color(0.95, 0.32, 0.22) if not Netz.runde.friede(g.gruppe) else Color(0.6, 0.8, 0.6), true, -1, true)
 	for f in Netz.alle_figuren():
 		if not f.lebt: continue
 		var p: Vector2 = auf.call(f.global_position.x, f.global_position.z); var w: float = -f.rotation.y; var farbe := GELB if f == sp else Color(0.5, 0.85, 1.0)
@@ -327,6 +343,7 @@ func _zeichne_plan() -> void:
 
 func _process(dt: float) -> void:
 	if sp == null: return
+	if _plan.visible and Engine.get_process_frames() % 10 == 0: _planbild.queue_redraw()
 	var z := sp.zustand
 	for k: String in _werte:
 		if k == "ausdauer": continue

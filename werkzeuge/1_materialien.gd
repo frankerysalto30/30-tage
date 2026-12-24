@@ -18,7 +18,7 @@ func sh(n: String, d: Dictionary) -> void:
 func _init() -> void:
 	sh("boden", {"farbe": t("boden_farbe"), "normale": t("boden_normal"), "orm": t("boden_orm"), "rauschen": t("rauschen"), "schnee": t("schnee_farbe")})
 	sh("decke", {"farbe": t("decke_farbe"), "normale": t("decke_normal"), "rauschen": t("rauschen")})
-	sh("eisglas", {"rauschen": t("rauschen")})
+	sh("bullauge", {}); sh("eisglas", {"rauschen": t("rauschen")})
 	m("wand", "wand", Color(0.86, 0.85, 0.82), 3.0); m("wand_welt", "wand", Color(0.86, 0.85, 0.82), 3.0, 1, 0, 2, 0.55)
 	m("metall", "metall", Color(0.78, 0.79, 0.80), 0.8, 1.0, 1.0); m("metall_welt", "metall", Color(0.55, 0.56, 0.57), 0.9, 1.1, 1.0, 2)
 	m("lack_hell", "lack", Color(0.62, 0.63, 0.62), 1.6); m("lack_dunkel", "lack", Color(0.10, 0.11, 0.125), 1.6); m("rahmen", "lack", Color(0.12, 0.13, 0.145), 1.6, 1, 0, 2)
@@ -44,6 +44,7 @@ func _init() -> void:
 	var so := m("schnee_draussen", "schnee", Color(0.93, 0.96, 1.0), 2.5, 1, 0, 2); so.emission_enabled = true; so.emission = Color(0.50, 0.58, 0.68); so.emission_energy_multiplier = 0.42; ResourceSaver.save(so, "res://materialien/schnee_draussen.tres")
 	var dp := m("deckenplatte", "decke", Color(0.8, 0.8, 0.8), 0.6, 1, 0, 1); dp.uv1_offset = Vector3.ONE * 0.5; ResourceSaver.save(dp, "res://materialien/deckenplatte.tres")
 	m("papier", "", Color(0.68, 0.66, 0.60), 1, 0.8); m("verpackung", "kunststoff", Color(0.55, 0.22, 0.04), 0.25, 0.7, 0, 0, 0.4); m("klebeband", "metall", Color(0.36, 0.37, 0.39), 0.4, 1.2, 0, 0, 0.3); m("bildschirm", "", Color(0.008, 0.009, 0.011), 1, 0.12)
+	var re := m("reif", "", Color(1.0, 1.0, 1.0), 1, 0.45); re.albedo_texture = t("reif"); re.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; ResourceSaver.save(re, "res://materialien/reif.tres")
 	var r := m("roehre", "", Color(0.7, 0.72, 0.72), 1, 0.4); r.resource_name = "roehre"
 	var a := m("anhaenger", "", Color.WHITE, 1, 0.7); a.albedo_texture = t("anhaenger"); a.cull_mode = BaseMaterial3D.CULL_DISABLED; ResourceSaver.save(a, "res://materialien/anhaenger.tres")
 	var p := m("plastikflasche", "", Color(0.62, 0.75, 0.82, 0.42), 1, 0.08); p.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; ResourceSaver.save(p, "res://materialien/plastikflasche.tres")
