@@ -34,7 +34,7 @@ func _initialize() -> void:
 	for k: StringName in E.LISTE: e.start(k); await warte(0.5); ok(E.LISTE[k][4] == 0 or e.laeuft(k), "Ereignis " + k); if E.LISTE[k][4] > 0 and not k in [&"haendler", &"verirrt", &"winker", &"telefon"]: e.beende(k)
 	ok(get_nodes_in_group("besucher").size() == 4, "Haendler, Verirrter, Winker und Geschenk sind da (%d)" % get_nodes_in_group("besucher").size())
 	for b: Node3D in get_nodes_in_group("besucher"): if weg(Vector3(0, 0, 6), b.global_position) > 1.3: ok(false, "%s bei %s nicht erreichbar" % [b.get_meta("art"), b.global_position])
-	for p: Vector3 in E.PLAETZE + [Vector3(33, 0, -5.5), Vector3(-38, 0, 12), Vector3(-24, 0, -40), Vector3(38, 0, -38), Vector3(3, -3.4, 5.5), Vector3(-15, 0, 26), Vector3(14, 0, -42), Vector3(-6, 0, -46), Vector3(26, 0, -30)]: if weg(Vector3(0, 0, 6), p) > 0.8: ok(false, "Platz %s nicht erreichbar (%.1f)" % [p, weg(Vector3(0, 0, 6), p)])
+	for p: Vector3 in E.PLAETZE + [Vector3(33, 0, -5.5), Vector3(-38, 0, 12), Vector3(-24, 0, -40), Vector3(44, 0, -38.6), Vector3(3, -3.4, 5.5), Vector3(-15, 0, 26), Vector3(14, 0, -42), Vector3(-6, 0, -46), Vector3(26, 0, -30)]: if weg(Vector3(0, 0, 6), p) > 0.8: ok(false, "Platz %s nicht erreichbar (%.1f)" % [p, weg(Vector3(0, 0, 6), p)])
 	var von := func(a: StringName) -> Node: var l := get_nodes_in_group("besucher").filter(func(b: Node) -> bool: return b.get_meta("art") == a and not b.is_queued_for_deletion()); return l[0] if l else null
 	var hd: Node = von.call(&"haendler"); 
 	for a: StringName in hd.heute()[0][0]: for i in hd.heute()[0][0][a]: gib(sp, [a])

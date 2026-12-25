@@ -7,6 +7,8 @@ blender -b -P werkzeuge/modelle_erzeugen.py | grep -E "^OK|Error"
 blender -b -P werkzeuge/modelle_flughafen.py | grep -E "FERTIG|Error"
 blender -b -P werkzeuge/modelle_neu.py | grep -E "FERTIG|Error"
 blender -b -P werkzeuge/modelle_orte.py | grep -E "FERTIG|Error"
+blender -b -P werkzeuge/modelle_raupe.py | grep -E "FERTIG|Error"
+blender -b -P werkzeuge/hund_erzeugen.py | grep -E "FERTIG|Error"
 python3 werkzeuge/scans_holen.py   # laedt die CC0-Scans von Poly Haven
 blender -b -P werkzeuge/scans_umwandeln.py | grep -E "FERTIG|Error"
 python3 werkzeuge/flecken.py

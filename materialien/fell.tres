@@ -1,0 +1,93 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://materialien/fell.gdshader" id="1_ylqmc"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_leigm"]
+render_priority = 0
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 1.0
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_aeqe8"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_leigm")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.9166666666666666
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hxxxb"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_aeqe8")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.8333333333333334
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sauqq"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_hxxxb")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.75
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_dnwfy"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_sauqq")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.6666666666666666
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_1sbd3"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_dnwfy")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.5833333333333334
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fxjkf"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_1sbd3")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.5
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tcsx0"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_fxjkf")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.4166666666666667
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sq81e"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_tcsx0")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.3333333333333333
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_4ni5d"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_sq81e")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.25
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_k6j1g"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_4ni5d")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.16666666666666666
+shader_parameter/laenge = null
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_kvp3o"]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_k6j1g")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.08333333333333333
+shader_parameter/laenge = null
+
+[resource]
+render_priority = 0
+next_pass = SubResource("ShaderMaterial_kvp3o")
+shader = ExtResource("1_ylqmc")
+shader_parameter/schale = 0.0
+shader_parameter/laenge = null

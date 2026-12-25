@@ -79,6 +79,7 @@ func _verstecken(alle: Array) -> void:
 	for i in Flugzeug.bedarf() - 1: in_.call(["Frachthalle"] if i % 2 == 0 else ["Hangar", "Vorfeld", "Gates"]).inhalt.append(&"kanister")
 ## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
 func _neuer_tag() -> void:
+	for h: Hund in get_tree().get_nodes_in_group("hund"): h.morgens()
 	for k: Kiste in get_tree().get_nodes_in_group("lager"):
 		if revier_lebt(k.lager) and k.inhalt.size() < 3: k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); _nach_regeln(k); k.geaendert.emit(); Netz.stand(k)
 	var tag: int = $Welt.tag()
@@ -108,15 +109,15 @@ func _process(dt: float) -> void:
 		_neu_backen -= dt
 		if _neu_backen <= 0: _backen()
 	_pruef -= dt
-	if _pruef <= 0: _pruef = 0.5; _pruefe_ende()
+	if _pruef <= 0: _pruef = 0.5; _pruefe_ende(); if laeuft and netz_fertig and not vorbei and get_tree().get_nodes_in_group("hund").is_empty(): _hund()
 	_besuch(); _abwurf()
 	_gegner_takt -= dt
 	if _gegner_takt <= 0 and Netz.dabei.size() > 0:
 		_gegner_takt = 0.1; var l := []
-		for g: Gegner in get_tree().get_nodes_in_group("gegner"): l.append([str(g.name), g.global_position, g.rotation.y, g.zeichen(), g.velocity])
+		for g: Node in get_tree().get_nodes_in_group("gegner") + get_tree().get_nodes_in_group("hund"): l.append([str(g.name), g.global_position, g.rotation.y, g.zeichen(), g.velocity])
 		for z in Netz.dabei: _gegner.rpc_id(z, l)
 @rpc("authority", "unreliable_ordered") func _gegner(l: Array) -> void:
-	for e: Array in l: var g := get_node_or_null("Dynamik/" + e[0]) as Gegner; if g: g.lage(e)
+	for e: Array in l: var g := get_node_or_null("Dynamik/" + e[0]); if g and g.has_method("lage"): g.lage(e)
 
 ## Ab dem zweiten Tag wirft jemand aus Hoevik an manchen Tagen ein Paket ab. Alle sehen den Rauch
 const ABWURF := [Vector3(-20, 0, -45), Vector3(9, 0, -20), Vector3(16, 0, -42), Vector3(27, 0, -48), Vector3(0, 0, -52), Vector3(29, 0, -53)]
@@ -151,6 +152,10 @@ func _besuch() -> void:
 		ueberfall(&"arbeiter", mini(3 + tag / 5, 7), [], [&"brecher", &"brandstifter", &"laeufer"]); Netz.melde("Sie kommen, und sie sind viele. Verrammelt die Türen!"); return
 	ueberfall(wer, mini(1 + (tag - 1) / 2, 5), [&"faust"] if tag == 1 else []); Netz.melde("Vom Vorfeld kommt jemand herein." if tag == 1 else "Da kommt jemand vom Vorfeld. Leise.")
 
+## Oves Hund liegt jede Runde woanders
+func _hund() -> void:
+	var p := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, Hund.ORTE[zufall.randi() % Hund.ORTE.size()]); Netz.erzeuge("hund", &"", p + Vector3(0, 0.05, 0), zufall.randf() * TAU)
+func hund() -> Hund: return get_tree().get_first_node_in_group("hund")
 ## Alle liegen oder sind tot: Runde verloren
 func _pruefe_ende() -> void:
 	if vorbei or not laeuft or Netz.allein(): return
@@ -171,6 +176,7 @@ func dyn(typ: String, art: StringName, extra: Dictionary) -> Node3D:
 		"besucher":
 			if art == &"geschenk": var ge = load("res://skripte/geschenk.gd").new(); ge.saat = extra.get("saat", 0); ge.inhalt.assign(extra.inhalt); return ge
 			var be := Besucher.new(); be.einrichten(art, extra); return be
+		"hund": return Hund.new()
 		"notiz": var no := Notiz.new(); no.kennung = art; return no
 		"leiche": var l := Leiche.new(); l.einrichten(art, extra); return l
 		"gegner": var g := Gegner.new(); g.einrichten(art, extra); return g
@@ -270,6 +276,9 @@ static var _lb: GradientTexture2D
 func _lochbild() -> Texture2D:
 	if _lb == null: _lb = GradientTexture2D.new(); _lb.width = 32; _lb.height = 32; _lb.fill = GradientTexture2D.FILL_RADIAL; _lb.fill_from = Vector2(0.5, 0.5); _lb.fill_to = Vector2(1, 0.5); var g := Gradient.new(); g.offsets = [0.0, 0.35, 0.6, 1.0]; g.colors = [Color(0.01, 0.01, 0.01, 1), Color(0.02, 0.02, 0.02, 1), Color(0.3, 0.29, 0.28, 0.6), Color(0.4, 0.4, 0.4, 0)]; _lb.gradient = g
 	return _lb
+func zeige_dart(p: String, ort: Vector3, neu_: bool) -> void: var d := get_node_or_null(NodePath(p)); if d: d.stecke(ort, neu_)
+func zeige_raupe() -> void: vorbei = true; $Spieler.bedienbar = false; $Spieler.visible = false; $Spieler.hud.film(); get_tree().get_first_node_in_group("raupe").abfahrt($Spieler.hud)
+func zeige_hund(n: String) -> void: if hund(): hund().laut(n)
 func zeige_gegnerhieb(n: String, dauer: float) -> void: var g := get_node_or_null("Dynamik/" + n); if g: g.schlag(dauer); Ton.ort(g, "hieb", -8.0, 0.1)
 func zeige_ruf(n: String, was: int) -> void:
 	var g := get_node_or_null("Dynamik/" + n); if g == null: return

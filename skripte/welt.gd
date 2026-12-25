@@ -212,6 +212,15 @@ func _zeige_frost() -> void:
 		if an and not k.visible and neu and Netz.host(): Netz.melde("%s: Über Nacht ist hier alles zugefroren." % k.get_meta("ort"))
 		k.visible = an
 
+## Was ein Lager gemuetlich macht. Je mehr davon rund ums Bett steht, desto besser schlaeft man
+const BEHAGLICH := {"feuer": "Feuer", "teppich": "Teppich", "sessel": "Sessel", "lichterkette": "Licht", "radio_lager": "Musik", "kochstelle": "Küche", "dartscheibe": "Darts", "hund": "Hund"}
+func behaglich(pos: Vector3) -> Array:
+	var l := []
+	for g: String in BEHAGLICH:
+		for n: Node3D in get_tree().get_nodes_in_group(g):
+			if n.is_queued_for_deletion() or n.global_position.distance_to(pos) > 6.5 or g == "feuer" and not n.an or g == "radio_lager" and n.sender == 0 or g == "hund" and not n.zahm(): continue
+			l.append(BEHAGLICH[g]); break
+	return l
 func drinnen(pos: Vector3) -> bool: return ort(pos)[0] != "Vorfeld"
 
 func temperatur(pos: Vector3) -> float:

@@ -61,3 +61,37 @@ wav("schuss_leise", hall(.8 * band(int(SR * .22), 500, 4200) * np.exp(-t(.22) * 
 def piep(f, d): q = t(d); return (np.sign(np.sin(2 * np.pi * f * q)) * .35 + np.sin(2 * np.pi * f * q)) * np.minimum(1, np.minimum(q * 200, (d - q) * 200))
 lauf = [(i * .12, piep(f, .11), .8) for i, f in enumerate((1319, 1175, 740, 831, 1109, 988, 587, 659, 988, 880, 554, 659, 880))]
 wav("telefon", reihe(lauf + [(a + 1.9, b, g) for a, b, g in lauf], 5.4), .5)
+# Hund: bellen, knurren, winseln, hecheln, schnueffeln
+def gebell(d, f, laut=1.): q = t(d); fv = f * (1 + .9 * np.exp(-((q - .035) / .03) ** 2) - .35 * q / d); p = np.cumsum(fv) / SR; x = ((p % 1) * 2 - 1) * .8 + .6 * band(len(q), 400, 3500); X = np.fft.rfft(x); fr = np.fft.rfftfreq(len(x), 1 / SR); x = np.fft.irfft(X * sum(a / (1 + ((fr - c) / b) ** 2) for c, b, a in ((700, 160, 1), (1250, 220, .8), (2700, 400, .3))), len(x)); return x / np.abs(x).max() * np.minimum(1, q * 90) * np.exp(-q * 13) * laut
+wav("bellen1", hall(reihe([(0, gebell(.24, 330), 1)], .3), .7, .12), .85); wav("bellen2", hall(reihe([(0, gebell(.2, 350), .9), (.27, gebell(.24, 315), 1)], .6), .7, .12), .85)
+q = t(1.8); f = 62 + 9 * np.sin(2 * np.pi * .8 * q); p = np.cumsum(f) / SR; x = (((p % 1) * 2 - 1) + .5 * band(len(q), 120, 900)) * (.55 + .45 * np.sin(2 * np.pi * 23 * q)); X = np.fft.rfft(x); fr = np.fft.rfftfreq(len(x), 1 / SR); wav("knurren", np.fft.irfft(X * (1 / (1 + ((fr - 380) / 190) ** 2) + .4 / (1 + ((fr - 900) / 200) ** 2)), len(x)) * np.minimum(1, q * 4) * np.minimum(1, (1.8 - q) * 3), .55)
+q = t(.9); f = 780 + 260 * np.sin(np.pi * q / .9) + 25 * np.sin(2 * np.pi * 11 * q); wav("winseln", (np.sin(2 * np.pi * np.cumsum(f) / SR) + .3 * np.sin(4 * np.pi * np.cumsum(f) / SR) + .05 * band(len(q), 600, 3000)) * np.sin(np.pi * q / .9) ** 1.4, .35)
+wav("hecheln", reihe([(i * .29, band(int(SR * .2), 700 if i % 2 else 1100, 2800) * np.sin(np.pi * t(.2) / .2) ** 2, .8 if i % 2 else 1) for i in range(8)], 2.5), .22)
+wav("schnueffeln", reihe([(z, band(int(SR * .1), 1200, 5200) * np.sin(np.pi * t(.1) / .1) ** 2, g) for z, g in ((0, .8), (.15, 1), (.3, .7), (.62, 1), (.76, .8), (.9, .9))], 1.1), .3)
+q = t(.7); wav("streicheln", band(len(q), 900, 4200) * (.3 + .7 * np.sin(2 * np.pi * 2.9 * q) ** 2) * np.sin(np.pi * q / .7), .2)
+# ---------- Radio: zwei Stuecke, die im Kreis laufen (22 kHz, klingt wie aus einem kleinen Lautsprecher) ----------
+def funkton(n, x):
+    N_ = len(x); f = np.fft.rfftfreq(N_, 1 / SR); x = np.fft.irfft(np.fft.rfft(x) * np.clip((f - 140) / 160, 0, 1) * np.clip((4600 - f) / 1500, 0, 1), N_); x = np.tanh(x / np.abs(x).max() * 1.7) + .012 * band(N_, 400, 5000); x = x[::2] / np.abs(x).max() * .5
+    with wave.open(f"{S}/{n}.wav", "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR // 2); w.writeframes((x * 32767).astype("<i2").tobytes())
+hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+def lege(m, z, y, g=1.): i = (np.arange(len(y)) + int(z * SR)) % len(m); np.add.at(m, i, y * g)
+def zupf(f, d, k=5.): q = t(d); return sum(np.sin(2 * np.pi * f * h * q) * np.exp(-q * k * (1 + .6 * h)) / h for h in range(1, 7)) * np.minimum(1, q * 400)
+def blaeser(f, d): q = t(d); fv = f * (1 + .006 * np.sin(2 * np.pi * 5.3 * q) * np.minimum(1, q * 3)); p = 2 * np.pi * np.cumsum(fv) / SR; return sum(np.sin(p * h) / h ** 1.25 for h in range(1, 9)) * np.minimum(1, q * 22) * np.minimum(1, (d - q) * 14)
+# Swing in F: Bass geht, Gitarre schlaegt, Klarinette erzaehlt
+bt = .40; ak = [(53, 57, 60, 62), (50, 53, 57, 60), (55, 58, 62, 65), (48, 52, 55, 58)] * 3 + [(58, 62, 65, 67), (59, 62, 65, 68), (53, 57, 60, 62), (48, 52, 55, 58)]
+m = np.zeros(int(SR * bt * 4 * len(ak))); R_ = np.random.default_rng(12); leiter = [65, 67, 68, 69, 72, 74, 77, 79, 81]; pos = 4
+for i, a in enumerate(ak):
+    for b in range(4):
+        z = (i * 4 + b) * bt; lege(m, z, zupf(hz(a[[0, 2, 1, 3][b]] - 12), .5, 4), .9); lege(m, z, sum(zupf(hz(n + 12), .16, 16) for n in a), .16 if b % 2 else .09); lege(m, z, klack(.09, 3000, 9000, 40), .05 if b % 2 == 0 else .10); lege(m, z + bt * .66, klack(.05, 3500, 9000, 60), .05 if b % 2 else 0)
+    if i % 4 != 3:
+        z = i * 4 * bt
+        for d_ in ([1, .66, 1.34, 1], [1.5, .5, 2], [.66, .34, .66, .34, 2], [3, 1])[R_.integers(4)]:
+            pos = int(np.clip(pos + R_.integers(-2, 3), 0, 8)); n = min(leiter, key=lambda q: abs(q - leiter[pos]) + (0 if (q % 12) in [x % 12 for x in a] else 1.5)); lege(m, z, blaeser(hz(n), d_ * bt * .92), .20); z += d_ * bt
+funkton("radio1", m)
+# Leises Klavier: fallende Akkorde, viel Platz
+m = np.zeros(SR * 40); ak = [(45, 60, 64, 71), (41, 57, 64, 69), (48, 55, 64, 67), (43, 59, 62, 69), (45, 60, 64, 72), (38, 57, 65, 69), (41, 60, 65, 72), (40, 56, 62, 71)]
+for i, a in enumerate(ak):
+    for k_, n in enumerate(a): lege(m, i * 5 + k_ * .42, zupf(hz(n), 4.6, 1.0), .5 if k_ else .8)
+    for z_, n in ((2.6, a[3] + 12), (3.3, a[2] + 12), (4.1, a[1] + 12)):
+        if R_.random() > .25: lege(m, i * 5 + z_, zupf(hz(n), 3.5, 1.4), .30)
+funkton("radio2", m)

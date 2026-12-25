@@ -228,6 +228,15 @@ func oeffne_haendler(t: Besucher) -> void:
 			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg]), l[i][1][0]); q.disabled = q.disabled or i in t.genutzt; _bauliste.add_child(q)
 	_bauliste.add_child(_text("Er bleibt nur ein paar Stunden.     E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
 
+func oeffne_kochen(k: Kochstelle) -> void:
+	if offen() or not sp.bedienbar: return
+	for x in _bauliste.get_children(): _bauliste.remove_child(x); x.queue_free()
+	_bauliste.add_child(_text("Kochen", 32)); _bauliste.add_child(_text("Ein Kessel reicht für alle. Zutaten aus Kisten in der Nähe zählen mit.", 20, MATT))
+	for g: StringName in Kochstelle.GERICHTE:
+		if not Kochstelle.kennt(sp, g): continue
+		var d: Array = Kochstelle.GERICHTE[g]; _bauliste.add_child(_bauknopf("%s   %d ×" % [d[0], d[2]], d[1], "%s, %d Stunden" % [d[6], int(d[5])], func() -> void: schliesse(); k.koche(sp, g), d[1].keys()[0]))
+	_bauliste.add_child(_text("E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
+
 # ---------- Werte und Ziele ----------
 func _baue_werte() -> void:
 	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); v.grow_vertical = Control.GROW_DIRECTION_BEGIN; v.offset_left = 48; v.offset_bottom = -44; v.offset_top = -44; v.add_theme_constant_override("separation", 7); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(v)
@@ -313,6 +322,8 @@ func _zeige_ziele(stufe: int) -> void:
 		liste = [["Das Flugzeug in Hangar 2 finden", func() -> bool: return sp.zaehler.get("hangar", 0) > 0]]
 		for t: StringName in Flugzeug.TEILE: liste.append([Flugzeug.TEILE[t] + " einbauen", func() -> bool: return t in f.drin])
 		liste.append(["Kerosin für %d km" % Flugzeug.ZIEL, func() -> bool: return f.reichweite() >= Flugzeug.ZIEL, func() -> String: return "   (%d km)" % f.reichweite()])
+		var ra: Schneeraupe = baum.get_first_node_in_group("raupe")
+		if ra and sp.zaehler.get("raupe", 0) > 0: liste.append(["Oder über das Eis: Schneeraupe", func() -> bool: return ra.fertig(), func() -> String: return "   (%d %%, ab Tag %d)" % [roundi(ra.anteil() * 100), Schneeraupe.ab_tag()]])
 		liste.append(["Im Auge des Sturms starten", func() -> bool: return false, func() -> String: return "   (Tag %d, 8 bis 16 Uhr)" % sp.welt.fenster_tag()])
 	var t := _text("Überlebe den Sturm" if stufe == 0 else "Entkomme mit dem Flugzeug", 22, GELB); _schatten(t); _zielkasten.add_child(t)
 	for z: Array in liste: var l := _text(z[0], 18); _schatten(l); _zielkasten.add_child(l); _ziele.append([l, z[1], false, z[0], z[2] if z.size() > 2 else Callable()])
@@ -401,7 +412,8 @@ func _process(dt: float) -> void:
 	if sp == null: return
 	if _plan.visible and Engine.get_process_frames() % 10 == 0: _planbild.queue_redraw()
 	if _danach and not offen() and sp.bedienbar and Netz.runde.laeuft: (_danach.pop_front() as Callable).call()
-	_hilfe.visible = Einstellungen.hilfe and not offen(); _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
+	_hilfe.visible = Einstellungen.hilfe and not offen() and not Netz.runde.vorbei; _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
+	if sp.wohl and not offen() and sp.lebt: _wahlhinweis.text = "\n".join(sp.wohl.keys().map(func(g: StringName) -> String: return "%s  noch %d Std." % [Kochstelle.GERICHTE[g][0], ceili(sp.wohl[g] - sp.welt.stunde)]) + ([_wahlhinweis.text] if _wahlhinweis.text else []))
 	var an_: float = Einstellungen.anzeige; if not is_equal_approx(_wurzel.scale.x, an_) or an_ != 1.0 and _wurzel.size != _wurzel.get_viewport_rect().size / an_: _wurzel.set_anchors_preset(Control.PRESET_TOP_LEFT); _wurzel.scale = Vector2.ONE * an_; _wurzel.position = Vector2.ZERO; _wurzel.size = _wurzel.get_viewport_rect().size / an_
 	var z := sp.zustand
 	for k: String in _werte:
@@ -499,12 +511,15 @@ func ende(wie: String, km := 0) -> void:
 	var tag := sp.welt.tag(); var z := sp.zaehler; var kopf := ""; var text := ""; var kurz := ""
 	match wie:
 		"entkommen": kopf = "Entkommen"; kurz = "Entkommen"; text = "Nach zwei Stunden reißen die Wolken auf. Unten brennt eine Reihe kleiner Feuer im Schnee, schnurgerade: Marits Landebahn. Zwölf Leute mit Schaufeln treten zur Seite.\n\n„Hövik hier“, sagt es im Kopfhörer. „Ich sehe euch.“"
+		"eis": kopf = "Über das Eis"; kurz = "Über das Eis entkommen"; text = "Zwanzig Stunden Weiß. Die Raupe singt, das Eis antwortet, und einmal knackt es so laut, dass keiner mehr atmet.\n\nIhr habt Ove zugedeckt und ihm den Platz am Fenster gelassen. Gegen Morgen steht jemand am Ufer und schwenkt eine Lampe. „Ich hatte mit einem Flugzeug gerechnet“, sagt Marit."
 		"knapp": kopf = "Entkommen, zu Fuß"; kurz = "Entkommen, zu Fuß"; text = "Nach %d Kilometern hustet erst der linke Motor, dann der rechte. Ihr setzt auf dem Eis auf, hart, aber in einem Stück. Am Horizont brennt Licht. Den Rest geht ihr zu Fuß.\n\nMarit hat Suppe gemacht." % km
 		"abgestuerzt": kopf = "%d von %d Kilometern" % [km, Flugzeug.ZIEL]; kurz = "Abgestürzt nach %d km" % km; text = "Unter euch ist nur Eis, und der Tank ist leer. Marit ruft noch lange auf Kanal 7.\n\nTipp: Mehr Kanister. Und lasst schwere Rucksäcke zurück, jedes Kilo kostet Strecke."
 		_: kopf = "Tag %d. %s." % [tag, "Du bist " + sp.zustand.grund if Netz.allein() else "Keiner von euch ist mehr auf den Beinen"]; kurz = sp.zustand.grund.capitalize() if Netz.allein() and sp.zustand.grund else "Gestorben"; text = _rat()
 	Logbuch.runde(Netz.tage, tag, kurz, z.besiegt); var stufe_vor := Profil.stufe(); var abrechnung := Profil.runde_ende(tag, wie, z, Netz.runde.auftraege.fertig.size(), Netz.regeln, Netz.namen.size() - 1)
-	if wie in ["entkommen", "knapp"] and z.get("andenken", 0) and Figuren.HERKUNFT.has(sp.herkunft): text += "\n\n" + Figuren.HERKUNFT[sp.herkunft].ende
-	_ende_v.add_child(_text(kopf, 44 if kopf.length() < 30 else 34, GELB if wie in ["entkommen", "knapp"] else HELL))
+	if wie in ["entkommen", "knapp", "eis"] and z.get("andenken", 0) and Figuren.HERKUNFT.has(sp.herkunft): text += "\n\n" + Figuren.HERKUNFT[sp.herkunft].ende
+	var hu: Hund = Netz.runde.hund()
+	if wie in ["entkommen", "knapp", "eis"] and hu and hu.zahm(): Profil.erfolg(&"hund_flucht"); text += "\n\nBamse schläft auf dem Sitz des Kopiloten. Er kennt die Strecke." if wie != "eis" else "\n\nBamse liegt auf seiner Decke zwischen euch und schaut nach vorn, als hätte er den Weg ausgesucht."
+	_ende_v.add_child(_text(kopf, 44 if kopf.length() < 30 else 34, GELB if wie in ["entkommen", "knapp", "eis"] else HELL))
 	for t: Array in [[text, 22, HELL], ["%d Behälter durchsucht, %d Dinge zerlegt, %d gebaut, %d Gegner besiegt. Notizen im Logbuch: %d von %d." % [z.koffer, z.zerlegt, z.gebaut, z.besiegt, Logbuch.notizen.size(), Geschichte.NOTIZEN.size()], 19, MATT]]: var l := _text(t[0], t[1], t[2]); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ende_v.add_child(l)
 	var gi := GridContainer.new(); gi.columns = 2; gi.add_theme_constant_override("h_separation", 40); gi.add_theme_constant_override("v_separation", 2); _ende_v.add_child(gi); var ges := 0
 	for q: Array in abrechnung: ges += q[1]; gi.add_child(_text(q[0], 18, MATT)); gi.add_child(_text("%+d" % q[1], 18))

@@ -12,6 +12,12 @@ const PLAENE := {
 	&"holzwand": {"name": "Holzwand", "kosten": {&"holz": 3}, "masse": Vector3(2.0, 2.2, 0.14), "info": "Rastet an andere Wände an. Hält Wind und Leute ab, bis sie bricht."},
 	&"barrikade": {"name": "Barrikade", "kosten": {&"holz": 2, &"stoff": 1}, "masse": Vector3(2.5, 0.92, 0.5), "info": "Brusthohe Deckung. Dahinter ducken, darüber schießen."},
 	&"alarm": {"name": "Dosenalarm", "kosten": {&"metall": 1, &"stoff": 1}, "masse": Vector3(2.0, 0.7, 0.3), "info": "Scheppert, wenn jemand hindurchläuft, und sagt dir, wo."},
+	&"kochstelle": {"name": "Kochstelle", "kosten": {&"metall": 3}, "masse": Vector3(0.9, 1.6, 0.9), "info": "Gerichte für alle. Wärmen und helfen stundenlang."},
+	&"radio_lager": {"name": "Radio", "kosten": {&"metall": 1, &"batterien": 2}, "masse": Vector3(0.36, 0.28, 0.2), "info": "Zwei Sender. Gemütlich, aber nicht lautlos."},
+	&"lichterkette": {"name": "Lichterkette", "kosten": {&"holz": 2, &"batterien": 1}, "masse": Vector3(2.6, 2.1, 0.3), "info": "Warmes Licht, die ganze Nacht."},
+	&"teppich": {"name": "Teppich", "kosten": {&"stoff": 4}, "masse": Vector3(2.1, 0.04, 1.35), "info": "Der Boden ist nur noch halb so kalt."},
+	&"sessel": {"name": "Sessel", "kosten": {&"holz": 2, &"stoff": 3}, "masse": Vector3(0.95, 1.1, 0.85), "info": "Kurz hinsetzen bringt Ausdauer und Wärme."},
+	&"dartscheibe": {"name": "Dartscheibe", "kosten": {&"holz": 3}, "masse": Vector3(0.8, 1.9, 0.9), "info": "Drei Pfeile. Wer verliert, macht Feuer."},
 	&"nagelbrett": {"name": "Nagelbrett", "kosten": {&"holz": 2, &"metall": 1}, "masse": Vector3(1.3, 0.12, 0.5), "info": "Der Erste, der hineintritt, liegt drei Sekunden am Boden."},
 }
 
@@ -36,7 +42,7 @@ const LEBEN := {&"holzwand": 240.0, &"barrikade": 180.0, &"windschutz": 70.0}
 var leben := 0.0
 static func neu(a: StringName) -> StaticBody3D:
 	if a == &"lagerkiste": return load("res://skripte/lagerkiste.gd").new()
-	var b: Bauwerk = load("res://skripte/%s.gd" % {&"feuertonne": "feuertonne", &"alarm": "falle", &"nagelbrett": "falle", &"laterne": "laterne"}.get(a, "bauwerk")).new()
+	var b: Bauwerk = load("res://skripte/%s.gd" % {&"feuertonne": "feuertonne", &"alarm": "falle", &"nagelbrett": "falle", &"laterne": "laterne", &"kochstelle": "kochstelle", &"radio_lager": "lagerding", &"lichterkette": "lagerding", &"teppich": "lagerding", &"sessel": "lagerding", &"dartscheibe": "lagerding"}.get(a, "bauwerk")).new()
 	b.art = a
 	return b
 

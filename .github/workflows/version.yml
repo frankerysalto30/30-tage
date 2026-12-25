@@ -54,6 +54,7 @@ jobs:
           timeout 300 godot --headless --path . -s werkzeuge/test_etappe5.gd
           timeout 300 godot --headless --path . -s werkzeuge/test_etappe6.gd
           timeout 300 godot --headless --path . -s werkzeuge/test_etappe7.gd
+          timeout 300 godot --headless --path . -s werkzeuge/test_etappe8.gd
           timeout 300 godot --headless --path . -s werkzeuge/test_koop.gd
       - name: Bauen
         run: sh werkzeuge/veroeffentlichung.sh "$GITHUB_RUN_NUMBER"

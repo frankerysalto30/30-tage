@@ -58,5 +58,12 @@ func _init() -> void:
 			var o: Texture2D = load("res://texturen/ph/" + d.arm); s.roughness_texture = o; s.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN; s.metallic_texture = o; s.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE; s.ao_enabled = true; s.ao_texture = o; s.ao_light_affect = 0.3
 		if d.alpha: s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		s.cull_mode = BaseMaterial3D.CULL_DISABLED if d.alpha else BaseMaterial3D.CULL_BACK; ResourceSaver.save(s, "res://materialien/ph/%s.tres" % n)
+	# Hund: Haut und zwoelf Schalen Fell
+	var schalen: ShaderMaterial = null
+	for i in range(12, -1, -1):
+		var fe := ShaderMaterial.new(); fe.shader = load("res://materialien/fell.gdshader"); fe.set_shader_parameter("schale", i / 12.0); fe.next_pass = schalen; schalen = fe
+	ResourceSaver.save(schalen, "res://materialien/fell.tres")
+	m("auge", "", Color(0.035, 0.018, 0.008), 1, 0.05); m("nase", "leder", Color(0.03, 0.03, 0.032), 0.05, 0.45); m("zunge", "", Color(0.45, 0.12, 0.12), 1, 0.4); m("halsband", "leder", Color(0.42, 0.05, 0.03), 0.12)
+	m("scheibe", "", Color(0.055, 0.08, 0.10), 1, 0.16, 0.2); m("teppich", "strick", Color(0.36, 0.07, 0.05), 0.5); m("suppe", "", Color(0.30, 0.11, 0.03), 1, 0.12)
 	m("braunglas", "", Color(0.12, 0.045, 0.012), 1, 0.06)
 	quit()

@@ -69,7 +69,7 @@ func _start_telefon() -> void:
 func _start_haendler() -> void:
 	var p: Vector3 = _zufall(PLAETZE); Netz.erzeuge("besucher", &"haendler", p, Netz.runde.zufall.randf() * TAU, {"saat": Netz.runde.zufall.randi() % 100000}); Netz.melde("Ein alter Mann zieht einen Schlitten herein: %s. Er bleibt ein paar Stunden." % _welt().ort(p)[0])
 func _start_verirrt() -> void:
-	var p: Vector3 = _zufall([Vector3(33, 0, -5.5), Vector3(-38, 0, 12), Vector3(-24, 0, -40), Vector3(38, 0, -38), Vector3(3, -3.4, 5.5), Vector3(-15, 0, 26)]); Netz.erzeuge("besucher", &"verirrt", p, Netz.runde.zufall.randf() * TAU, {"saat": Netz.runde.zufall.randi() % 100000}); Netz.melde("Jemand ruft um Hilfe. Es kommt aus dieser Richtung: %s. Bringt Verbandszeug mit." % _welt().ort(p)[0])
+	var p: Vector3 = _zufall([Vector3(33, 0, -5.5), Vector3(-38, 0, 12), Vector3(-24, 0, -40), Vector3(44, 0, -38.6), Vector3(3, -3.4, 5.5), Vector3(-15, 0, 26)]); Netz.erzeuge("besucher", &"verirrt", p, Netz.runde.zufall.randf() * TAU, {"saat": Netz.runde.zufall.randi() % 100000}); Netz.melde("Jemand ruft um Hilfe. Es kommt aus dieser Richtung: %s. Bringt Verbandszeug mit." % _welt().ort(p)[0])
 func _start_winker() -> void:
 	Netz.erzeuge("besucher", &"winker", _zufall([Vector3(14, 0, -42), Vector3(-6, 0, -46), Vector3(26, 0, -30)]), 0.0, {}); Netz.melde("Draußen auf dem Vorfeld schwenkt jemand eine Lampe.")
 func _start_auszug() -> void:

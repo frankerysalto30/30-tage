@@ -414,7 +414,7 @@ func _hangar() -> void:
 	var f := StaticBody3D.new(); f.set_script(load("res://skripte/flugzeug.gd")); dazu(f, "Fluchtflugzeug", Vector3(-39, 0, -31), Vector3(0, -90, 0)); var m: Node3D = load("res://modelle/fluchtflugzeug.glb").instantiate(); dazu(m, "Modell", Vector3.ZERO, Vector3.ZERO, f)
 	for q: Array in [[Vector3(0, 1.9, 0.6), Vector3(1.8, 2.2, 8.0)], [Vector3(0, 2.3, -4.4), Vector3(0.8, 0.9, 3.2)], [Vector3(1.58, 0.45, 0.25), Vector3(0.35, 0.9, 0.9)], [Vector3(-1.58, 0.45, 0.25), Vector3(0.35, 0.9, 0.9)], [Vector3(2.55, 2.5, 1.4), Vector3(0.8, 0.8, 3.0)], [Vector3(-2.55, 2.5, 1.4), Vector3(0.8, 0.8, 3.0)]]: var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = q[1]; c.shape = b; dazu(c, "Form", q[0], Vector3.ZERO, f)
 	kiste("kiste_holz", "Ersatzteilkiste", "hangar", Vector3(-31.0, 0, -42.8), 0); kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(-28.0, 0, -43.2), 0); kiste("spind", "Spind des Piloten", "spind_personal", Vector3(-26.5, 0, -40.0), -90); kiste("kiste_holz", "Ersatzteilkiste", "hangar", Vector3(-44.0, 0, -19.0), 180)
-	fest("schreibtisch", Vector3(-26.9, 0, -36.6), -90, Vector3(1.6, 0.76, 0.76)); notiz("ove1", Vector3(-26.9, 0.76, -36.4), 100); notiz("nils", Vector3(-30.0, 0.006, -41.9), 20); notiz("hangar", Vector3(-28.4, 0.006, -24.4), 60); palette(-28.4, -28.0, 10); palette(-34.0, -19.2, 0)
+	fest("schreibtisch", Vector3(-26.9, 0, -36.6), -90, Vector3(1.6, 0.76, 0.76)); notiz("ove1", Vector3(-26.9, 0.76, -36.4), 100); notiz("bamse", Vector3(-26.95, 0.76, -36.95), 80); notiz("nils", Vector3(-30.0, 0.006, -41.9), 20); notiz("hangar", Vector3(-28.4, 0.006, -24.4), 60); palette(-28.4, -28.0, 10); palette(-34.0, -19.2, 0)
 
 func _vorfeld() -> void:
 	g("Vorfeld"); var t := StaticBody3D.new(); t.set_script(load("res://skripte/tank.gd")); dazu(t, "Tankwagen", Vector3(24, 0, -34), Vector3(0, 200, 0)); var m: Node3D = load("res://modelle/tankwagen.glb").instantiate(); dazu(m, "Modell", Vector3.ZERO, Vector3.ZERO, t)
@@ -442,7 +442,10 @@ func _garage() -> void:
 	for i in 3: block("Traeger", Vector3(41, 4.35, -44 + i * 3.0), Vector3(13.7, 0.3, 0.2), "rahmen", false)
 	leuchte(38, 4.2, -41, true, 9, 6.0, true); leuchte(45, 4.2, -40.5, true, 8, 4.0)
 	kiste("kiste_metall", "Werkzeugkiste", "werkzeug", Vector3(47.4, 0, -43.0), -90); kiste("kiste_holz", "Ersatzteilkiste", "hangar", Vector3(42.4, 0, -45.3), 0); kiste("spind", "Spind", "spind_winter", Vector3(47.6, 0, -39.4), -90); kiste("spind", "Spind", "spind_winter", Vector3(47.6, 0, -40.04), -90); kiste("spind", "Spind", "spind_winter", Vector3(47.6, 0, -40.68), -90, &"brechstange")
-	fest("schreibtisch", Vector3(45.2, 0, -45.4), 0, Vector3(1.6, 0.76, 0.76)); notiz("winter1", Vector3(44.8, 0.76, -45.3), 15); modell("schlafplatz", Vector3(35.0, 0, -44.6), 0, "Lager"); notiz("jonas", Vector3(35.6, 0.006, -43.8), -30); ding(&"kanister", Vector3(35.9, 0, -45.3)); ding(&"tee", Vector3(35.7, 0, -44.5))
+	fest("schreibtisch", Vector3(45.2, 0, -45.4), 0, Vector3(1.6, 0.76, 0.76)); notiz("winter1", Vector3(44.8, 0.76, -45.3), 15); notiz("raupe", Vector3(45.4, 0.76, -45.35), -12); modell("schlafplatz", Vector3(35.0, 0, -44.6), 0, "Lager"); notiz("jonas", Vector3(35.6, 0.006, -43.8), -30); ding(&"kanister", Vector3(35.9, 0, -45.3)); ding(&"tee", Vector3(35.7, 0, -44.5))
+
+	var ra := StaticBody3D.new(); ra.set_script(load("res://skripte/schneeraupe.gd")); dazu(ra, "Schneeraupe", Vector3(38.0, 0, -41.0), Vector3.ZERO); var rm: Node3D = load("res://modelle/schneeraupe.glb").instantiate(); dazu(rm, "Modell", Vector3.ZERO, Vector3.ZERO, ra)
+	for q: Array in [[Vector3(0, 0.7, -0.1), Vector3(2.9, 1.4, 3.9)], [Vector3(0, 2.0, 0.4), Vector3(1.9, 1.2, 1.7)], [Vector3(0, 0.6, 2.3), Vector3(3.2, 1.2, 0.4)]]: var c := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = q[1]; c.shape = b; dazu(c, "Form", q[0], Vector3.ZERO, ra)
 
 ## Was herumsteht und liegt: gibt den Hallen Alter und Geschichte. [Modell, x, y, z, Drehung, fest?]
 const DEKO := [

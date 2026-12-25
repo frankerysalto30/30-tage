@@ -14,6 +14,7 @@ var zustand := Zustand.new()
 var zaehler := {"koffer": 0, "gebaut": 0, "zerlegt": 0, "gegessen": 0, "besiegt": 0}
 var herkunft: StringName = &""
 var staerken: Array = []
+var wohl := {}                  # Gericht -> Stunde, bis zu der es noch wirkt
 var offene_wahl := 0            # so viele Staerken darf man noch aussuchen
 var kraft := {}                 # alles zusammengerechnet
 var _gerettet := 0              # an diesem Tag hat "Nicht heute" schon geholfen
@@ -74,7 +75,9 @@ func _ready() -> void:
 
 ## Herkunft + Staerken + Regeln der Runde
 func _neu_rechnen() -> void:
-	kraft = Figuren.rechne(herkunft, staerken); kraft["heilung"] = welt.regel("heilung", 1.0); kraft["essen_satt"] = kraft.get("essen", 1.0); zustand.kraft = kraft; _hunger(); _traglast()
+	kraft = Figuren.rechne(herkunft, staerken)
+	for g: StringName in wohl: var w: Dictionary = Kochstelle.GERICHTE[g][4]; for k: String in w: kraft[k] = kraft.get(k, 0.0) + w[k] if k in Figuren.PLUS else kraft.get(k, 1.0) * w[k]
+	kraft["heilung"] = welt.regel("heilung", 1.0); kraft["essen_satt"] = kraft.get("essen", 1.0); zustand.kraft = kraft; _hunger(); _traglast()
 func kr(was: String) -> float: return kraft.get(was, 0.0 if was in Figuren.PLUS else 1.0)
 ## Neue Runde: Figur, Startgepaeck, persoenliche Geschichte
 func beginne() -> void:
@@ -125,7 +128,7 @@ func _process(dt: float) -> void:
 		_herz -= dt
 		if _herz <= 0: _herz = 0.95; ton("herz", -14.0 + (30 - zustand.gesundheit) * 0.25)
 	_sicher -= dt
-	if _sicher <= 0: _sicher = 5.0; Netz.figurstand()
+	if _sicher <= 0: _sicher = 5.0; _wohl_pruefen(); Netz.figurstand()
 
 func _physics_process(dt: float) -> void:
 	var r := Vector2.ZERO
@@ -367,6 +370,7 @@ func schiesse(a: StringName, d: Dictionary) -> void:
 func vergehen(h: float, luft: float) -> void:
 	if not lebt or liegt: return
 	if schlaeft: luft += 5.0 # Unterlage und Decke
+	var hund: Hund = Netz.runde.hund(); if schlaeft and hund and hund.zahm() and hund.global_position.distance_to(global_position) < 3.5: luft += 3.5
 	zustand.vergehen(h, luft, schlaeft, _rennt and not schlaeft)
 	if lampe.visible: zustand.lampe = maxf(zustand.lampe - 9.0 * h * kr("lampe"), 0)
 	if zustand.gesundheit <= 0: umfallen()
@@ -407,7 +411,7 @@ func netz_aufhelfen(wer: String) -> void:
 func netz_morgen(tag: int, ort: Vector3) -> void:
 	if not lebt:
 		lebt = true; collision_layer = 4; zustand = Zustand.new(); _neu_rechnen(); zustand.gesundheit = 45; zustand.satt = 40; zustand.waerme = 60; global_position = ort + Vector3(randf_range(-1, 1), 0.1, randf_range(-1, 1)); velocity = Vector3.ZERO; reset_physics_interpolation(); hud.tot(false); bedienbar = true
-	if schlaeft: aufwachen(""); var bett: StringName = {"Tower": &"tower", "Gepäckkeller": &"keller", "Flugzeugkabine": &"kabine"}.get(zaehler.get("schlaf", ""), &""); if bett != &"": Profil.erfolg(bett)
+	if schlaeft: var l := welt.behaglich(global_position); _ausgeschlafen.call_deferred(l); aufwachen(""); var bett: StringName = {"Tower": &"tower", "Gepäckkeller": &"keller", "Flugzeugkabine": &"kabine"}.get(zaehler.get("schlaf", ""), &""); if bett != &"": Profil.erfolg(bett)
 	offene_wahl += 1; hud.neuer_tag(tag); Netz.figurstand(); Profil.erlebt(tag)
 
 func nutze(art: StringName) -> void:
@@ -473,6 +477,20 @@ func zeige_koffer(k: Node) -> void:
 func netz_aufgehoben(art: StringName) -> void:
 	netz_bekommen([art]); ton("nehmen")
 	meldung("%s eingesteckt" % Beute.daten(art).name if not Beute.daten(art).has("patronen") else "%d × %s" % [Beute.daten(art).patronen, Beute.daten(art).name])
+func netz_gegessen(g: StringName) -> void:
+	var d: Array = Kochstelle.GERICHTE[g]; var w: Dictionary = d[3]; zustand.satt = minf(zustand.satt + w.get("satt", 0) * kr("essen"), 100); zustand.waerme = minf(zustand.waerme + w.get("waerme", 0), 100); zustand.gesundheit = minf(zustand.gesundheit + w.get("gesundheit", 0) * kr("heil"), 100)
+	zaehler.gegessen += 1; wohl[g] = welt.stunde + d[5]; _neu_rechnen(); ton("essen", -8); meldung("%s. %s, %d Stunden lang." % [d[0], d[6], int(d[5])])
+func _wohl_pruefen() -> void:
+	for g: StringName in wohl.keys(): if welt.stunde > wohl[g]: wohl.erase(g); _neu_rechnen(); meldung("%s wirkt nicht mehr." % Kochstelle.GERICHTE[g][0])
+## Morgens nach einer Nacht im eigenen Lager
+func _ausgeschlafen(l: Array) -> void:
+	var n := l.size(); if n < 3: return
+	zustand.gesundheit = minf(zustand.gesundheit + 12 * n, 100); ausdauer = 100; zaehler["gemuetlich"] = maxi(zaehler.get("gemuetlich", 0), n); Profil.gemuetlich(n)
+	if n >= 5 and zaehler.get("ausgeschlafen", 0) == 0: zaehler["ausgeschlafen"] = 1; offene_wahl += 1; meldung("So gut hast du hier noch nie geschlafen. Eine Stärke mehr zum Aussuchen (%s)." % Einstellungen.taste("wahl"))
+	else: meldung("Gut geschlafen. Gemütlichkeit %d von %d: %s." % [n, Welt.BEHAGLICH.size(), ", ".join(l)])
+func netz_geweckt(t: String) -> void: if schlaeft: aufwachen(t)
+## Ein Hund macht alles etwas besser
+func gestreichelt() -> void: zustand.waerme = minf(zustand.waerme + 4, 100); ausdauer = 100; ton("streicheln", -14)
 func netz_meldung(t: String) -> void: meldung(t)
 func netz_ende(wie: String) -> void: hud.ende(wie)
 
@@ -493,9 +511,9 @@ func ablegen(art: StringName) -> void:
 
 # ---- Speichern ----
 func merken() -> Dictionary:
-	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "gerettet": _gerettet}
+	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "gerettet": _gerettet, "wohl": wohl}
 func erinnern(d: Dictionary) -> void:
-	herkunft = d.get("herkunft", &""); staerken = d.get("staerken", []); offene_wahl = d.get("wahl", 0); _gerettet = d.get("gerettet", 0); _neu_rechnen()
+	herkunft = d.get("herkunft", &""); staerken = d.get("staerken", []); offene_wahl = d.get("wahl", 0); _gerettet = d.get("gerettet", 0); wohl = d.get("wohl", {}); _neu_rechnen()
 	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); _traglast(); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
 	patronen.merge(d.patronen, true); magazin = d.magazin; aufsaetze = d.get("aufsaetze", {}); gesperrt = d.get("gesperrt", []); guertel.assign(d.guertel); guertel.resize(3); zaehler.merge(d.zaehler, true)
 	global_position = d.ort + Vector3(0, 0.05, 0); _blick = d.blick; velocity = Vector3.ZERO; reset_physics_interpolation(); inventar.geaendert.emit()
