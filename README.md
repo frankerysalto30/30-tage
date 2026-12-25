@@ -4,6 +4,14 @@ Koop-Survival am eingeschneiten Flughafen. In Arbeit. Allein oder mit bis zu vie
 
 **Spielen (Windows):** [Starter herunterladen](https://github.com/frankerysalto30/30-tage/releases/latest/download/30Tage_Starter.zip), entpacken, `30Tage.exe` starten. Der Starter holt sich bei jedem Start die neueste Version.
 
+## Mit einer KI weiterarbeiten
+
+Jede KI beginnt mit [AGENTS.md](AGENTS.md). Zum Start genügt dieser Satz:
+
+> Arbeite an https://github.com/frankerysalto30/30-tage weiter. Lies zuerst AGENTS.md und docs/STAND.md, sag mir kurz, wo wir stehen, und trage am Ende deinen Fortschritt ein.
+
+[Aktueller Stand](docs/STAND.md) · [Entscheidungen](docs/ENTSCHEIDUNGEN.md) · [Konzept](docs/KONZEPT.md) · [Ideen](docs/IDEEN.md) · [Fortschrittsbuch](docs/FORTSCHRITT.md) · [Technik](docs/TECHNIK.md)
+
 ## Entwickeln
 
 
