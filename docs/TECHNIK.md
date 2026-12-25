@@ -1,0 +1,60 @@
+# Technik
+
+Welche Datei wofür da ist, steht im [README](../README.md). Hier steht, wie man arbeitet und worüber man stolpert.
+
+## Einrichten
+- **Godot 4.7.2** (Standard, nicht .NET) als Befehl `godot`. Genau diese Version, sonst ändert Godot viele Dateien. Download und Prüfsumme stehen in `.github/workflows/version.yml`.
+- Nach dem Klonen einmal `godot --headless --path . --import`. Der Ordner `.godot` ist nicht im Repository.
+- Nur zum Neuerzeugen von Inhalten: Python 3 mit numpy und Pillow, Blender 4.0. Alle fertigen Texturen, Modelle und Töne liegen im Repository.
+
+## Befehle
+| Zweck | Befehl |
+|---|---|
+| Alle Tests | `sh werkzeuge/pruefen.sh` |
+| Einzelne Tests | `sh werkzeuge/pruefen.sh etappe5 koop` |
+| Bilder aus dem Spiel | `sh werkzeuge/fotos.sh halle vorfeld`, Ergebnis in `bau/fotos` |
+| Karte neu bauen | `godot --headless --path . -s werkzeuge/2_raum.gd` („gespeichert: 0“ heißt gelungen) |
+| Nach neuen Texturen, Modellen, Tönen | `sh werkzeuge/neu_einlesen.sh`, bei Modellen in der Karte danach `2_raum.gd` |
+| Alles neu erzeugen | `sh werkzeuge/alles_bauen.sh` (dauert lange, selten nötig) |
+
+Die Befehle sind für Linux. Unter Windows laufen sie in Git Bash, falls `godot` im Suchpfad liegt (nicht ausprobiert).
+
+## Veröffentlichen
+Push auf `main` → GitHub testet, baut für Windows, veröffentlicht als `v<Nummer>` → der Starter lädt es. Der Commit-Titel wird zum Text der Version, zum Beispiel `Version 9: …`. Schlägt ein Test fehl, erscheint nichts. Ein neues Testprogramm muss in `version.yml` **und** `werkzeuge/pruefen.sh` stehen.
+Änderungen nur an Markdown-Dateien und `docs/` lösen keinen Bau aus. Wer nur Werkzeuge ändert, schreibt `[skip ci]` in den Commit.
+
+## Aufbau
+- **Die Karte entsteht aus Code:** `werkzeuge/2_raum.gd` schreibt `szenen/raum.tscn`. Änderungen an der Szene von Hand gehen beim nächsten Lauf verloren, also im Skript ändern.
+- **Materialien** ebenso: `werkzeuge/1_materialien.gd` schreibt `materialien/*.tres`. Die `.gdshader` sind von Hand geschrieben.
+- **Feste Orte** (Posten, Verstecke, Ereignisse) stehen als Koordinaten in `raum.gd`, `ereignisse.gd`, `hund.gd` und in den Tests. Wer etwas Großes aufstellt, sucht dort nach Punkten an derselben Stelle.
+- **Physik-Ebenen:** 1 Welt, 2 Gegenstände, 4 Spieler, 8 nur benutzbar, 16 Gegner, 32 Türen.
+- **Benutzbare Dinge** haben `hinweis(sp)`, `dauer()`, `beginnt()`, `benutzen(sp)`, `zweit(sp)`, `zerlegen(sp)`. Beginnt der Hinweis mit `!`, geht es gerade nicht.
+
+### Zusammen spielen und Speichern
+Der Host entscheidet. Allein läuft derselbe Weg. Jede neue Funktion muss so gebaut werden:
+- `Netz.bitte(objekt, "nimm", [..])` ruft beim Host `objekt.host_nimm(id, ..)` auf.
+- `Netz.stand(objekt)` schickt `merken()` an alle, dort läuft `erinnern()`. Dinge in der Gruppe `merkbar` werden so auch gespeichert.
+- `Netz.erzeuge(typ, art, ort, dreh, extra)` und `Netz.entferne(ding)` für Dinge, die erst im Spiel entstehen. Neue Typen in `raum.gd`, Funktion `dyn`.
+- `Netz.zeige("name", [..])` ruft bei allen `raum.zeige_name(..)` auf, für Töne und Effekte.
+- `Netz.an(id, "name", [..])` ruft bei einer Figur `netz_name(..)` auf, `Netz.melde(text)` schreibt allen eine Meldung.
+- Bei Änderungen, die alte Spielstände unbrauchbar machen: `FORMAT` in `netz.gd` erhöhen.
+
+## Prüfen
+- `SPIEL_TEST=1` schaltet Zufallsereignisse und die gespeicherte Figur aus. `pruefen.sh` setzt es und gibt jedem Test einen eigenen Datenordner.
+- Neue Funktionen brauchen eigene Prüfungen, am besten ein neues `test_etappe9.gd` nach dem Muster von `test_etappe8.gd`.
+- Was man sieht, auch ansehen: Bilder machen und wirklich betrachten.
+- Harmlos: Meldungen über nicht freigegebene Objekte beim Beenden und `Parameter "material" is null` in Läufen ohne Bildschirm.
+- Ohne Grafikkarte ist das Fotografieren langsam. Höchstens zwei Läufe mit Bild gleichzeitig, sonst reicht der Speicher womöglich nicht.
+
+## Fallen
+- Skripte, die mit `-s` starten, dürfen Klassen, die `Netz`, `Profil` oder `Einstellungen` benutzen, nicht direkt nennen. Mit `load("res://…")` holen.
+- `:=` scheitert, wenn der Wert keinen bekannten Typ hat. Dann Typ hinschreiben oder `=` benutzen.
+- In einer Zeile wie `if a: b; c` gehört alles nach dem Doppelpunkt zur Bedingung.
+- `feuertonne.gd` hat keinen `class_name`, als Typ also `Node3D` benutzen.
+- `toene_erzeugen.py` und `3_symbole.gd` erzeugen auch bestehende Dateien leicht anders. Unbeteiligte danach mit `git checkout -- <datei>` zurückholen.
+- Der Keller liegt etwa auf Höhe -3,4, das Erdgeschoss auf 0, die Lounge auf 4, die Towerkanzel auf 9,25. Vieles prüft die Höhe, um Stockwerke zu trennen.
+- Der Hund kommt nicht über das Gepäckband und springt deshalb, wenn er feststeckt.
+- Poly Haven: `werkzeuge/scans_liste.py` nennt die Scans, `scans_holen.py` lädt sie. Für die Anfragen einen allgemeinen Programmnamen benutzen, keine persönlichen Angaben.
+
+## Schreibstil im Code
+Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar ist. Bezeichner ohne Umlaute, Texte für Spieler mit Umlauten.

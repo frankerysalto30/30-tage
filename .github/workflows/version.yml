@@ -4,6 +4,8 @@ name: Neue Version
 on:
   push:
     branches: [main]
+    # Reine Textaenderungen (Dokumentation fuer die naechste KI) ergeben keine neue Spielversion
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 permissions:
   contents: write
