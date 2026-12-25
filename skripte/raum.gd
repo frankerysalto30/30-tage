@@ -13,17 +13,18 @@ var _gegner_takt := 0.0
 var _spuren: Array[Node3D] = []
 var zufall := RandomNumberGenerator.new()
 var auftraege: Auftraege
+var ereignisse: Ereignisse
 
 func _ready() -> void:
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
 	var nav := NavigationRegion3D.new(); nav.name = "Wege"; add_child(nav)
-	auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
+	auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); ereignisse = Ereignisse.new(); ereignisse.name = "Ereignisse"; add_child(ereignisse); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
 	Netz.bereit(self, $Spieler); $Welt.morgen.connect(_neuer_tag)
 	if Netz.host():
 		if Netz.laden: _fortsetzen.call_deferred()
-		else: _verteilen()
+		else: _verteilen(); $Spieler.beginne.call_deferred()
 		_neu_backen = 0.1
 	set_deferred("laeuft", true)
 
@@ -36,9 +37,17 @@ func _deko_ferne() -> void:
 
 func _verteilen() -> void:
 	var alle := get_tree().get_nodes_in_group("behaelter")
-	for k: Behaelter in alle: k.fuellen(zufall)
+	for k: Behaelter in alle: k.fuellen(zufall, $Welt.regel("beute", 1.0)); _nach_regeln(k)
 	Beute.absichern(get_tree().get_nodes_in_group("koffer"), zufall); _verstecken(alle)
-	for g: StringName in LAGER: _besetzen(g, LAGER[g].zahl)
+	for g: StringName in LAGER: _besetzen(g, LAGER[g].zahl + int($Welt.regel("gegner", 0)))
+## Umstaende: weniger Essen, keine Schusswaffen
+func _nach_regeln(k: Behaelter) -> void:
+	var essen: float = $Welt.regel("essen", 1.0); var faust: bool = $Welt.regel("faust", false); if essen >= 1.0 and not faust: return
+	for i in range(k.inhalt.size() - 1, -1, -1):
+		var a := k.inhalt[i]
+		if essen < 1.0 and Beute.daten(a).get("wirkung", {}).get("satt", 0) >= 8 and zufall.randf() > essen: k.inhalt[i] = [&"metall", &"holz", &"batterien", &"stoff", &"klebeband", &"buch"][zufall.randi() % 6]
+		elif faust and (Waffen.ist_schuss(a) or Waffen.AUFSAETZE.has(a) or Beute.daten(a).has("patronen")): k.inhalt[i] = [&"machete", &"beil", &"verband", &"metall", &"molotow", &"baseballschlaeger"][zufall.randi() % 6]
+	k._auslegen()
 
 ## Die drei Gruppen und wo sie herumlaufen
 const LAGER := {
@@ -71,17 +80,18 @@ func _verstecken(alle: Array) -> void:
 ## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
 func _neuer_tag() -> void:
 	for k: Kiste in get_tree().get_nodes_in_group("lager"):
-		if revier_lebt(k.lager) and k.inhalt.size() < 3: k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); k.geaendert.emit(); Netz.stand(k)
+		if revier_lebt(k.lager) and k.inhalt.size() < 3: k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); _nach_regeln(k); k.geaendert.emit(); Netz.stand(k)
 	var tag: int = $Welt.tag()
 	if tag % 3 == 0:
 		for g: StringName in LAGER: if revier_lebt(g): _besetzen(g, mini(LAGER[g].zahl + tag / 6, 7))
 func _fortsetzen() -> void:
 	laeuft = false; var s := Netz.laden; Netz.laden = {}
-	Netz.einlesen(s)
+	Netz.einlesen(s); $Welt.regeln_lesen()
 	# Orte, die es beim Speichern noch nicht gab
 	for k: Behaelter in get_tree().get_nodes_in_group("behaelter"): if k.tabelle != "" and not s.stand.has(Netz.pfad(k)): k.fuellen(zufall)
 	var f: Dictionary = Netz.gesichert.get(Einstellungen.name_, Netz.gesichert.get(s.host, {}))
 	if f: $Spieler.erinnern(f)
+	else: $Spieler.beginne()
 	laeuft = true; $Spieler.hud.neuer_tag($Welt.tag())
 
 func _process(dt: float) -> void:
@@ -133,7 +143,7 @@ func _besuch() -> void:
 	var w: Welt = $Welt; var tag := w.tag()
 	if _besuch_um < 0: _besuch_um = (tag - 1) * 24.0 + (zufall.randf_range(13.0, 16.0) if tag == 1 else zufall.randf_range(9.0, 21.0)); if _besuch_um < w.stunde: _besuch_um += 24.0
 	if w.stunde < _besuch_um or w.schnell: return
-	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0)
+	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0) if $Welt.regel("besuch", 1.0) >= 1.0 else maxf(_besuch_um, w.stunde) + zufall.randf_range(9.0, 14.0)
 	var wer: StringName = [&"gestrandete", &"gestrandete", &"arbeiter", &"security"][zufall.randi() % clampi(tag, 1, 4)]
 	if friede(wer): wer = &"arbeiter"
 	# Jeder fuenfte Tag bringt einen grossen Ueberfall
@@ -158,6 +168,10 @@ func dyn(typ: String, art: StringName, extra: Dictionary) -> Node3D:
 		"brand": return Brand.new()
 		"beutel":
 			var k: Koffer = load("res://szenen/koffer.tscn").instantiate(); k.art = Koffer.Art.STOFF; k.farbe = Color(0.13, 0.12, 0.09); k.inhalt.assign(extra.inhalt); return k
+		"besucher":
+			if art == &"geschenk": var ge = load("res://skripte/geschenk.gd").new(); ge.saat = extra.get("saat", 0); ge.inhalt.assign(extra.inhalt); return ge
+			var be := Besucher.new(); be.einrichten(art, extra); return be
+		"notiz": var no := Notiz.new(); no.kennung = art; return no
 		"leiche": var l := Leiche.new(); l.einrichten(art, extra); return l
 		"gegner": var g := Gegner.new(); g.einrichten(art, extra); return g
 	return Node3D.new()

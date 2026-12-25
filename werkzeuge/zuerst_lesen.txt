@@ -13,8 +13,10 @@ E Benutzen (bei Koffern halten)     X halten: leere Koffer und Paletten zerlegen
 B Bauen (Linksklick setzen, R oder Mausrad drehen, Mittelklick Einrasten
   an/aus, Rechtsklick abbrechen)
 1 bis 4 Waffen, 5 Verbinden, 6 Essen, V Fernglas, F Taschenlampe
-Tab Rucksack, Q Gleiches in Kisten legen, M Karte, J Auftraege, Esc Pause
+Tab Rucksack, Q Gleiches in Kisten legen, M Karte, J Auftraege,
+  T Figur und neue Staerke, Esc Pause
 Im Rucksack: Klick hinueberlegen, Umschalt+Klick alle davon,
   Rechtsklick benutzen, Mittelklick merken (bleibt immer im Rucksack)
 
-Ruckelt es? Esc > Grafik > Niedrig.
+Alle Tasten lassen sich unter Einstellungen > Tasten aendern.
+Ruckelt es? Esc > Bild > Grafik > Niedrig.

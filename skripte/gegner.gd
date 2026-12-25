@@ -48,6 +48,8 @@ var _seite := 1.0
 var _schritt := 0.0
 var _sicht_da := false
 var _start := Vector3.ZERO
+var _heim: Array = []          # Posten, solange er unterwegs ist
+var _heim_ab := 0.0
 var _netzlage: Array = []
 var _klemmt := 0.0
 var _unterwegs := false
@@ -66,6 +68,7 @@ func einrichten(g: StringName, extra: Dictionary) -> void:
 	rang = extra.get("rang", &""); _r = RAENGE.get(rang, {})
 	if _r:
 		leben *= _r.leben; if not waffe in _r.waffen: waffe = _r.waffen[variante % _r.waffen.size()]
+	if Waffen.ist_schuss(waffe) and Netz.runde and Netz.runde.get_node("Welt").regel("faust", false): waffe = [&"brechstange", &"baseballschlaeger", &"messer", &"rohrzange"][variante % 4]
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	collision_layer = 16; collision_mask = 1 | 4 | 16 | 32; floor_snap_length = 0.4
 	_form = CollisionShape3D.new(); var k := CapsuleShape3D.new(); k.radius = 0.32; k.height = 1.8; _form.shape = k; _form.position.y = 0.9; add_child(_form)
@@ -108,6 +111,10 @@ func hoert(ort: Vector3, weite: float) -> void:
 	if d > weite or friedlich() or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
 	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 33)): return
 	argwohn = maxf(argwohn, 0.5); suche(ort, weite > 25)
+## Zieht fuer ein paar Stunden woanders hin (Ereignis "auszug")
+func ausflug(ziel: Vector3, bis: float) -> void:
+	if _heim.is_empty(): _heim = posten
+	posten = [ziel, ziel + Vector3(3, 0, 2), ziel - Vector3(3, 0, 1)]; _heim_ab = bis; zustand = Z.STREIFT; _warte = 0; _unterwegs = false
 func suche(ort: Vector3, schnell := false) -> void:
 	if zustand != Z.SUCHT and ahnungslos(): Netz.zeige("ruf", [str(name), 3])
 	zustand = Z.SUCHT; _letzter = ort; _warte = randf_range(5, 9); _unterwegs = schnell; _nav.target_position = ort
@@ -135,7 +142,7 @@ func _physics_process(dt: float) -> void:
 	if not Netz.host(): _folge(dt); return
 	if not Netz.runde.laeuft or not Netz.runde.netz_fertig or Netz.runde.vorbei: return
 	_denk -= dt
-	if _denk <= 0: _denk = 0.15; _wahrnehmen(0.15)
+	if _denk <= 0: _denk = 0.15; _wahrnehmen(0.15); if _heim and Netz.runde.get_node("Welt").stunde > _heim_ab: posten = _heim; _heim = []; _unterwegs = false
 	var tempo := 0.0; var schau := Vector3.ZERO; _pause -= dt; geduckt = false
 	match zustand:
 		Z.WACHT:
@@ -269,10 +276,11 @@ func brennt(feuer: Vector3) -> void:
 	if zustand in [Z.BETAEUBT, Z.FLIEHT]: return
 	var r := global_position - feuer; r.y = 0; suche(global_position + (r if r.length() > 0.2 else Vector3.RIGHT).normalized() * 6, true)
 func _stirbt(id: int) -> void:
-	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z)
+	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z); var faust_: bool = Netz.runde.get_node("Welt").regel("faust", false); if faust_: i = i.filter(func(a: StringName) -> bool: return not Beute.daten(a).has("patronen"))
 	if waffe != &"faust": i.append(waffe)
 	for a: StringName in mehr + _r.get("beute", []): i.append(a)
 	Netz.runde.auftraege.ereignis("besiege", gruppe, id); if rang != &"": Netz.runde.auftraege.ereignis("besiege", rang, id)
+	if rang == &"anfuehrer": Netz.an_alle("erfolg", [&"falk"])
 	Netz.zeige("ruf", [str(name), 9])
 	if id > 0: Netz.an(id, "besiegt", [GRUPPEN[gruppe].name])
 	Netz.entferne(self)

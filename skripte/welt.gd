@@ -5,7 +5,7 @@ extends Node
 signal morgen
 signal strom_weg
 
-const SEKUNDEN_PRO_STUNDE := 30.0   # ein ganzer Tag dauert 12 Minuten
+const SEKUNDEN_PRO_STUNDE := 30.0   # ein ganzer Tag dauert 12 Minuten (wenn die Regeln nichts anderes sagen)
 const START := 8.0
 const LOCH := Vector3(3.9, 0, -9)   # kaputte Scheibe
 const STROM_BIS := 20.0
@@ -18,7 +18,21 @@ var _sonden: Array[ReflectionProbe] = []
 var _wind: AudioStreamPlayer3D
 var _licht_takt := 0.0
 
+## Werte aus den Regeln der Runde (regeln.gd)
+var _regeln := {}
+func regel(k: String, sonst: Variant) -> Variant: return _regeln.get(k, sonst)
+func regeln_lesen() -> void:
+	_regeln = Regeln.rechne(Netz.regeln)
+	if fenster == 0 and regel("auge", 0) != 0 and Netz.tage > 3: fenster = Netz.tage + int(regel("auge", 0))
+	for s in get_tree().get_nodes_in_group("spieler"): s._neu_rechnen()
+func _ereignis(k: StringName) -> bool: var e: Ereignisse = get_parent().ereignisse; return e != null and e.laeuft(k)
+## Notlicht: von 7 bis 20 Uhr, wenn nicht gerade etwas dazwischenkommt
+func _strom_an() -> bool:
+	if regel("stromlos", false) or _ereignis(&"kurzschluss"): return false
+	return uhr() >= 7.0 and uhr() < STROM_BIS or _ereignis(&"generator")
+
 func _ready() -> void:
+	_regeln = Regeln.rechne(Netz.regeln); if regel("auge", 0) != 0 and Netz.tage > 3: fenster = Netz.tage + int(regel("auge", 0))
 	add_to_group("welt"); add_to_group("merkbar")
 	_einrichten.call_deferred()
 
@@ -40,11 +54,11 @@ func _process(dt: float) -> void:
 	if raum.laeuft and not raum.vorbei:
 		if Netz.host():
 			schnell = _alle_schlafen()
-			vergehen(minf(dt * 2.4, 0.1) if schnell else dt / SEKUNDEN_PRO_STUNDE)
+			vergehen(minf(dt * 2.4, 0.1) if schnell else dt / regel("sekunden", SEKUNDEN_PRO_STUNDE))
 			_takt -= dt
 			if _takt <= 0 and Netz.offen: _takt = 0.1 if schnell else 1.0; for z in Netz.dabei: _zeit.rpc_id(z, stunde, schnell)
 		elif not schnell:
-			var h := dt / SEKUNDEN_PRO_STUNDE
+			var h: float = dt / regel("sekunden", SEKUNDEN_PRO_STUNDE)
 			if _voraus < 0.05: vergehen(h); _voraus += h
 	_stimmung(dt); _wetter(dt); _licht_takt -= dt
 	if _licht_takt <= 0: _licht_takt = 0.2; licht(); _zeige_frost()
@@ -59,7 +73,7 @@ func _stimmung(dt: float) -> void:
 	if _stimm <= 0:
 		_stimm = randf_range(14, 38); var a := randf() * TAU; var st := sturm()
 		if drinnen(sp.global_position): get_parent()._klang(sp.global_position + Vector3(cos(a) * 11, 4, sin(a) * 11), ["knarren", "fern", "heulen", "knarren"][randi() % 4], -7.0 + 3.0 * st, 12.0)
-	if _musik == null: _musik = AudioStreamPlayer.new(); _musik.stream = load("res://sounds/musik.wav"); _musik.volume_db = -60; add_child(_musik)
+	if _musik == null: _musik = AudioStreamPlayer.new(); _musik.stream = load("res://sounds/musik.wav"); _musik.volume_db = -60; _musik.bus = &"Musik"; add_child(_musik)
 	# Im Auge des Sturms wird es still, dann hoert man die Musik
 	_musik.volume_db = move_toward(_musik.volume_db, -16.0 if auge() else -60.0, dt * 6)
 	if auge() and not _musik.playing: _musik.play()
@@ -73,7 +87,7 @@ func _alle_schlafen() -> bool:
 	return einer
 func merken() -> Dictionary: return {"stunde": stunde, "fenster": fenster, "verpasst": verpasst, "dicht": dicht}
 func erinnern(d: Dictionary) -> void:
-	fenster = d.fenster; verpasst = d.verpasst; stunde = d.stunde; strom = uhr() >= 7.0 and uhr() < STROM_BIS; licht()
+	fenster = d.fenster; verpasst = d.verpasst; stunde = d.stunde; strom = _strom_an(); licht()
 
 # ---- Das Auge des Sturms: am letzten Tag ist es von 8 bis 16 Uhr still ----
 const AUGE := [8.0, 16.0]
@@ -83,6 +97,8 @@ func fenster_tag() -> int: return fenster if fenster > 0 else Netz.tage
 func auge() -> bool: return tag() == fenster_tag() and uhr() >= AUGE[0] and uhr() < AUGE[1]
 ## 1 = voller Sturm, 0 = windstill
 func sturm() -> float:
+	if _ereignis(&"boee"): return 1.5
+	if _ereignis(&"polarlicht"): return 0.2
 	if tag() != fenster_tag(): return 1.0
 	return 1.0 - smoothstep(7.3, 8.2, uhr()) * (1.0 - smoothstep(15.4, 16.2, uhr())) if uhr() >= 7.0 else 1.0
 ## Verpasst: Die Rueckseite kommt, und in ein paar Tagen dreht das Auge noch einmal vorbei
@@ -102,7 +118,7 @@ func vergehen(h: float) -> void:
 	for f in get_tree().get_nodes_in_group("feuer"): f.brennen(h)
 	for s in get_tree().get_nodes_in_group("spieler"): s.vergehen(h, temperatur(s.global_position)) # nur die eigene Figur; Mitspieler rechnen selbst
 	if Netz.host() and tag() == fenster_tag() and uhr() >= AUGE[1]: _verpasst()
-	var an := uhr() >= 7.0 and uhr() < STROM_BIS
+	var an := _strom_an()
 	if an != strom:
 		strom = an
 		if not strom: strom_weg.emit()
@@ -120,6 +136,7 @@ func _morgen() -> void:
 func draussen() -> float:
 	var t := -16.0 + 9.0 * cos((uhr() - 14.0) / 24.0 * TAU)   # 14 Uhr: -7, 2 Uhr: -25
 	t -= 7.0 * clampf(float(tag() - 1) / maxf(Netz.tage - 1, 1), 0, 1)   # es wird von Tag zu Tag kaelter
+	t += float(regel("kalt", 0.0)) - (9.0 if _ereignis(&"boee") else 0.0)
 	return t - 7.0 * verpasst + 6.0 * (1.0 - sturm())
 
 ## 0 = steht frei in der Halle, 1 = rundum vor Zugluft geschuetzt
@@ -220,11 +237,17 @@ func abdichten() -> void:
 	if _wind: _wind.volume_db = -18
 
 ## Reisst der Sturm auf, sieht man zum ersten Mal den Himmel
-func _himmel(auf: bool, t: float) -> void:
+var _nordlicht: Sky
+var _taghimmel: Sky
+func _himmel(auf: bool, t: float, nord := false) -> void:
+	if nord:
+		if _nordlicht == null: var m := ShaderMaterial.new(); m.shader = load("res://materialien/polarlicht.gdshader"); _nordlicht = Sky.new(); _nordlicht.sky_material = m; _nordlicht.radiance_size = Sky.RADIANCE_SIZE_64; _nordlicht.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+		_umgebung.sky = _nordlicht; _umgebung.background_mode = Environment.BG_SKY; _umgebung.background_energy_multiplier = 1.0; return
+	if _umgebung.sky == _nordlicht: _umgebung.sky = _taghimmel
 	if not auf: _umgebung.background_mode = Environment.BG_COLOR; return
 	if _umgebung.sky == null:
 		var m := ProceduralSkyMaterial.new(); m.sky_top_color = Color(0.13, 0.30, 0.62); m.sky_horizon_color = Color(0.78, 0.83, 0.88); m.sky_curve = 0.12; m.ground_horizon_color = m.sky_horizon_color; m.ground_bottom_color = Color(0.7, 0.75, 0.8); m.sun_angle_max = 12.0
-		var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_64; _umgebung.sky = s
+		var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_64; _umgebung.sky = s; _taghimmel = s
 	_umgebung.background_mode = Environment.BG_SKY; _umgebung.background_energy_multiplier = t
 
 # ---- Draussen: Schnee um die Kamera, Nebel, lauter Wind ----
@@ -244,13 +267,14 @@ func _wetter(dt: float) -> void:
 	var s := get_parent().get_node_or_null("Vorfeld/SchneeSpieler") as GPUParticles3D
 	if s: s.emitting = _draussen > 0.3 and st > 0.2; if s.emitting: s.global_position = kam.global_position + Vector3(-6, 2, 0)
 	_umgebung.fog_enabled = _draussen > 0.01; _umgebung.fog_mode = Environment.FOG_MODE_EXPONENTIAL; _umgebung.fog_density = _draussen * lerpf(0.004, 0.034, st); _umgebung.fog_light_color = _umgebung.background_color; _umgebung.fog_light_energy = _umgebung.background_energy_multiplier; _umgebung.fog_sky_affect = 0.0
+	if _umgebung.sky == _nordlicht and _nordlicht and _umgebung.background_mode == Environment.BG_SKY: _umgebung.fog_density *= 0.4; _umgebung.fog_light_color = Color(0.02, 0.05, 0.06); _umgebung.fog_light_energy = 1.0
 	var w := get_parent().get_node_or_null("Licht/WindDraussen") as AudioStreamPlayer
 	if w: w.volume_db = lerpf(-20.0, -5.0, _draussen) - 16.0 * (1.0 - st)
 
 # ---- Tageslicht ----
 func helligkeit() -> float:
 	var u := uhr()
-	return smoothstep(6.3, 8.3, u) * (1.0 - smoothstep(15.3, 18.2, u))
+	return float(regel("licht", 1.0)) * smoothstep(6.3, 8.3, u) * (1.0 - smoothstep(15.3, 18.2, u))
 
 func licht() -> void:
 	var t := helligkeit()
@@ -268,9 +292,10 @@ func licht() -> void:
 	if _umgebung:
 		_umgebung.background_energy_multiplier = 0.9 * k
 		_umgebung.ambient_light_energy = lerpf(0.035, 0.34, t)
-		_himmel(st < 0.55 and t > 0.05, t)
+		var nord := _ereignis(&"polarlicht"); _himmel(st < 0.55 and (t > 0.05 or nord), t, nord)
+		if nord: _umgebung.ambient_light_energy = maxf(_umgebung.ambient_light_energy, 0.26)
 		_umgebung.background_color = Color(0.50, 0.60, 0.72).lerp(Color(0.36, 0.55, 0.84), klar)
-		_umgebung.ambient_light_color = Color(0.42, 0.52, 0.66) * ton
+		_umgebung.ambient_light_color = Color(0.42, 0.52, 0.66) * ton if not _ereignis(&"polarlicht") or t > 0.3 else Color(0.22, 0.62, 0.46)
 	for sonde: ReflectionProbe in get_tree().get_nodes_in_group("sonde"): sonde.intensity = lerpf(0.04, 1.0, t)
 	var nebel := get_parent().get_node_or_null("Draussen/Schneesturm") as FogVolume
 	if nebel: (nebel.material as FogMaterial).emission = Color(0.50, 0.545, 0.62) * ton * k; (nebel.material as FogMaterial).density = lerpf(0.004, 0.05, st) * (0.35 if _oben else 1.0)
@@ -278,6 +303,6 @@ func licht() -> void:
 	for g: GPUParticles3D in get_tree().get_nodes_in_group("flocken"):
 		var m := (g.draw_pass_1 as QuadMesh).material as StandardMaterial3D
 		if not m.has_meta("farbe"): m.set_meta("farbe", m.albedo_color) # am Material merken: es bleibt bei "Neue Runde" im Speicher
-		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = maxf(st, 0.12)
+		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = clampf(st, 0.12, 1.0)
 	var wehe := load("res://materialien/schnee_draussen.tres") as StandardMaterial3D
 	wehe.emission_energy_multiplier = 0.42 * k * (1.0 - 0.8 * klar)

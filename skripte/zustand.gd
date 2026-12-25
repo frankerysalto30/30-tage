@@ -10,6 +10,7 @@ const SCHADEN_KAELTE := 16.0
 const SCHADEN_HUNGER := 5.0
 const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0, &"rucksack": 0.0, &"handschuhe": 1.5, &"stiefel": 2.5, &"muetze": 1.5}
 
+var kraft := {}               # Herkunft, Staerken und Regeln zusammen (spieler.gd: _neu_rechnen)
 var hunger := 1.0             # in langen Runden weniger, sonst reicht der Flughafen nicht
 var satt := 65.0
 var waerme := 80.0
@@ -27,7 +28,7 @@ func wunde() -> void: _wund = 2.0
 var _wund := 0.0
 
 func kleidung() -> float:
-	var s := 0.0
+	var s: float = kraft.get("warm", 0.0)
 	for k in an: s += WARM[k]
 	return s
 
@@ -42,13 +43,13 @@ func vergehen(h: float, luft: float, schlaeft := false, rennt := false) -> void:
 	if waerme <= 0: g -= SCHADEN_KAELTE; grund = "erfroren"
 	if satt <= 0: g -= SCHADEN_HUNGER; if waerme > 0: grund = "verhungert"
 	_wund = maxf(_wund - h, 0)
-	if g == 0 and _wund <= 0 and satt > 40 and waerme > 40: g = 3.0 if schlaeft else 1.5
+	if g == 0 and _wund <= 0 and satt > 40 and waerme > 40: g = ((3.0 if schlaeft else 1.5) + kraft.get("regen", 0.0)) * kraft.get("heilung", 1.0)
 	gesundheit = clampf(gesundheit + g * h, 0, 100)
 
 ## Wirkung eines Gegenstands. warm = es brennt ein Feuer in der Naehe.
 func nutze(art: StringName, warm: bool) -> void:
 	var w: Dictionary = Beute.daten(art).get("wirkung", {})
-	satt = minf(satt + w.get("satt", 0), 100)
+	satt = minf(satt + w.get("satt", 0) * kraft.get("essen_satt", 1.0), 100)
 	waerme = minf(waerme + w.get("waerme", 0) + (w.get("heiss", 0) if warm else 0), 100)
-	gesundheit = minf(gesundheit + w.get("gesundheit", 0), 100)
+	gesundheit = minf(gesundheit + w.get("gesundheit", 0) * kraft.get("heil", 1.0), 100)
 	if w.has("lampe"): lampe = 100

@@ -42,7 +42,11 @@ func _suchzeit() -> float: return (suchzeit if schloss == &"" or Netz.ich and _l
 func beginnt() -> void: _ton(geraeusch)
 func benutzen(sp: Node) -> void:
 	if offen: sp.zeige_koffer(self); return
-	sp.zaehler.koffer += 1; Netz.bitte(self, "oeffne", [_leise(sp)]); sp.zeige_koffer.call_deferred(self)
+	sp.zaehler.koffer += 1; _mehr(sp); Netz.bitte(self, "oeffne", [_leise(sp)]); sp.zeige_koffer.call_deferred(self)
+## Spuernase: manchmal steckt noch etwas im Futter
+func _mehr(sp: Node) -> void:
+	if tabelle == "" or randf() > sp.kr("beute"): return
+	var z := RandomNumberGenerator.new(); z.randomize(); var a: StringName = Beute.wuerfle(tabelle, z)[0]; sp.netz_bekommen([a]); sp.meldung("Ganz unten steckt noch etwas: " + Beute.daten(a).name)
 func zweit(_sp: Node) -> String: return ""
 
 # ---- Entscheidet der Host ----

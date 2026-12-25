@@ -59,6 +59,15 @@ const ARTEN := {
 	&"gas": {"name": "Gaskartusche", "kg": 1.5, "modell": "gas", "info": "Brennt vier Stunden in der Feuertonne."},
 	&"bolzenschneider": {"name": "Bolzenschneider", "kg": 2.2, "modell": "bolzenschneider", "info": "Öffnet verschlossene Kisten schnell und fast lautlos."},
 	&"kinderbuch": {"name": "Kinderbuch mit Widmung", "kg": 0.3, "modell": "buch", "info": "„Für Lina, damit das Warten kürzer wird.“"},
+	&"telefon": {"name": "Altes Mobiltelefon", "kg": 0.2, "modell": "powerbank", "info": "Fünf Anrufe in Abwesenheit: „Zuhause“."},
+	&"a_postkarte": {"name": "Stapel Postkarten", "kg": 0.1, "modell": "buch", "info": "Jemandes Andenken."},
+	&"a_rezepte": {"name": "Rezeptheft", "kg": 0.2, "modell": "buch", "info": "Jemandes Andenken."},
+	&"a_schluessel": {"name": "Zehnerschlüssel, blauer Griff", "kg": 0.3, "modell": "multitool", "info": "Jemandes Andenken."},
+	&"a_abzeichen": {"name": "Abzeichen vom Rettungsdienst", "kg": 0.05, "modell": "karte", "info": "Jemandes Andenken."},
+	&"a_schluesselbund": {"name": "Schlüsselbund mit Bär", "kg": 0.2, "modell": "multitool", "info": "Jemandes Andenken."},
+	&"a_foto": {"name": "Gipfelfoto", "kg": 0.05, "modell": "karte", "info": "Jemandes Andenken."},
+	&"a_uhr": {"name": "Taschenuhr mit Gravur", "kg": 0.1, "modell": "feuerzeug", "info": "Jemandes Andenken."},
+	&"a_flugbuch": {"name": "Flugbuch", "kg": 0.3, "modell": "buch", "info": "Jemandes Andenken."},
 	&"schokolade": {"name": "Schokolade", "kg": 0.1, "modell": "schokolade", "info": "Zartbitter, zollfrei.", "nutzen": "Essen", "wirkung": {"satt": 14, "waerme": 4}},
 	&"rucksack": {"name": "Trekkingrucksack", "kg": 1.2, "modell": "rucksack", "info": "Aufgesetzt trägst du 6 kg mehr.", "nutzen": "Aufsetzen"},
 	&"karte": {"name": "Zugangskarte", "kg": 0.02, "modell": "karte", "info": "Security, Stufe 3. Öffnet Container 7 in der Fracht."},
@@ -106,7 +115,7 @@ const TABELLEN := {
 const STUFEN := {
 	1: [&"verband", &"multitool", &"messer", &"rohrzange", &"baseballschlaeger", &"beil", &"stiefel", &"jacke", &"taser", &"munition", &"schrot", &"brechstange", &"molotow", &"gas", &"tee", &"hockeyschlaeger", &"rucksack", &"fernglas"],
 	2: [&"weste", &"pistole", &"schrotflinte", &"armbrust", &"machete", &"feueraxt", &"vorschlaghammer", &"bolzenschneider", &"grossmagazin", &"leuchtpunkt", &"patronen_jagd", &"kanister"],
-	3: [&"sturmgewehr", &"mp", &"jagdgewehr", &"katana", &"schalldaempfer", &"karte", &"batterie", &"zuendkerzen", &"hydraulik", &"enteiser", &"kinderbuch"],
+	3: [&"sturmgewehr", &"mp", &"jagdgewehr", &"katana", &"schalldaempfer", &"karte", &"batterie", &"zuendkerzen", &"hydraulik", &"enteiser", &"kinderbuch", &"telefon", &"a_postkarte", &"a_rezepte", &"a_schluessel", &"a_abzeichen", &"a_schluesselbund", &"a_foto", &"a_uhr", &"a_flugbuch"],
 }
 const STUFENFARBE := [Color(0.42, 0.45, 0.48), Color(0.40, 0.68, 0.45), Color(0.32, 0.58, 0.88), Color(0.93, 0.66, 0.18)]
 func stufe(a: StringName) -> int:

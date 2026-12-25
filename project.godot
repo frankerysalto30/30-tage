@@ -19,6 +19,7 @@ buses/default_bus_layout=""
 Beute="*res://skripte/beute.gd"
 Logbuch="*res://skripte/logbuch.gd"
 Einstellungen="*res://skripte/einstellungen.gd"
+Profil="*res://skripte/profil.gd"
 Netz="*res://skripte/netz.gd"
 
 [display]

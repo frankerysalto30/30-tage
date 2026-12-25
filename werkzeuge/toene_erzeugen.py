@@ -57,3 +57,7 @@ for i, akk in enumerate(((55, 110, 164.8, 220, 261.6), (43.65, 87.3, 130.8, 220,
 x = m / np.abs(m).max() * .5
 with wave.open(f"{S}/musik.wav", "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(SR); f.writeframes((x * 32767).astype("<i2").tobytes())
 wav("schuss_leise", hall(.8 * band(int(SR * .22), 500, 4200) * np.exp(-t(.22) * 46) + .5 * band(int(SR * .22), 90, 420) * np.exp(-t(.22) * 30), .5, .06), .5)
+# Altes Mobiltelefon: zwei kurze Laeufe, dann Pause
+def piep(f, d): q = t(d); return (np.sign(np.sin(2 * np.pi * f * q)) * .35 + np.sin(2 * np.pi * f * q)) * np.minimum(1, np.minimum(q * 200, (d - q) * 200))
+lauf = [(i * .12, piep(f, .11), .8) for i, f in enumerate((1319, 1175, 740, 831, 1109, 988, 587, 659, 988, 880, 554, 659, 880))]
+wav("telefon", reihe(lauf + [(a + 1.9, b, g) for a, b, g in lauf], 5.4), .5)

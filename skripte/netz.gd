@@ -22,6 +22,7 @@ var ich: Spieler
 var namen := {}                  # id -> Name
 var dabei: Array[int] = []       # Mitspieler, die fertig geladen haben (nur Host)
 var figuren := {}                # id -> Mitspieler
+var regeln := {}                 # Schwierigkeit, Beute, Tageslaenge, Umstand (siehe regeln.gd)
 var tage := 10                   # Laenge der Runde
 var offen := false               # koennen Mitspieler dazukommen?
 var laden := {}                  # Spielstand, der beim Start eingelesen wird
@@ -53,9 +54,9 @@ func id() -> int: return multiplayer.get_unique_id()
 func allein() -> bool: return not offen and host()
 
 # ---------- Eroeffnen, beitreten, verlassen ----------
-func neu(tage_: int, stand_ := {}, mit_anderen := false) -> bool:
+func neu(tage_: int, stand_ := {}, mit_anderen := false, regeln_ := {}) -> bool:
 	if mit_anderen and not oeffnen(): return false
-	tage = tage_; laden = stand_; gesichert = stand_.get("figuren", {}) if stand_ else {}
+	tage = tage_; regeln = stand_.get("regeln", {}) if stand_ else regeln_; laden = stand_; gesichert = stand_.get("figuren", {}) if stand_ else {}
 	_leeren(); namen = {1: Einstellungen.name_}
 	get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
 	return true
@@ -162,10 +163,10 @@ func _process(dt: float) -> void:
 	if v != version(): _abgelehnt.rpc_id(z, "Verschiedene Versionen (%s und %s). Bitte beide das Spiel über den Starter neu starten." % [version(), v]); return
 	name_ = name_.strip_edges().left(16)
 	while name_ in namen.values() or name_ == "": name_ += "2"
-	namen[z] = name_; _lade.rpc_id(z, tage, name_)
+	namen[z] = name_; _lade.rpc_id(z, tage, regeln, name_)
 @rpc("authority", "reliable") func _abgelehnt(t: String) -> void: verlassen(); hinweis.emit(t)
-@rpc("authority", "reliable") func _lade(tage_: int, _name: String) -> void:
-	_leeren(); tage = tage_; laden = {}; get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
+@rpc("authority", "reliable") func _lade(tage_: int, regeln_: Dictionary, _name: String) -> void:
+	_leeren(); tage = tage_; regeln = regeln_; laden = {}; get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
 ## Die Karte ist geladen. Als Gast jetzt den Stand vom Host holen.
 func bereit(r: Node3D, sp: Spieler) -> void:
 	runde = r; ich = sp
@@ -179,7 +180,8 @@ func bereit(r: Node3D, sp: Spieler) -> void:
 	_wer(namen); melde("%s ist dabei." % namen[z])
 @rpc("authority", "reliable") func _schnappschuss(s: Dictionary, namen_: Dictionary, figur: Dictionary) -> void:
 	if runde == null: return
-	namen = namen_; einlesen(s); if figur: ich.erinnern(figur)
+	namen = namen_; einlesen(s); runde.get_node("Welt").regeln_lesen(); if figur: ich.erinnern(figur)
+	else: ich.beginne()
 	geaendert.emit()
 @rpc("authority", "reliable") func _wer(n: Dictionary) -> void:
 	namen = n
@@ -269,7 +271,7 @@ func schnappschuss() -> Dictionary:
 	for k: Node3D in runde.get_node("Dynamik").get_children():
 		if not k.is_queued_for_deletion() and k.has_meta("dyn"): d.append([str(k.name)] + k.get_meta("dyn") + [k.position, k.rotation.y])
 	for k in get_tree().get_nodes_in_group("merkbar"): if not k.is_queued_for_deletion(): s[pfad(k)] = k.merken()
-	return {"weg": weg, "dyn": d, "stand": s, "zaehler": zaehler, "tage": tage}
+	return {"weg": weg, "dyn": d, "stand": s, "zaehler": zaehler, "tage": tage, "regeln": regeln}
 func einlesen(s: Dictionary) -> void:
 	weg.assign(s.weg); zaehler = s.zaehler; tage = s.tage
 	for p in weg: var k := _knoten(p); if k: k.get_parent().remove_child(k); k.queue_free()

@@ -15,7 +15,9 @@ func _sichern() -> void:
 ## true, wenn die Notiz neu ist
 func fund(kennung: String) -> bool:
 	if kennung in notizen: return false
-	notizen.append(kennung); _sichern(); return true
+	notizen.append(kennung); _sichern(); if notizen.size() >= 10: Profil.erfolg(&"notizen10")
+	if notizen.size() >= Geschichte.NOTIZEN.size(): Profil.erfolg(&"notizen")
+	return true
 func runde(tage: int, tag: int, ende: String, besiegt: int) -> void:
 	runden.push_front({"tage": tage, "tag": tag, "ende": ende, "besiegt": besiegt}); runden = runden.slice(0, 40)
 	if ende.begins_with("Entkommen"): fluege += 1

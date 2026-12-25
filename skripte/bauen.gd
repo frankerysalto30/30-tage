@@ -19,6 +19,11 @@ func vorhanden(a: StringName) -> int:
 	var n := sp.inventar.anzahl(a)
 	for k: Kiste in sp.lagerkisten(): n += k.inhalt.count(a)
 	return n
+## Technik und Baumeister sparen je Material ein Stueck, mindestens eins bleibt
+func preis(k: Dictionary) -> Dictionary:
+	var w := int(sp.kr("bau")); if w == 0: return k
+	var n := {}; for a: StringName in k: n[a] = maxi(k[a] - w, 1)
+	return n
 func reicht(k: Dictionary) -> bool:
 	for a: StringName in k:
 		if vorhanden(a) < k[a]: return false
@@ -35,7 +40,7 @@ func werkbank() -> bool: return get_tree().get_nodes_in_group("werkbank").any(fu
 
 func waehle(p: StringName) -> void:
 	abbrechen()
-	if not reicht(Bauwerk.PLAENE[p].kosten): return
+	if not reicht(preis(Bauwerk.PLAENE[p].kosten)): return
 	plan = p; _drehung = 0.0
 	_geist = (load("res://modelle/%s.glb" % Bauwerk.PLAENE[p].get("modell", p)) as PackedScene).instantiate()
 	_geist.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -128,7 +133,7 @@ func _anschluss(ziel: Vector3, m: Vector3) -> Array:
 func setzen() -> bool:
 	if plan == &"" : return false
 	if not _gut: sp.meldung("Hier ist kein Platz."); return false
-	var p := plan; var k: Dictionary = Bauwerk.PLAENE[p].kosten
+	var p := plan; var k := preis(Bauwerk.PLAENE[p].kosten)
 	if not reicht(k): abbrechen(); return false
 	bezahlen(k)
 	Netz.bitte(Netz.runde, "bauen", [p, _geist.global_position, _winkel]); sp.ton("bauen", -4); sp.zaehler.gebaut += 1

@@ -28,12 +28,43 @@ static func knopf(v: Control, t: String, k: Callable) -> Button:
 static func regler(v: Control, t: String, a: float, b: float, w: float, k: Callable) -> void:
 	var h := HBoxContainer.new(); h.custom_minimum_size.y = 44; v.add_child(h); var l := text(t); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
 	var s := HSlider.new(); s.min_value = a; s.max_value = b; s.step = 0.01; s.value = w; s.custom_minimum_size.x = 260; s.size_flags_vertical = Control.SIZE_SHRINK_CENTER; s.value_changed.connect(k); h.add_child(s)
-static func einstellungen(v: Control) -> void:
-	regler(v, "Mausempfindlichkeit", 0.2, 3.0, Einstellungen.maus, func(w: float) -> void: Einstellungen.maus = w)
-	regler(v, "Lautstärke", 0.0, 1.0, Einstellungen.laut, func(w: float) -> void: Einstellungen.laut = w; Einstellungen.anwenden())
-	var h := HBoxContainer.new(); h.custom_minimum_size.y = 48; v.add_child(h); var l := text("Grafik"); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
-	var gr := ButtonGroup.new()
+static func schalter(v: Control, t: String, w: bool, k: Callable) -> void:
+	var f := CheckButton.new(); f.text = t; f.button_pressed = w; f.toggled.connect(k); v.add_child(f)
+static func auswahl(v: Control, t: String, namen: Array, wert: int, k: Callable) -> void:
+	var h := HBoxContainer.new(); h.custom_minimum_size.y = 48; v.add_child(h); var l := text(t); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l); var gr := ButtonGroup.new()
+	for i in namen.size():
+		var b := Button.new(); b.text = namen[i]; b.toggle_mode = true; b.button_group = gr; b.button_pressed = i == wert; b.add_theme_color_override("font_pressed_color", GELB); b.pressed.connect(k.bind(i)); h.add_child(b)
+## Die Einstellungen auf drei Seiten: Spiel, Bild, Tasten
+static func einstellungen(v: Control, hoehe := 470.0) -> void:
+	var kopf := HBoxContainer.new(); kopf.add_theme_constant_override("separation", 8); v.add_child(kopf); var s := ScrollContainer.new(); s.custom_minimum_size = Vector2(588, hoehe); s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
+	var gr := ButtonGroup.new(); var seiten := [["Spiel und Ton", _spiel], ["Bild", _bild], ["Tasten", _tasten]]
 	for i in 3:
-		var b := Button.new(); b.text = Einstellungen.STUFEN[i]; b.toggle_mode = true; b.button_group = gr; b.button_pressed = i == Einstellungen.stufe; b.add_theme_color_override("font_pressed_color", GELB)
-		b.pressed.connect(func() -> void: Einstellungen.stufe = i; Einstellungen.anwenden()); h.add_child(b)
-	var f := CheckButton.new(); f.text = "Vollbild"; f.button_pressed = Einstellungen.vollbild; f.toggled.connect(func(w: bool) -> void: Einstellungen.vollbild = w; Einstellungen.anwenden()); v.add_child(f)
+		var b := Button.new(); b.text = seiten[i][0]; b.toggle_mode = true; b.button_group = gr; b.button_pressed = i == 0; b.add_theme_color_override("font_pressed_color", GELB); b.pressed.connect(func() -> void: _seite(s, seiten[i][1])); kopf.add_child(b)
+	_seite(s, _spiel)
+static func _seite(s: ScrollContainer, k: Callable) -> void:
+	for x in s.get_children(): s.remove_child(x); x.queue_free()
+	var v := VBoxContainer.new(); v.size_flags_horizontal = Control.SIZE_EXPAND_FILL; v.add_theme_constant_override("separation", 4); s.add_child(v); k.call(v)
+static func _spiel(v: Control) -> void:
+	var e := Einstellungen
+	regler(v, "Mausempfindlichkeit", 0.2, 3.0, e.maus, func(w: float) -> void: e.maus = w)
+	regler(v, "Lautstärke", 0.0, 1.0, e.laut, func(w: float) -> void: e.laut = w; e.anwenden())
+	regler(v, "Musik", 0.0, 1.0, e.musik, func(w: float) -> void: e.musik = w; e.anwenden())
+	regler(v, "Kopfbewegung beim Gehen", 0.0, 1.0, e.wackeln, func(w: float) -> void: e.wackeln = w)
+	schalter(v, "Ducken umschalten statt halten", e.ducken_schalten, func(w: bool) -> void: e.ducken_schalten = w)
+	schalter(v, "Maus oben und unten vertauschen", e.umgekehrt, func(w: bool) -> void: e.umgekehrt = w)
+	schalter(v, "Tastenhilfe anzeigen", e.hilfe, func(w: bool) -> void: e.hilfe = w)
+static func _bild(v: Control) -> void:
+	var e := Einstellungen
+	auswahl(v, "Grafik", e.STUFEN, e.stufe, func(i: int) -> void: e.stufe = i; e.anwenden())
+	schalter(v, "Vollbild", e.vollbild, func(w: bool) -> void: e.vollbild = w; e.anwenden())
+	regler(v, "Helligkeit", 0.6, 1.8, e.hell, func(w: float) -> void: e.hell = w; e.anwenden())
+	regler(v, "Sichtfeld", 55, 100, e.sichtfeld, func(w: float) -> void: e.sichtfeld = w)
+	regler(v, "Schärfe (weniger = flüssiger)", 0.5, 1.0, e.schaerfe, func(w: float) -> void: e.schaerfe = w; e.anwenden())
+	regler(v, "Größe der Anzeige", 0.8, 1.3, e.anzeige, func(w: float) -> void: e.anzeige = w)
+	auswahl(v, "Bilder pro Sekunde", ["Bildschirm", "60", "90", "144", "Frei"], maxi(e.BILDER.find(e.bilder), 0), func(i: int) -> void: e.bilder = e.BILDER[i]; e.anwenden())
+static func _tasten(v: Control) -> void:
+	v.add_child(text("Anklicken, dann die neue Taste drücken. Esc bricht ab.", 17, MATT))
+	for t: Array in Einstellungen.AKTIONEN:
+		var h := HBoxContainer.new(); v.add_child(h); var l := text(t[1], 20); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
+		var b: Button = load("res://skripte/tastenknopf.gd").new(); b.aktion = t[0]; b.custom_minimum_size = Vector2(190, 40); h.add_child(b)
+	knopf(v, "Alle Tasten zurücksetzen", func() -> void: Einstellungen.tasten_zurueck(); v.get_tree().call_group("tastenknopf", "zeige"))
