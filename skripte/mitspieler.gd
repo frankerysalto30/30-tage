@@ -49,7 +49,7 @@ func _process(dt: float) -> void:
 	var v := tempo.length(); laut = 0.0 if v < 0.5 else (2.0 if ducken else (12.0 if v > 3.4 else 6.0))
 	_schritt += v * dt
 	if v > 0.5 and _schritt > (1.45 if v < 3.2 else 1.95):
-		_schritt = 0; Ton.ort(self, "schritt%d" % randi_range(1, 4), -22.0 if ducken else (-8.0 if v < 3.2 else -3.0), 0.12)
+		_schritt = 0; Ton.ort(self, Ton.schritt(global_position), -22.0 if ducken else (-8.0 if v < 3.2 else -3.0), 0.12)
 
 func schlag(dauer: float) -> void: _g.schlag(dauer)
 func rueckstoss() -> void: _g.rueckstoss()

@@ -301,7 +301,7 @@ func _zeigen(dt: float) -> void:
 	if _ziel and is_instance_valid(_ziel) and zustand == Z.KAEMPFT: _g.neigung = lerpf(_g.neigung, clampf((_ziel.global_position.y - global_position.y) / maxf(global_position.distance_to(_ziel.global_position), 1), -0.5, 0.5), 0.1)
 	var h := 1.15 if geduckt else 1.8; (_form.shape as CapsuleShape3D).height = h; _form.position.y = h / 2
 	var v := velocity.length(); _schritt += v * dt
-	if v > 0.4 and _schritt > (1.4 if v < 2.5 else 1.9): _schritt = 0; Ton.ort(self, "schritt%d" % randi_range(1, 4), -5.0 if v < 2.5 else 0.0, 0.14)
+	if v > 0.4 and _schritt > (1.4 if v < 2.5 else 1.9): _schritt = 0; Ton.ort(self, Ton.schritt(global_position), -5.0 if v < 2.5 else 0.0, 0.14)
 func rueckstoss() -> void: _g.rueckstoss()
 func muendung() -> Vector3: return _g.muendung()
 func schlag(d: float) -> void: _g.schlag(d)

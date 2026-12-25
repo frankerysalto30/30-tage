@@ -180,7 +180,7 @@ func _zeigen(dt: float) -> void:
 	if f and _tempo < 1 and f.global_position.distance_to(global_position) < 5:
 		var r := to_local(f.global_position + Vector3(0, 1.5, 0)); _g.blick = Vector2(clampf(atan2(-r.x, -r.z), -1.0, 1.0), clampf((r.y - 0.8) / maxf(Vector2(r.x, r.z).length(), 0.6), -0.3, 0.8))
 	_schritt += _tempo * dt
-	if _schritt > 0.8: _schritt = 0; Ton.ort(self, "schritt%d" % randi_range(1, 4), -22.0, 0.3, 4.0)
+	if _schritt > 0.8: _schritt = 0; Ton.ort(self, Ton.schritt(global_position), -22.0, 0.3, 4.0)
 var _ruhe_t := 0.0
 var _klemmt := 0.0
 var _spruenge := 0

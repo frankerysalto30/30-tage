@@ -20,7 +20,7 @@ func _ready() -> void:
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
 	var nav := NavigationRegion3D.new(); nav.name = "Wege"; add_child(nav)
-	auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); ereignisse = Ereignisse.new(); ereignisse.name = "Ereignisse"; add_child(ereignisse); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
+	add_child(Fussspuren.new()); auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); ereignisse = Ereignisse.new(); ereignisse.name = "Ereignisse"; add_child(ereignisse); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
 	Netz.bereit(self, $Spieler); $Welt.morgen.connect(_neuer_tag)
 	if Netz.host():
 		if Netz.laden: _fortsetzen.call_deferred()

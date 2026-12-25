@@ -313,5 +313,5 @@ func licht() -> void:
 		var m := (g.draw_pass_1 as QuadMesh).material as StandardMaterial3D
 		if not m.has_meta("farbe"): m.set_meta("farbe", m.albedo_color) # am Material merken: es bleibt bei "Neue Runde" im Speicher
 		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = clampf(st, 0.12, 1.0)
-	var wehe := load("res://materialien/schnee_draussen.tres") as StandardMaterial3D
-	wehe.emission_energy_multiplier = 0.42 * k * (1.0 - 0.8 * klar)
+	var wehe := load("res://materialien/schnee_draussen.tres") as ShaderMaterial
+	wehe.set_shader_parameter("leuchten", 0.42 * k * (1.0 - 0.8 * klar)); wehe.set_shader_parameter("wind", clampf(st, 0.12, 1.4)); wehe.set_shader_parameter("tag", k)

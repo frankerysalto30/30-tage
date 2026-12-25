@@ -175,7 +175,7 @@ func _physics_process(dt: float) -> void:
 		_schritt += v * dt
 		_schwank = lerpf(_schwank, minf(v / RENNEN, 1), 0.1)
 		if _schritt > (1.45 if v < 3.2 else 1.95):
-			_schritt = 0; ton("schritt%d" % randi_range(1, 4), -26.0 if ducken else (-15.0 if v < 3.2 else -10.0), 0.12)
+			_schritt = 0; ton(Ton.schritt(global_position), -26.0 if ducken else (-15.0 if v < 3.2 else -10.0), 0.12)
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
 	var p := _schritt / (1.45 if v < 3.2 else 1.95) * PI
 	_kopf_y = _hoehe - sin(p) * 0.028 * _schwank * Einstellungen.wackeln
