@@ -14,6 +14,16 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-28 · Claude · Liste aus dem ersten gemeinsamen Testspiel (v10)
+- Auftrag: Flackern, Rucksack als 5x5, Kleidung automatisch und mit Vergleich, zehn Schnellplätze, Lobby, Öffnen durch Antippen, längeres Feuer, erledigte Aufgaben, Bauen und Herstellen trennen, Minimap mit Wegpunkten, Tageszeit, Kisten als Kacheln, schwebende Gegenstände, schneller rennen, Wärme am Feuer, Rolltor.
+- Gemacht: `rucksack.gd` neu, `kachel.gd`, `karte.gd`, `uhrfeld.gd`, `baufenster.gd` (alle neu), Schnellplätze in `spieler.gd`, Lobby in `netz.gd` und `menue.gd`, Warnung der Security in `gegner.gd`, Posten in `raum.gd`, sechs neue Kleidungsstücke, Bilder für alle Bauteile, zwei Schilder in der Gepäckausgabe.
+- Ursache Wärme: Das Feuer wurde nur auf die eiskalte Raumluft aufgeschlagen, und unter 10 Grad gefühlt fällt die Wärme. Jetzt gibt es nah am Feuer eine feste Untergrenze.
+- Ursache Aufgabe: Sie prüfte, ob gerade ein Feuer brennt. Jetzt bleibt sie abgehakt.
+- Ursache Rolltor: Die Halle ist Revier der Security, der gedachte Weg führt durch den Dienstgang. Nichts sagte das, und der Lärm des Tors lockte alle an. Gemessen, wenn man im Tor stehen bleibt: vorher erster Treffer nach 1,9 Sekunden, jetzt in einem Lauf nach 24 Sekunden, im anderen gar nicht (40 Sekunden).
+- Geprüft: zwölf Testprogramme, darunter neu `etappe9` und `lobby` (zwei Spiele, drei Runden, gleicher Code). Bilder aller neuen Fenster. Nicht auf Windows, nicht mit echter Grafikkarte.
+- Veröffentlicht: v10.
+- Offen: Rückmeldung zum Flackern an Wänden. Danach Zweig `version-9`.
+
 ## 2026-12-28 · Claude · Beitritt per Code (v9)
 - Auftrag: Beim Zusammenspielen erschien kein Code. Es soll ohne Zusatzprogramm gehen.
 - Ursache: Den Internet-Code gab es nur, wenn der Router den Port per UPnP freigab.

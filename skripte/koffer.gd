@@ -96,8 +96,9 @@ func hinweis(_sp: Node) -> String:
 
 func benutzen(sp: Node) -> void:
 	if offen: sp.zeige_koffer(self); return
+	if dauer() <= 0: beginnt()
 	sp.zaehler.koffer += 1; _mehr(sp); Netz.bitte(self, "oeffne")
-	await get_tree().create_timer(1.15 if steht else 0.6).timeout
+	await get_tree().create_timer(0.7 if steht else 0.3).timeout
 	if is_instance_valid(sp) and is_inside_tree(): sp.zeige_koffer(self)
 
 func _aufgehen(frisch: bool) -> void:

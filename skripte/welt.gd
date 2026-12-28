@@ -85,8 +85,16 @@ func _alle_schlafen() -> bool:
 		if not f.schlaeft: return false
 		einer = true
 	return einer
-func merken() -> Dictionary: return {"stunde": stunde, "fenster": fenster, "verpasst": verpasst, "dicht": dicht}
+## Marken auf dem Lageplan, fuer alle gleich: Art -> [Ort, wer]
+var marken := {}
+func host_marke(id: int, art: StringName, ort_: Vector3) -> void:
+	if ort_.is_finite(): marken[art] = [ort_, Netz.namen.get(id, "")]
+	else: marken.erase(art)
+	for z in Netz.dabei: _marken.rpc_id(z, marken)
+@rpc("authority", "reliable") func _marken(m: Dictionary) -> void: marken = m
+func merken() -> Dictionary: return {"stunde": stunde, "fenster": fenster, "verpasst": verpasst, "dicht": dicht, "marken": marken}
 func erinnern(d: Dictionary) -> void:
+	marken = d.get("marken", {})
 	fenster = d.fenster; verpasst = d.verpasst; stunde = d.stunde; strom = _strom_an(); licht()
 
 # ---- Das Auge des Sturms: am letzten Tag ist es von 8 bis 16 Uhr still ----
@@ -231,10 +239,12 @@ func temperatur(pos: Vector3) -> float:
 		else: t -= 7.0 * clampf(1.0 - pos.distance_to(LOCH) / 9.0, 0, 1) * (1.0 - 0.7 * s)
 	elif o[0] == "Gepäckkeller": t = maxf(lerpf(t, -4.0, 0.55), -12.0)   # die Erde gleicht aus: nachts und spaet in der Runde ein Vorteil
 	if frost(o[0]): t -= 6.0
-	var w := 0.0
+	var w := 0.0; var nah := INF
 	for f in get_tree().get_nodes_in_group("feuer") + get_tree().get_nodes_in_group("glut"):
-		if f.an: w += 32.0 * clampf(1.0 - f.global_position.distance_to(pos) / 5.0, 0, 1) * (0.65 + 0.35 * s)
-	return t + minf(w, 34.0)
+		if f.an: nah = minf(nah, f.global_position.distance_to(pos)); w += 32.0 * clampf(1.0 - f.global_position.distance_to(pos) / 5.0, 0, 1) * (0.65 + 0.35 * s)
+	# Wer an einem brennenden Feuer steht, friert nie: 20 Grad im Zug, 26 in einer windstillen Ecke.
+	# Erst ab gut zwei Metern Abstand zaehlt wieder, wie kalt der Raum ist
+	return maxf(t + minf(w, 34.0), lerpf(20.0 + 6.0 * s, t, smoothstep(2.4, 6.0, nah)))
 
 func feuer_nah(pos: Vector3) -> bool:
 	return (get_tree().get_nodes_in_group("feuer") + get_tree().get_nodes_in_group("glut")).any(func(f: Node3D) -> bool: return f.an and f.global_position.distance_to(pos) < 3.0)

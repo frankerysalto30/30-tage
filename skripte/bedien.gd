@@ -53,6 +53,7 @@ static func _spiel(v: Control) -> void:
 	schalter(v, "Ducken umschalten statt halten", e.ducken_schalten, func(w: bool) -> void: e.ducken_schalten = w)
 	schalter(v, "Maus oben und unten vertauschen", e.umgekehrt, func(w: bool) -> void: e.umgekehrt = w)
 	schalter(v, "Tastenhilfe anzeigen", e.hilfe, func(w: bool) -> void: e.hilfe = w)
+	schalter(v, "Minimap anzeigen", e.minimap, func(w: bool) -> void: e.minimap = w)
 static func _bild(v: Control) -> void:
 	var e := Einstellungen
 	auswahl(v, "Grafik", e.STUFEN, e.stufe, func(i: int) -> void: e.stufe = i; e.anwenden())

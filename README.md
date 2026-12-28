@@ -21,7 +21,8 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 - `skripte/beute.gd` – alle Gegenstaende und was in welchem Koffer liegen kann.
 - `skripte/waffen.gd` – alle Waffen mit Schaden, Tempo, Laerm, Magazin.
 - `skripte/bauwerk.gd` – Bauplaene und Rezepte zum Herstellen; `falle.gd`, `lagerkiste.gd`.
-- `skripte/rucksack.gd` – das Rucksackfenster; `bauen.gd` – Vorschau, Einrasten, Material aus Kisten.
+- `skripte/rucksack.gd` – Rucksack und Kisten, `kachel.gd` eine einzelne Kachel; `karte.gd` Karte, Minimap und Marken; `uhrfeld.gd` Tageszeit; `baufenster.gd` Bauen und Herstellen.
+- `skripte/bauen.gd` – Vorschau, Einrasten, Material aus Kisten.
 - `skripte/auftraege.gd` – alle Auftraege von Karin und Marit mit Belohnung.
 - `skripte/tausch.gd` – Karins Angebote und die Waffenruhe; `abwurf.gd` das Versorgungspaket.
 - `skripte/gegner.gd` – die drei Gruppen und die besonderen Gegner (RAENGE) und ihr Verhalten.

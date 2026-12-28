@@ -25,7 +25,7 @@ var art: StringName
 
 ## Dinge, die im Rucksack landen: Ergebnis -> [Kosten, Stueck, Beschreibung]
 const REZEPTE := {
-	&"molotow": [{&"whisky": 1, &"stoff": 1}, 1, "Werfen mit Taste 4. Feuer für neun Sekunden."],
+	&"molotow": [{&"whisky": 1, &"stoff": 1}, 1, "Linksklick wirft sie. Feuer für neun Sekunden."],
 	&"handschuhe": [{&"stoff": 3}, 1, "Aus Koffern genäht. Wärmt, und du arbeitest schneller."],
 	&"skistock": [{&"holz": 2, &"klebeband": 1}, 1, "Ein Speer mit großer Reichweite."],
 	&"bolzen": [{&"holz": 1, &"metall": 1}, 1, "Vier Bolzen für die Armbrust."],
@@ -64,7 +64,7 @@ func hinweis(sp: Node) -> String:
 func dauer() -> float: return 1.0 if LEBEN.has(art) else 0.0
 func beginnt() -> void: pass
 func benutzen(sp: Node) -> void:
-	if art == &"werkbank": sp.hud.oeffne_bau()
+	if art == &"werkbank": sp.hud.oeffne_bau(true)
 	elif LEBEN.has(art): sp.bauen.bezahlen({&"holz": 1}); sp.ton("bauen", -8); Netz.bitte(self, "flicke")
 	if art == &"schlafplatz" and sp.welt.ist_nacht(): sp.schlafen(self)
 

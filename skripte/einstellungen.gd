@@ -16,17 +16,18 @@ var ducken_schalten := false  # einmal druecken statt halten
 var bilder := 0               # Bilder pro Sekunde: 0 = wie der Bildschirm
 var schaerfe := 1.0           # Aufloesung der 3D-Ansicht
 var hilfe := true             # Tastenhilfe unten
+var minimap := true
 var anzeige := 1.0            # Groesse der Bildschirmanzeige
 var tasten := {}              # Aktion -> eigene Taste
-const WERTE := ["maus", "laut", "stufe", "vollbild", "name_", "sichtfeld", "hell", "wackeln", "musik", "umgekehrt", "ducken_schalten", "bilder", "schaerfe", "hilfe", "anzeige", "tasten"]
+const WERTE := ["maus", "laut", "stufe", "vollbild", "name_", "sichtfeld", "hell", "wackeln", "musik", "umgekehrt", "ducken_schalten", "bilder", "schaerfe", "hilfe", "minimap", "anzeige", "tasten"]
 const BILDER := [0, 60, 90, 144, -1]
 ## Was sich umlegen laesst, in dieser Reihenfolge
-const AKTIONEN := [["vor", "Vorwärts"], ["zurueck", "Rückwärts"], ["links", "Links"], ["rechts", "Rechts"], ["springen", "Springen"], ["rennen", "Rennen"], ["ducken", "Ducken"], ["benutzen", "Benutzen"], ["zerlegen", "Zerlegen"], ["bauen", "Bauen"], ["rucksack", "Rucksack"], ["lampe", "Taschenlampe"], ["alles", "Nachladen, alles nehmen"], ["plan", "Lageplan"], ["auftraege", "Aufträge"], ["wahl", "Stärke wählen"], ["fernglas", "Fernglas"], ["einlagern", "In Kisten einlagern"], ["waffe1", "Nahkampfwaffe"], ["waffe2", "Schusswaffe"], ["waffe_weg", "Hände frei"], ["waffe3", "Werfen"], ["heilen", "Verbinden"], ["essen", "Essen"]]
+const AKTIONEN := [["vor", "Vorwärts"], ["zurueck", "Rückwärts"], ["links", "Links"], ["rechts", "Rechts"], ["springen", "Springen"], ["rennen", "Rennen"], ["ducken", "Ducken"], ["benutzen", "Benutzen"], ["zerlegen", "Zerlegen"], ["bauen", "Bauen"], ["rucksack", "Rucksack"], ["lampe", "Taschenlampe"], ["alles", "Nachladen, alles nehmen"], ["plan", "Lageplan"], ["auftraege", "Aufträge"], ["wahl", "Stärke wählen"], ["fernglas", "Fernglas"], ["einlagern", "In Kisten einlagern"], ["herstellen", "Herstellen"], ["weglegen", "Auf den Boden legen"], ["haende_frei", "Hände frei"], ["platz1", "Schnellplatz 1"], ["platz2", "Schnellplatz 2"], ["platz3", "Schnellplatz 3"], ["platz4", "Schnellplatz 4"], ["platz5", "Schnellplatz 5"], ["platz6", "Schnellplatz 6"], ["platz7", "Schnellplatz 7"], ["platz8", "Schnellplatz 8"], ["platz9", "Schnellplatz 9"], ["platz10", "Schnellplatz 10"]]
 var _werk := {}               # Tasten ab Werk
 var name_ := "Spieler"        # so sehen dich die Mitspieler
 
 func _enter_tree() -> void:
-	for t: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["springen", KEY_SPACE], ["rennen", KEY_SHIFT], ["ducken", KEY_CTRL, KEY_C], ["benutzen", KEY_E], ["lampe", KEY_F], ["rucksack", KEY_TAB, KEY_I], ["pause", KEY_ESCAPE], ["alles", KEY_R], ["zerlegen", KEY_X], ["bauen", KEY_B], ["plan", KEY_M], ["waffe1", KEY_1], ["waffe2", KEY_2], ["waffe3", KEY_4, KEY_G], ["waffe_weg", KEY_3, KEY_H], ["heilen", KEY_5], ["essen", KEY_6], ["fernglas", KEY_V], ["einlagern", KEY_Q], ["auftraege", KEY_J], ["wahl", KEY_T]]:
+	for t: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["springen", KEY_SPACE], ["rennen", KEY_SHIFT], ["ducken", KEY_CTRL, KEY_C], ["benutzen", KEY_E], ["lampe", KEY_F], ["rucksack", KEY_TAB, KEY_I], ["pause", KEY_ESCAPE], ["alles", KEY_R], ["zerlegen", KEY_X], ["bauen", KEY_B], ["plan", KEY_M], ["platz1", KEY_1], ["platz2", KEY_2], ["platz3", KEY_3], ["platz4", KEY_4], ["platz5", KEY_5], ["platz6", KEY_6], ["platz7", KEY_7], ["platz8", KEY_8], ["platz9", KEY_9], ["platz10", KEY_0], ["weglegen", KEY_G], ["haende_frei", KEY_H], ["herstellen", KEY_N], ["fernglas", KEY_V], ["einlagern", KEY_Q], ["auftraege", KEY_J], ["wahl", KEY_T]]:
 		InputMap.add_action(t[0])
 		for i in range(1, t.size()):
 			var e := InputEventKey.new(); e.physical_keycode = t[i]; InputMap.action_add_event(t[0], e)
@@ -91,5 +92,6 @@ func anwenden() -> void:
 	var we := get_tree().get_first_node_in_group("umgebung") as WorldEnvironment
 	if we:
 		var e := we.environment; e.adjustment_brightness = hell
-		e.ssao_enabled = stufe >= 1; e.ssil_enabled = stufe >= 2; e.ssr_enabled = stufe >= 1; e.volumetric_fog_enabled = stufe >= 1
+		e.ssao_enabled = stufe >= 1; e.ssil_enabled = stufe >= 2; e.ssr_enabled = stufe >= 2;   # Spiegelungen am Bildrand flimmern, deshalb nur auf Hoch
+		e.volumetric_fog_enabled = stufe >= 1
 	for l: Light3D in get_tree().get_nodes_in_group("fensterlicht"): l.shadow_enabled = stufe >= 1

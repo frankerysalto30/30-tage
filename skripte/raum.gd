@@ -55,10 +55,13 @@ const LAGER := {
 	&"gestrandete": {"zahl": 4, "waffen": [&"skistock", &"messer", &"golfschlaeger", &"faust", &"brechstange"], "posten": [Vector3(28, 0, 20), Vector3(26, 0, 25), Vector3(37.5, 0, 26.2), Vector3(39.6, 0, 20.2), Vector3(24, 0, 12.6), Vector3(35, 0, 28.8)]},
 	&"arbeiter": {"zahl": 4, "waffen": [&"brechstange", &"feueraxt", &"brechstange", &"schrotflinte", &"feueraxt"], "posten": [Vector3(-34, 0, 17.6), Vector3(-25, 0, 26), Vector3(-45.6, 0, 27), Vector3(-39.5, 0, 26), Vector3(-34, 0, 33.6), Vector3(-24, 0, 18)]},
 }
+const HINTEN := [Vector3(12.8, 0, 21), Vector3(14, 0, 28), Vector3(16, 0, 19), Vector3(17, 0, 27), Vector3(10.5, 0, 22), Vector3(12, 0, 30.5)]
 func _besetzen(g: StringName, zahl: int) -> void:
 	var l: Dictionary = LAGER[g]; var da := get_tree().get_nodes_in_group("gegner").filter(func(x: Gegner) -> bool: return x.gruppe == g and x.revier).size()
+	# An den ersten beiden Tagen bleibt die Security hinten vor ihrer Zentrale, der Bereich am Rolltor ist frei
+	var orte: Array = HINTEN if g == &"security" and $Welt.tag() < 3 else l.posten
 	for i in range(da, zahl):
-		var p: Vector3 = l.posten[(i + 1) % l.posten.size()]; var x := {"variante": zufall.randi() % 20, "waffe": l.waffen[i % l.waffen.size()], "posten": l.posten}
+		var p: Vector3 = orte[(i + 1) % orte.size()]; var x := {"variante": zufall.randi() % 20, "waffe": l.waffen[i % l.waffen.size()], "posten": orte}
 		x["rang"] = _rang(g, i)
 		if g == &"security" and i == 0 and $Welt.tag() == 1: x["mehr"] = [&"karte"]; x["rang"] = &"anfuehrer"; x["waffe"] = &"mp"; x["posten"] = [Vector3(14, 0, 28), Vector3(12, 0, 30.5), Vector3(17, 0, 27)]; p = Vector3(14, 0, 28)
 		Netz.erzeuge("gegner", g, p + Vector3(zufall.randf_range(-0.5, 0.5), 0.05, zufall.randf_range(-0.5, 0.5)), zufall.randf() * TAU, x)
@@ -83,6 +86,7 @@ func _neuer_tag() -> void:
 	for k: Kiste in get_tree().get_nodes_in_group("lager"):
 		if revier_lebt(k.lager) and k.inhalt.size() < 3: k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); _nach_regeln(k); k.geaendert.emit(); Netz.stand(k)
 	var tag: int = $Welt.tag()
+	if tag >= 3: for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.posten == HINTEN: g.posten = LAGER[&"security"].posten   # jetzt laufen sie Streife durch die ganze Halle
 	if tag % 3 == 0:
 		for g: StringName in LAGER: if revier_lebt(g): _besetzen(g, mini(LAGER[g].zahl + tag / 6, 7))
 func _fortsetzen() -> void:
@@ -95,15 +99,13 @@ func _fortsetzen() -> void:
 	else: $Spieler.beginne()
 	laeuft = true; $Spieler.hud.neuer_tag($Welt.tag())
 
+var _lampen_an: Variant = null
 func _process(dt: float) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	for l: Light3D in get_tree().get_nodes_in_group("flackern"):
-		var n := sin(t * 1.7 + l.position.x) + sin(t * 4.3) * 0.6 + sin(t * 0.37) * 1.2
-		var an := 0.25 + 0.75 * float(fmod(t * 23.0, 1.0) > 0.5) if n > 1.7 else 1.0
-		if not $Welt.strom: an = 0.0
-		l.light_energy = l.get_meta("kraft") * an
-		var r := l.get_node_or_null(^"Roehre") as MeshInstance3D
-		if r: r.transparency = 0.0 if an > 0.6 else 0.6; r.visible = an > 0
+	# Die Deckenleuchten brennen ruhig. Frueher blinkten sie, das war beim Spielen nur anstrengend.
+	if _lampen_an != $Welt.strom:
+		_lampen_an = $Welt.strom
+		for l: Light3D in get_tree().get_nodes_in_group("flackern"):
+			l.visible = _lampen_an; l.light_energy = l.get_meta("kraft")
 	if not Netz.host(): return
 	if _neu_backen > 0:
 		_neu_backen -= dt
@@ -185,6 +187,21 @@ func host_fallen(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: N
 func host_bauen(_id: int, art: StringName, ort: Vector3, dreh: float) -> void: Netz.erzeuge("bau", art, ort, dreh); auftraege.ereignis("baue", art, _id, ort)
 func host_wirf(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("wurf", art, ort, 0.0, {"v": v})
 func host_beutel(_id: int, inhalt: Array, ort: Vector3) -> void: Netz.erzeuge("beutel", &"", ort, 0.0, {"inhalt": inhalt})
+
+## Hier ist gerade etwas verschwunden (Bank zerlegt, Kiste abgebaut): Was darauf lag, faellt herunter.
+## Laeuft bei jedem Spieler fuer sich, denn alle entfernen dieselben Dinge.
+func nachrutschen(ort: Vector3, weite := 2.6) -> void:
+	await get_tree().physics_frame; await get_tree().physics_frame
+	if not is_inside_tree(): return
+	for d: Gegenstand in get_tree().get_nodes_in_group("ding"): if d.global_position.distance_to(ort) < weite + 1.0: d.sleeping = false
+	# Koffer und lose Deko (Kissen, Weste) sind keine Koerper, die von selbst fallen
+	for k: Node3D in get_tree().get_nodes_in_group("koffer") + $Deko.get_children().filter(func(x: Node) -> bool: return x.name.begins_with("Kissen") or x.name.begins_with("Weste")):
+		if k.is_queued_for_deletion() or k.global_position.distance_to(ort) > weite or k.has_meta("faellt"): continue
+		var von := k.global_position + Vector3(0, 0.12, 0); var f := PhysicsRayQueryParameters3D.create(von, von - Vector3(0, 6, 0), 1 | 32); if k is CollisionObject3D: f.exclude = [k.get_rid()]
+		var t := get_world_3d().direct_space_state.intersect_ray(f)
+		if not t or k.global_position.y - t.position.y < 0.05: continue
+		k.set_meta("faellt", true); var tw := k.create_tween(); tw.tween_property(k, "global_position:y", t.position.y, sqrt((k.global_position.y - t.position.y) / 4.9)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void: k.remove_meta("faellt"); Ton.ort(k, "deckel", -8.0); nachrutschen(k.global_position, 1.2))
 
 # ---------- Wege der Gegner ----------
 ## Etwas Festes wurde gebaut oder entfernt: Wegenetz bald neu berechnen

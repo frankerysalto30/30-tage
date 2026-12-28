@@ -46,7 +46,7 @@ func _process(dt: float) -> void:
 	_g.ducken = move_toward(_g.ducken, 1.0 if ducken else 0.0, dt * 5); _g.lampe(lampe_an)
 	_schild.text = bezeichnung + ("  (am Boden)" if liegt else ("  (schläft)" if schlaeft else ""))
 	_schild.modulate = Color(1.0, 0.45, 0.35) if liegt else Color(0.92, 0.92, 0.88, 0.85)
-	var v := tempo.length(); laut = 0.0 if v < 0.5 else (2.0 if ducken else (12.0 if v > 3.4 else 6.0))
+	var v := tempo.length(); laut = 0.0 if v < 0.5 else (2.0 if ducken else (12.0 if v > 4.2 else 6.0))
 	_schritt += v * dt
 	if v > 0.5 and _schritt > (1.45 if v < 3.2 else 1.95):
 		_schritt = 0; Ton.ort(self, "schritt%d" % randi_range(1, 4), -22.0 if ducken else (-8.0 if v < 3.2 else -3.0), 0.12)

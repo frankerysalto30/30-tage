@@ -21,8 +21,8 @@ func _initialize() -> void:
 	sp.ablegen(&"pistole"); await warte(0.2); ok(sp.inventar.hat(&"schalldaempfer") and sp.inventar.hat(&"grossmagazin") and sp.aufsaetze.is_empty(), "Waffe weg, Aufsaetze bleiben")
 	# Kleidung und Schnellzugriff
 	var kalt: float = sp.zustand.kleidung(); gib(sp, [&"handschuhe", &"stiefel", &"muetze"]); for a: StringName in [&"handschuhe", &"stiefel", &"muetze"]: sp.nutze(a)
-	ok(is_equal_approx(sp.zustand.kleidung(), kalt + 5.5), "Kleidung waermt"); sp.zustand.gesundheit = 50; gib(sp, [&"verband", &"tabletten"]); await tippe(KEY_5); ok(sp.zustand.gesundheit > 90 and not sp.inventar.hat(&"verband"), "Taste 5 verbindet")
-	sp.zustand.satt = 30; gib(sp, [&"suppe"]); await tippe(KEY_6); ok(sp.zustand.satt > 60, "Taste 6 isst")
+	ok(is_equal_approx(sp.zustand.kleidung(), kalt + 5.5), "Kleidung waermt"); sp.zustand.gesundheit = 50; gib(sp, [&"verband", &"tabletten"]); var platz: int = sp.leiste.find(&"verband"); await tippe(KEY_1 + platz); ok(sp.in_hand == &"verband" and sp.inventar.hat(&"verband"), "Zahlentaste nimmt nur in die Hand"); await warte(0.4); await linksklick(); ok(sp.zustand.gesundheit > 90 and not sp.inventar.hat(&"verband"), "Linksklick verbindet")
+	sp.zustand.satt = 30; gib(sp, [&"suppe"]); await tippe(KEY_1 + sp.leiste.find(&"suppe")); ok(sp.zustand.satt < 31, "Zahlentaste isst nicht"); await warte(0.6); await linksklick(); ok(sp.zustand.satt > 60, "Linksklick isst")
 	gib(sp, [&"fernglas"]); Input.action_press("fernglas"); await warte(0.8); ok(sp.spaeht() and sp.kamera.fov < 25 and sp.hud._glas.visible, "Fernglas"); Input.action_release("fernglas"); await warte(0.3); ok(not sp.hud._glas.visible, "Fernglas weg")
 	# Lagerkiste: einlagern, Material daraus verbauen
 	for a: StringName in sp.inventar.inhalt.duplicate(): sp.inventar.weg(a)
@@ -31,8 +31,8 @@ func _initialize() -> void:
 	sp.gesperrt = [&"metall"]; ok(sp.einlagern_in(k, 4) == 0, "Gemerktes bleibt im Rucksack"); sp.gesperrt = []
 	k.inhalt.append_array([&"holz", &"holz", &"holz", &"holz", &"metall", &"metall"]); ok(sp.bauen.reicht({&"holz": 8, &"metall": 3}), "Kisten zaehlen beim Bauen")
 	var hud = sp.hud; hud.oeffne_rucksack(k); await warte(0.1); var da: int = k.inhalt.size(); hud._rucksack.rein(&"holz", 3); await warte(0.1); ok(sp.inventar.anzahl(&"holz") == 3 and k.inhalt.size() == da - 3, "Drei auf einmal nehmen"); hud._rucksack.raus(&"holz", 3); ok(k.inhalt.size() == da, "Drei auf einmal ablegen")
-	hud._rucksack._zeige(&"katana"); hud._rucksack._zeige(&"schalldaempfer"); hud._rucksack._zeige(&"stiefel"); hud._rucksack._zeige(&"suppe"); for i in 3: hud._rucksack.sorte = i; hud._rucksack.fuelle()
-	hud._rucksack.sorte = 0; await bild("rucksack5"); hud.schliesse()
+	hud._rucksack._zeige(&"katana"); hud._rucksack._zeige(&"schalldaempfer"); hud._rucksack._zeige(&"stiefel"); hud._rucksack._zeige(&"suppe"); hud._rucksack.fuelle()
+	await bild("rucksack5"); hud.schliesse()
 	# Waende rasten aneinander ein
 	await schau(sp, Vector3(-3, 0.02, 18.4), Vector3(-3, 0, 21)); sp.bauen.waehle(&"holzwand"); await warte(0.1); ok(sp.bauen._gut and sp.bauen.setzen(), "Erste Wand"); await warte(0.2)
 	ok(sp.bauen.plan == &"holzwand", "Gleich die naechste Wand"); var erste: Node3D = get_first_node_in_group("holzwand"); await schau(sp, Vector3(erste.global_position.x + 1.9, 0.02, 18.4), Vector3(erste.global_position.x + 2.1, 0, erste.global_position.z)); await warte(0.1)

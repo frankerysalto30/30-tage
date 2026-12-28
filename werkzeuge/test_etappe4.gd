@@ -2,6 +2,7 @@ extends "res://werkzeuge/test_etappe3.gd"
 # Neue Waffen, Werfen, Fallen, Lagerkiste, Bauen ueberall, Tauschhandel mit Waffenruhe, Versorgungspaket
 func gegner(gr: StringName, ort: Vector3, extra := {}) -> Node: var g = n.erzeuge("gegner", gr, ort, 0.0, {"waffe": &"faust"}.merged(extra, true)); g.set_physics_process(false); return g
 func maus(k: MouseButton, an: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = k; e.pressed = an; Input.parse_input_event(e)
+func linksklick() -> void: maus(MOUSE_BUTTON_LEFT, true); await warte(0.1); maus(MOUSE_BUTTON_LEFT, false); await warte(0.2)
 func gib(sp: Node, l: Array) -> void: sp.netz_bekommen(l)
 func _initialize() -> void:
 	await process_frame
@@ -26,9 +27,9 @@ func _initialize() -> void:
 		maus(MOUSE_BUTTON_LEFT, true); await warte(0.2); maus(MOUSE_BUTTON_LEFT, false); await warte(0.7); ok(g.leben < 90, "%s trifft (%.0f)" % [a, g.leben]); n.entferne(g); await warte(0.2)
 	# Werfen
 	gib(sp, [&"whisky"]); sp.nutze(&"whisky"); ok(sp.inventar.hat(&"leerflasche"), "Whisky hinterlaesst eine leere Flasche")
-	var horcher = gegner(&"arbeiter", Vector3(6, 0.05, -4)); await schau(sp, Vector3(0, 0.02, 7), Vector3(3, 1.2, -2)); await tippe(KEY_4); ok(sp.waffe == &"leerflasche", "Taste 4 nimmt die Flasche"); await warte(0.5); await bild("w_flasche")
+	var horcher = gegner(&"arbeiter", Vector3(6, 0.05, -4)); await schau(sp, Vector3(0, 0.02, 7), Vector3(3, 1.2, -2)); await tippe(KEY_1 + sp.leiste.find(&"leerflasche")); ok(sp.waffe == &"leerflasche", "Zahlentaste nimmt die Flasche"); await warte(0.5); await bild("w_flasche")
 	maus(MOUSE_BUTTON_LEFT, true); await warte(0.1); maus(MOUSE_BUTTON_LEFT, false); await bis(func() -> bool: return horcher.zustand == 2, 4); ok(horcher.zustand == 2 and not sp.inventar.hat(&"leerflasche"), "Flasche lenkt den Gegner ab"); n.entferne(horcher)
-	gib(sp, [&"molotow"]); var opfer = gegner(&"security", Vector3(0, 0.05, 0)); opfer.set_physics_process(false); await schau(sp, Vector3(0, 0.02, 7), Vector3(0, 0.4, 0)); await tippe(KEY_G); await warte(0.5); await bild("w_molotow")
+	gib(sp, [&"molotow"]); var opfer = gegner(&"security", Vector3(0, 0.05, 0)); opfer.set_physics_process(false); await schau(sp, Vector3(0, 0.02, 7), Vector3(0, 0.4, 0)); sp.nutze(&"molotow"); await warte(0.5); await bild("w_molotow")
 	maus(MOUSE_BUTTON_LEFT, true); await warte(0.1); maus(MOUSE_BUTTON_LEFT, false); await bis(func() -> bool: return get_node_count_in_group("brand") > 0, 4); ok(get_node_count_in_group("brand") == 1, "Brandflasche zuendet"); await warte(1.6); await bild("brand")
 	ok(not is_instance_valid(opfer) or opfer.leben < 90, "Feuer verletzt den Gegner"); if is_instance_valid(opfer): n.entferne(opfer)
 	await bis(func() -> bool: return get_node_count_in_group("brand") == 0, 12); ok(get_node_count_in_group("brand") == 0, "Feuer geht aus"); sp.nimm_waffe(&"")

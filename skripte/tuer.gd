@@ -36,7 +36,7 @@ func hinweis(sp: Node) -> String:
 	if riegel > 0: return "!Verrammelt. Hält noch %d %%" % roundi(riegel / HALT * 100)
 	if schloss != &"" and not sp.inventar.hat(schloss): return "!%s ist verschlossen. Du brauchst: %s" % [n, Beute.daten(schloss).name]
 	return "%s %s" % [n, "schließen" if offen else ("hochschieben" if tor else "öffnen")]
-func dauer() -> float: return 0.7 if tor else 0.0
+func dauer() -> float: return 0.0
 func beginnt() -> void: pass
 func benutzen(_sp: Node) -> void: if riegel <= 0: Netz.bitte(self, "stelle", [not offen])
 func zweit(sp: Node) -> String:
@@ -50,7 +50,7 @@ func zerlegen(sp: Node) -> void:
 func host_stelle(_id: int, auf: bool, von: Gegner = null) -> void:
 	if riegel > 0 or auf == offen: return
 	schloss = &""; _bewege(auf); Netz.stand(self)
-	if tor: Netz.runde.laerm(global_position, 13.0, von)
+	if tor: Netz.runde.laerm(global_position, 13.0 if von else 5.5, von)   # wer vorsichtig schiebt, weckt nicht die ganze Halle
 func host_riegel(id: int, an: bool) -> void:
 	if offen: return
 	if not an and riegel > 0: Netz.an(id, "bekommen", [[&"holz", &"holz"], global_position])

@@ -60,6 +60,11 @@ Ablauf in `treffpunkt.gd` und `netz.gd`:
 - Skripte, die mit `-s` starten, dürfen Klassen, die `Netz`, `Profil` oder `Einstellungen` benutzen, nicht direkt nennen. Mit `load("res://…")` holen.
 - `:=` scheitert, wenn der Wert keinen bekannten Typ hat. Dann Typ hinschreiben oder `=` benutzen.
 - In einer Zeile wie `if a: b; c` gehört alles nach dem Doppelpunkt zur Bedingung.
+- Eine Zeile `if a: if b: c` oder `elif a: for …: if b: c` nie direkt vor `else` stellen: Das `else` gehört dann zum **inneren** `if`. So verschluckte die Anzeige einmal alle Tasten.
+- Bilder, die man in `_draw` zeichnet, müssen irgendwo gespeichert bleiben (`Beute.symbol` merkt sie sich), sonst erscheint eine weiße Fläche.
+- Lichter nicht im Takt der Bilder zufällig heller und dunkler machen. Das war das Flackern bis v9.
+- Verdecker (`_verdecker` in `2_raum.gd`) etwas kleiner als die Wand lassen. Spiegelungen (SSR) nur auf der hohen Grafikstufe.
+- Neue Bauteile und Gegenstände brauchen ein Bild: `NUR=parka,bau_sessel xvfb-run -a godot --path . -s werkzeuge/3_symbole.gd --windowed`.
 - `feuertonne.gd` hat keinen `class_name`, als Typ also `Node3D` benutzen.
 - Die Uhrzeit geht als „unreliable“ an die Gäste und kann verspätet ankommen. Wer in einem Test `stunde` verstellt, wartet, bis der Gast sie hat (siehe `test_koop.gd`).
 - Lädt ein Skript gar nicht, endet Godot trotzdem mit 0. `pruefen.sh` sucht deshalb nach „Parse Error“, GitHub tut das noch nicht.

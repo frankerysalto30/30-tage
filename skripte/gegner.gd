@@ -17,7 +17,7 @@ const RAENGE := {
 	&"anfuehrer": {"name": "Kommandant Falk", "leben": 2.5, "tempo": 1.0, "groesse": 1.06, "schaden": 1.15, "panzer": 0.7, "waffen": [&"mp"], "beute": [&"weste", &"schalldaempfer", &"munition"], "farben": {"jacke": Color(0.16, 0.02, 0.02), "weste": Color(0.02, 0.02, 0.02), "muetze": Color(0.12, 0.015, 0.015)}},
 }
 const GEHT := 1.25
-const LAEUFT := 3.9
+const LAEUFT := 4.5
 
 var gruppe: StringName = &"gestrandete"
 var rang: StringName = &""
@@ -132,9 +132,19 @@ func _wahrnehmen(dt: float) -> void:
 		if argwohn >= 1 and zustand not in [Z.KAEMPFT, Z.FLIEHT, Z.BETAEUBT]: _alarm()
 		elif argwohn > 0.45 and ahnungslos(): suche(_letzter)
 	else: _blind += dt; if ahnungslos(): argwohn = maxf(argwohn - dt * 0.12, 0)
+## Die Security warnt erst: Wer sofort umkehrt, kommt davon. Wer bleibt oder angreift, nicht
+const WARNZEIT := 4.0
+var _warnung := 0.0
+var _gewarnt := false
+func _warne(zeit: float) -> void: _gewarnt = true; _warnung = zeit; zustand = Z.KAEMPFT; _pause = randf_range(0.3, 0.9)
 func _alarm() -> void:
 	if friedlich(): return
+	var warnen: bool = gruppe == &"security" and revier and not _gewarnt and leben >= GRUPPEN[gruppe].leben * _r.get("leben", 1.0) - 0.1 and _ziel != null and is_instance_valid(_ziel) and global_position.distance_to(_ziel.global_position) > 3.5
 	zustand = Z.KAEMPFT; _pause = randf_range(0.3, 0.7); Netz.zeige("ruf", [str(name), 1 + variante % 2])
+	if warnen:
+		_warne(WARNZEIT); Netz.melde("Security: „Halt! Hier ist Schluss. Umdrehen, sofort!“")
+		for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self and g.gruppe == gruppe and g.revier and not g._gewarnt and g.ahnungslos() and g.global_position.distance_to(global_position) < 16: g._ziel = _ziel; g._letzter = _letzter; g._blind = 0; g.argwohn = 1; g._warne(WARNZEIT + randf_range(0.2, 0.8))
+		return
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self and g.gruppe == gruppe and g.global_position.distance_to(global_position) < 16 and g.zustand not in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: g.argwohn = 0.9; g.suche(_letzter, true)
 
 # ---------- Handeln ----------
@@ -158,7 +168,7 @@ func _physics_process(dt: float) -> void:
 			if _nav.is_navigation_finished() or global_position.distance_to(_letzter) < 1.2:
 				_warte -= dt; schau = -global_basis.z.rotated(Vector3.UP, sin(_warte * 1.3) * 0.05); _unterwegs = false
 				if _warte <= 0:
-					if revier: zustand = Z.STREIFT; argwohn = 0.2; _unterwegs = false
+					if revier: zustand = Z.STREIFT; argwohn = 0.2; _unterwegs = false; _gewarnt = false
 					else: _weiter()
 			else: tempo = LAEUFT * 0.8 if _unterwegs else GEHT * 1.5
 		Z.KAEMPFT: var a := _kampf(dt); tempo = a[0]; schau = a[1]
@@ -217,6 +227,10 @@ func _kampf(dt: float) -> Array:
 	if _ziel == null or not is_instance_valid(_ziel) or not _ziel.lebt or _ziel.liegt: zustand = Z.SUCHT; argwohn = 0.6; suche(_letzter); return [0.0, Vector3.ZERO]
 	if _blind > 6: argwohn = 0.7; suche(_letzter, true); return [0.0, Vector3.ZERO]
 	var zu := _ziel.global_position - global_position; var d := zu.length(); zu.y = 0; var w: Dictionary = Waffen.ARTEN[waffe]
+	if _warnung > 0:
+		_warnung -= dt
+		if _blind > 0.7: _warnung = 0; _gewarnt = false; argwohn = 0.3; zustand = Z.STREIFT; _unterwegs = false; _warte = 3.0   # umgekehrt: laufen lassen
+		return [0.0, zu]
 	_wurf_in -= dt
 	if rang == &"brandstifter" and _wurf_in <= 0 and _sicht_da and d > 4.5 and d < 14:
 		_wurf_in = randf_range(7, 11); _pause = 1.0; Netz.zeige("gegnerhieb", [str(name), 0.8]); _wirf(_ziel.global_position)
@@ -245,9 +259,11 @@ func _wirf(ort: Vector3) -> void:
 	var von := global_position + Vector3(0, 1.75, 0) - global_basis.z * 0.75; var weg := ort - von; var zeit := clampf(Vector2(weg.x, weg.z).length() / 10.5, 0.35, 1.5)
 	Netz.erzeuge("wurf", &"molotow", von, 0.0, {"v": Vector3(weg.x / zeit, weg.y / zeit + 4.9 * zeit, weg.z / zeit)})
 func _schade(f: Node3D, s: float, lahm := 0.0) -> void: s *= _r.get("schaden", 1.0); Netz.an(f.id if f is Mitspieler else 1, "schaden", [s, global_position, lahm])
+## An den ersten Tagen zielen alle schlechter, danach mit jedem Tag etwas besser
+func _ruhe_hand() -> float: return clampf(0.5 + 0.12 * Netz.runde.get_node("Welt").tag(), 0.6, 1.0)
 func _feuere(w: Dictionary, d: float) -> void:
 	var von := global_position + Vector3(0, 1.5, 0); var auf := _ziel.global_position + Vector3(0, 0.7 if (_ziel.geduckt() if _ziel is Spieler else _ziel.ducken) else 1.2, 0); var v: Vector3 = _ziel.velocity if _ziel is Spieler else _ziel.tempo
-	var chance := clampf(1.0 - d / 32.0, 0.1, 0.85) * (0.65 if v.length() > 3.4 else 1.0) * lerpf(0.6, 1.0, _hell(_ziel)) * (0.8 if auf.y - _ziel.global_position.y < 1 else 1.0)
+	var chance := clampf(1.0 - d / 32.0, 0.1, 0.85) * (0.6 if v.length() > 4.2 else 1.0) * _ruhe_hand() * lerpf(0.6, 1.0, _hell(_ziel)) * (0.8 if auf.y - _ziel.global_position.y < 1 else 1.0)
 	var enden := []; var summe := 0.0
 	for i in w.get("kugeln", 1):
 		var tr := randf() < chance; var p := auf + (Vector3(randf_range(-0.12, 0.12), randf_range(-0.2, 0.2), 0) if tr else Vector3(randf_range(-1, 1), randf_range(-0.5, 0.9), randf_range(-1, 1)).normalized() * randf_range(0.5, 1.3)); var r := (p - von).normalized()
@@ -263,6 +279,7 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 	if not kopf: schaden *= _r.get("panzer", 0.72 if gruppe == &"security" else 1.0)
 	if rang in [&"brecher", &"anfuehrer"] and lahm < 6: lahm *= 0.4   # so leicht bringt die nichts aus dem Tritt
 	if id > 0 and gruppe == Tausch.FREMD and revier: Netz.runde.bruch()
+	_gewarnt = true; _warnung = 0; for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.gruppe == gruppe: g._warnung = 0
 	leben -= schaden; velocity += Vector3(richtung.x, 0, richtung.z).normalized() * (2.6 if nah else 1.0); _g.treffer(); _hieb = -1 if lahm > 0.3 else _hieb; _pause = maxf(_pause, lahm)
 	if leben <= 0: _stirbt(id); return
 	Netz.zeige("ruf", [str(name), 0]); argwohn = 1; _letzter = global_position - richtung * 4

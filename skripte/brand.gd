@@ -16,7 +16,7 @@ func _ready() -> void:
 	bauer.free(); Ton.ort(self, "auflodern", 2.0)
 	var t := AudioStreamPlayer3D.new(); t.stream = load("res://sounds/feuer.wav"); t.unit_size = 6; t.volume_db = 3; add_child(t); t.play()
 func _process(dt: float) -> void:
-	_rest -= dt; var s := Time.get_ticks_msec() / 1000.0; _licht.light_energy = (4.5 + sin(s * 11) + 0.7 * sin(s * 27)) * clampf(_rest / 2.0, 0, 1)
+	_rest -= dt; var s := Time.get_ticks_msec() / 1000.0; _licht.light_energy = (4.5 + 0.25 * sin(s * 6) + 0.15 * sin(s * 9.5)) * clampf(_rest / 2.0, 0, 1)
 	if _rest < 1.2: for p: GPUParticles3D in _flammen: p.emitting = false
 	if not Netz.host(): return
 	if _rest <= 0: Netz.entferne(self); return

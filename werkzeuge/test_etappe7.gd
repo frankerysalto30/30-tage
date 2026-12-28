@@ -15,7 +15,7 @@ func _initialize() -> void:
 	for s: StringName in F.STAERKEN: for w: String in F.STAERKEN[s][2]: if (F.STAERKEN[s][2][w] is float) == false: ok(false, "Staerke %s" % s)
 	pr.punkte = 0; pr.erfolge = []; pr.andenken = []; pr.summe = {}
 	for h: StringName in F.HERKUNFT:
-		var sp = await runde(3, {}, h); await warte(0.2); var d: Dictionary = F.HERKUNFT[h]; var da: int = d.gepaeck.filter(func(a: StringName) -> bool: return sp.inventar.hat(a) or sp.patronen.get(a, 0) > 0).size()
+		var sp = await runde(3, {}, h); await warte(0.2); var d: Dictionary = F.HERKUNFT[h]; var da: int = d.gepaeck.filter(func(a: StringName) -> bool: return sp.inventar.hat(a) or a in sp.zustand.an or sp.patronen.get(a, 0) > 0).size()
 		ok(sp.herkunft == h and da == d.gepaeck.size() and d.andenken in alles(), "%s: Gepaeck da, Andenken versteckt" % d.name)
 		ok(sp.hud._blatt.visible, "  Vorgeschichte wird gezeigt"); if h == &"durchreise": await bild("anfang7")
 		sp.hud.schliesse()

@@ -47,6 +47,9 @@ var _suche: PacketPeerUDP
 var _ruf: PacketPeerUDP
 var _ruf_takt := 0.0
 var _lage_takt := 0.0
+var lobby := false               # alle warten im Menue zusammen auf den Start
+var plan := {}                   # was der Host in der Lobby eingestellt hat: regeln, tage, stand (weiterspielen ab Tag)
+var _wartet: Array[int] = []     # Mitspieler, die schneller geladen haben als der Host
 var gefunden := {}               # Adresse -> Name (Spiele im selben WLAN)
 
 func _ready() -> void:
@@ -65,10 +68,32 @@ func allein() -> bool: return not offen and host()
 # ---------- Eroeffnen, beitreten, verlassen ----------
 func neu(tage_: int, stand_ := {}, mit_anderen := false, regeln_ := {}) -> bool:
 	if mit_anderen and not oeffnen(): return false
+	var andere := []; if offen: for z: int in namen: if z != 1: andere.append(z)
+	var alle := namen.duplicate(); lobby = false; _wartet.clear()
 	tage = tage_; regeln = stand_.get("regeln", {}) if stand_ else regeln_; laden = stand_; gesichert = stand_.get("figuren", {}) if stand_ else {}
-	_leeren(); namen = {1: Einstellungen.name_}
+	_leeren(); alle[1] = Einstellungen.name_; namen = alle if andere else {1: Einstellungen.name_}
+	for z: int in andere: _lade.rpc_id(z, tage, regeln, namen[z])
 	get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
 	return true
+
+## Lobby aufmachen: Der Code gilt sofort, gespielt wird erst, wenn der Host startet
+func lobby_auf(plan_: Dictionary) -> bool:
+	if not oeffnen(): return false
+	lobby = true; plan = plan_; namen = {1: Einstellungen.name_}; geaendert.emit(); return true
+func plane(plan_: Dictionary) -> void: plan = plan_; _lobby_an_alle()
+func _lobby_an_alle() -> void:
+	for z: int in namen: if z != 1: _lobby.rpc_id(z, namen, plan)
+	geaendert.emit()
+@rpc("authority", "reliable") func _lobby(namen_: Dictionary, plan_: Dictionary) -> void:
+	var neu_ := not lobby; lobby = true; namen = namen_; plan = plan_
+	if neu_ and runde != null: _ins_menue()
+	geaendert.emit()
+## Nach der Runde: alle zurueck in dieselbe Lobby, Code und Verbindung bleiben
+func zur_lobby() -> void:
+	if not host(): return
+	lobby = true; plan = {"regeln": regeln, "tage": tage}; _lobby_an_alle(); _ins_menue()
+func _ins_menue() -> void: _leeren(); get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/menue.tscn")
+func code_lesbar() -> String: return code_raum.left(4) + " " + code_raum.substr(4)
 
 func oeffnen() -> bool:
 	if offen: return true
@@ -174,7 +199,7 @@ func verlassen() -> void:
 	_versuch += 1; _probiert = false; _treff_weg(); _loecher = []; _router_adresse = ""; offen = false; code_netz = ""; code_raum = ""; internet_info = ""; suchen(false); _ruf = null
 	if _upnp: _upnp.delete_port_mapping(PORT, "UDP"); _upnp = null
 	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer: multiplayer.multiplayer_peer.close(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
-	_leeren(); namen = {}
+	lobby = false; plan = {}; _wartet.clear(); _leeren(); namen = {}
 func _leeren() -> void:
 	dabei.clear(); weg.clear(); zaehler = 0; figuren = {}; runde = null; ich = null
 func _zum_menue(text: String) -> void:
@@ -213,6 +238,7 @@ func suchen(an: bool) -> void:
 	_suche = PacketPeerUDP.new()
 	if _suche.bind(SUCHPORT) != OK: _suche = null
 func _process(dt: float) -> void:
+	if _wartet and host() and runde and is_instance_valid(runde) and runde.laeuft: for z: int in _wartet.duplicate(): _wartet.erase(z); _einlassen(z)
 	if offen and host() and multiplayer.multiplayer_peer is ENetMultiplayerPeer: _anklopfen(dt)
 	if _ruf and offen and host():
 		_ruf_takt -= dt
@@ -235,17 +261,22 @@ func _process(dt: float) -> void:
 	if v != version(): _abgelehnt.rpc_id(z, "Verschiedene Versionen (%s und %s). Bitte beide das Spiel über den Starter neu starten." % [version(), v]); return
 	name_ = name_.strip_edges().left(16)
 	while name_ in namen.values() or name_ == "": name_ += "2"
-	namen[z] = name_; _lade.rpc_id(z, tage, regeln, name_)
+	namen[z] = name_
+	if lobby: _lobby_an_alle()
+	else: _lade.rpc_id(z, tage, regeln, name_)
 @rpc("authority", "reliable") func _abgelehnt(t: String) -> void: verlassen(); hinweis.emit(t)
 @rpc("authority", "reliable") func _lade(tage_: int, regeln_: Dictionary, _name: String) -> void:
-	_leeren(); tage = tage_; regeln = regeln_; laden = {}; get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
+	lobby = false; _leeren(); tage = tage_; regeln = regeln_; laden = {}; get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/raum.tscn")
 ## Die Karte ist geladen. Als Gast jetzt den Stand vom Host holen.
 func bereit(r: Node3D, sp: Spieler) -> void:
 	runde = r; ich = sp
 	if not host(): _bereit.rpc_id(1)
 @rpc("any_peer", "reliable") func _bereit() -> void:
 	var z := multiplayer.get_remote_sender_id()
-	if not namen.has(z) or runde == null: return
+	if namen.has(z) and not lobby and not z in _wartet: _wartet.append(z)
+## Erst wenn die Karte des Hosts selbst fertig ist, bekommen die Mitspieler ihren Stand
+func _einlassen(z: int) -> void:
+	if not namen.has(z): return
 	_schnappschuss.rpc_id(z, schnappschuss(), namen, gesichert.get(namen[z], {}))
 	dabei.append(z)
 	for a in dabei: _wer.rpc_id(a, namen)
@@ -266,7 +297,9 @@ func bereit(r: Node3D, sp: Spieler) -> void:
 func _getrennt(z: int) -> void:
 	if not host() or not namen.has(z): return
 	if figuren.has(z): gesichert[namen[z]] = figuren[z].letzter_stand; 
-	var n: String = namen[z]; namen.erase(z); dabei.erase(z); melde("%s ist weg." % n); _wer(namen)
+	var n: String = namen[z]; namen.erase(z); dabei.erase(z); _wartet.erase(z)
+	if lobby: _lobby_an_alle(); return
+	melde("%s ist weg." % n); _wer(namen)
 	for a in dabei: _wer.rpc_id(a, namen)
 
 # ---------- Lage der Figuren, 20-mal pro Sekunde ----------
@@ -324,9 +357,13 @@ func entferne(n: Node) -> void:
 	if not host() or n.is_queued_for_deletion(): return
 	var p := pfad(n)
 	if not p.begins_with("Dynamik/"): weg.append(p)
-	n.queue_free(); for z in dabei: _entferne.rpc_id(z, p)
+	_weg_damit(n); for z in dabei: _entferne.rpc_id(z, p)
 @rpc("authority", "reliable") func _entferne(p: String) -> void:
-	var k := _knoten(p); if k: k.queue_free()
+	var k := _knoten(p); if k: _weg_damit(k)
+## Was auf dem Ding lag, faellt danach zu Boden (raum.gd)
+func _weg_damit(n: Node) -> void:
+	if n is Node3D and not n is Gegenstand and not n is Gegner: runde.nachrutschen(n.global_position)
+	n.queue_free()
 ## Neues Ding in der Welt. typ: ding, bau, leiche ... (siehe raum.gd: dyn)
 func erzeuge(typ: String, art: StringName, ort: Vector3, dreh := 0.0, extra := {}) -> Node:
 	zaehler += 1; var n := "d%d" % zaehler
@@ -346,7 +383,7 @@ func schnappschuss() -> Dictionary:
 	return {"weg": weg, "dyn": d, "stand": s, "zaehler": zaehler, "tage": tage, "regeln": regeln}
 func einlesen(s: Dictionary) -> void:
 	weg.assign(s.weg); zaehler = s.zaehler; tage = s.tage
-	for p in weg: var k := _knoten(p); if k: k.get_parent().remove_child(k); k.queue_free()
+	for p in weg: var k := _knoten(p); if k: runde.nachrutschen(k.global_position); k.get_parent().remove_child(k); k.queue_free()
 	for k in runde.get_node("Dynamik").get_children(): runde.get_node("Dynamik").remove_child(k); k.queue_free()
 	for d: Array in s.dyn: _erzeuge(d[0], d[1], d[2], d[4], d[5], d[3])
 	for p: String in s.stand: var k := _knoten(p); if k: k.erinnern(s.stand[p])

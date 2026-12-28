@@ -31,7 +31,7 @@ func _ready() -> void:
 func _zeige() -> void: _licht.visible = an; _flammen.emitting = an; _dampf.emitting = an and portionen > 0
 func _process(_dt: float) -> void:
 	if not an: return
-	var t := Time.get_ticks_msec() / 1000.0; _licht.light_energy = 1.3 + 0.25 * sin(t * 9.0) + 0.2 * sin(t * 23.0)
+	var t := Time.get_ticks_msec() / 1000.0; _licht.light_energy = 1.3 + 0.07 * sin(t * 5.0) + 0.05 * sin(t * 8.0)
 	if Netz.runde.get_node("Welt").stunde > glut_bis: an = false; _zeige()
 static func kennt(sp: Node, g: StringName) -> bool: return g != &"grossvater" or sp.herkunft == &"kueche" and sp.zaehler.get("andenken", 0) > 0
 func hinweis(_sp: Node) -> String: return "Essen   (%s, noch %d)" % [GERICHTE[gericht][0], portionen] if portionen > 0 else "Kochen"

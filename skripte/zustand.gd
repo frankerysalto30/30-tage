@@ -8,7 +8,10 @@ const AUSKUEHLEN := 0.75      # Waermeverlust je Grad darunter
 const AUFWAERMEN := 1.6       # Waermegewinn je Grad darueber
 const SCHADEN_KAELTE := 16.0
 const SCHADEN_HUNGER := 5.0
-const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0, &"rucksack": 0.0, &"handschuhe": 1.5, &"stiefel": 2.5, &"muetze": 1.5}
+const WARM := {&"weste": 1.0, &"jacke": 7.0, &"pullover": 4.0, &"rucksack": 0.0, &"handschuhe": 1.5, &"stiefel": 2.5, &"muetze": 1.5, &"windjacke": 4.0, &"parka": 10.0, &"kapuzenpulli": 2.5, &"fellmuetze": 3.0, &"faeustlinge": 3.0, &"schneestiefel": 4.0}
+## Wohin ein Kleidungsstueck gehoert. An jeder Stelle traegt man nur eins
+const ORT := {&"muetze": &"kopf", &"fellmuetze": &"kopf", &"windjacke": &"jacke", &"jacke": &"jacke", &"parka": &"jacke", &"kapuzenpulli": &"pullover", &"pullover": &"pullover", &"weste": &"weste", &"handschuhe": &"haende", &"faeustlinge": &"haende", &"stiefel": &"fuesse", &"schneestiefel": &"fuesse", &"rucksack": &"ruecken"}
+const STELLEN := {&"kopf": "Kopf", &"jacke": "Jacke", &"pullover": "Pullover", &"weste": "Weste", &"haende": "Hände", &"fuesse": "Füße", &"ruecken": "Rücken"}
 
 var kraft := {}               # Herkunft, Staerken und Regeln zusammen (spieler.gd: _neu_rechnen)
 var hunger := 1.0             # in langen Runden weniger, sonst reicht der Flughafen nicht
@@ -21,6 +24,10 @@ var gefuehlt := 0.0
 var trend := 0.0
 var grund := ""
 
+## Was gerade an dieser Stelle sitzt, &"" = nichts
+func auf(stelle: StringName) -> StringName:
+	for a in an: if ORT[a] == stelle: return a
+	return &""
 ## Anteil des Schadens, den die Schutzweste schluckt
 func schutz() -> float: return 0.35 if &"weste" in an else 0.0
 ## Nach einem Treffer heilt man eine Weile nicht von allein

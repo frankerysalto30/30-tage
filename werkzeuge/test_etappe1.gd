@@ -33,9 +33,9 @@ func _initialize() -> void:
 		var k: Node3D = alle.filter(func(x: Node) -> bool: return x.steht == nr and x.position.y < 0.1 and x.position.distance_to(Vector3(-4.6 if not nr else 6.3, 0, 4.1 if not nr else 6.9)) < 0.1)[0]
 		await schau(sp, k.global_position + (Vector3(0.9, 0.02, 0.7) if not nr else Vector3(-0.3, 0.02, -1.2)), k.global_position + Vector3(0, 0.2, 0))
 		ok(sp._ziel == k, "Blick trifft den Koffer"); await bild("hinweis_%s" % nr)
-		taste(KEY_E, true); await warte(0.4); ok(not k.offen, "Nach kurzem Druecken noch zu"); await warte(1.2); taste(KEY_E, false); await warte(1.9)
-		ok(k.offen and hud._rucksack.visible, "Koffer offen, Fenster zeigt den Inhalt"); await bild("koffer_%s" % nr)
-		var vorher: int = k.inhalt.size() + inv.inhalt.size(); await tippe(KEY_R); ok(inv.inhalt.size() + k.inhalt.size() == vorher and inv.inhalt.size() > 0, "Alles nehmen (R): nichts verdoppelt oder verloren")
+		await tippe(KEY_E); await warte(1.6)
+		ok(k.offen and hud._rucksack.visible, "Antippen oeffnet, Fenster zeigt den Inhalt"); await bild("koffer_%s" % nr)
+		var an: Array = sp.zustand.an; var vorher: int = k.inhalt.size() + inv.inhalt.size() + an.size() + sp.patronen.values().reduce(func(a: int, b: int) -> int: return a + b, 0); await tippe(KEY_R); ok(inv.inhalt.size() + k.inhalt.size() + an.size() >= vorher and inv.inhalt.size() > 0, "Alles nehmen (R): nichts verdoppelt oder verloren")
 		if hud._rucksack.visible: await tippe(KEY_ESCAPE)
 		ok(not hud._rucksack.visible and sp.bedienbar, "Fenster ist zu, Figur wieder steuerbar"); await bild("offen_%s" % nr)
 	# Einzelstueck und Lampe

@@ -55,9 +55,21 @@ func _process(dt: float) -> void:
 	if _schlag >= 0: _schlag += dt / _schlagdauer; if _schlag >= 1: _schlag = -1
 	_rueck = move_toward(_rueck, 0, dt * 9); _phase += dt * lerpf(0, 9.5, gehen); _zeichne()
 
+## Etwas anderes als eine Waffe in der rechten Hand: Dose, Verband, Lampe
+var _ding: Node3D
+var _ding_mitte := Vector3.ZERO
+func ding(art: StringName) -> void:
+	if _ding: _ding.queue_free(); _ding = null
+	if art == &"": return
+	_ding = Beute.modell(art); _sk.add_child(_ding); _eigene(_ding); _hoch = 0.0
+	var b := AABB(); var erst := true
+	for m: MeshInstance3D in _ding.find_children("*", "MeshInstance3D", true, false): var q := m.get_aabb(); b = q if erst else b.merge(q); erst = false
+	var l := [b.size.x, b.size.y, b.size.z]; l.sort()   # Dosen kleiner als lange, schmale Dinge
+	_ding.scale = Vector3.ONE * minf(1.0, minf(0.22 / maxf(l[2], 0.01), 0.085 / maxf(l[1], 0.01))); _ding_mitte = b.get_center() * _ding.scale.x
+
 func _zeichne() -> void:
 	var d: Dictionary = Waffen.ARTEN.get(_waffe_art, {}); var halt: String = d.get("halt", "leer"); var t := Time.get_ticks_msec() / 1000.0
-	visible = halt != "leer" or _schlag >= 0 or _renn > 0.01
+	visible = halt != "leer" or _schlag >= 0 or _renn > 0.01 or _ding != null
 	if not visible: return
 	# Durchs Zielfernrohr sieht man die Waffe nicht, das Bild dazu zeichnet hud.gd
 	if fernrohr(): visible = false; return
@@ -69,6 +81,9 @@ func _zeichne() -> void:
 			var vz := 1.0 if s == "L" else -1.0; var ph := _phase + (0.0 if s == "L" else PI)
 			var p := o + Vector3(vz * 0.20, -0.52 + 0.20 * _renn + sin(ph) * 0.05 * _renn, 0.22 + 0.08 * sin(ph) * _renn); var hd := Vector3(-vz * 0.2, 0.2, 1)
 			if _schlag >= 0: var k := sin(_schlag * PI) if s == "R" else 0.0; p = p.lerp(o + Vector3(vz * 0.10, -0.12 - (0.06 if s == "L" else 0.0), 0.30 + 0.30 * k), sin(minf(_schlag * 3, 1) * PI / 2) * (1 - smoothstep(0.75, 1, _schlag)))
+			if s == "R" and _ding:
+				p = o + Vector3(-0.17, -0.25 - 0.06 * _renn, 0.40); hd = Vector3(0.15, 0.25, 1)
+				_ding.transform = Transform3D(Basis(Vector3.UP, 2.6) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO).scaled_local(_ding.scale); _ding.position = p + Vector3(0.035, 0.07, 0.07) - _ding.basis.orthonormalized() * _ding_mitte
 			_hand(s, p, hd.normalized(), Vector3(-vz * 0.8, 0.6, 0).normalized(), Vector3(vz * 0.5, -1, -0.3))
 		_anwenden(); return
 	var lage: Transform3D

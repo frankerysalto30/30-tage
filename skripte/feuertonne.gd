@@ -1,8 +1,8 @@
 extends Bauwerk
 ## Brennt, solange Brennstoff da ist. Einheiten: Spielstunden.
 
-const BRENNSTOFF := {&"holz": 1.6, &"buch": 0.8, &"stoff": 0.4, &"gas": 4.0}
-const VOLL := 9.0
+const BRENNSTOFF := {&"holz": 8.0, &"buch": 3.0, &"stoff": 2.0, &"gas": 18.0}
+const VOLL := 48.0
 
 var vorrat := 0.0
 var an := false
@@ -44,7 +44,7 @@ func _zeige() -> void:
 func _process(_dt: float) -> void:
 	if not an: return
 	var t := Time.get_ticks_msec() / 1000.0
-	_licht.light_energy = (2.7 + 0.5 * sin(t * 9.1) + 0.35 * sin(t * 23.7) + 0.25 * sin(t * 5.3)) * clampf(0.45 + vorrat * 0.5, 0.45, 1.0)
+	_licht.light_energy = (2.8 + 0.12 * sin(t * 5.3) + 0.08 * sin(t * 8.7)) * clampf(0.45 + vorrat * 0.3, 0.45, 1.0)
 
 func brennen(h: float) -> void:
 	if not an: return
@@ -67,7 +67,7 @@ func hinweis(sp: Node) -> String:
 	if b == &"": return "!Kein Brennstoff im Rucksack" + stand
 	return "%s nachlegen%s" % [Beute.daten(b).name, stand]
 
-func dauer() -> float: return 1.2 if not an and vorrat > 0 else 0.0
+func dauer() -> float: return 0.0
 
 func benutzen(sp: Node) -> void:
 	if not an and vorrat > 0:

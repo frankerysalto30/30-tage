@@ -20,7 +20,7 @@ func _initialize() -> void:
 	else:
 		var t0 := Time.get_ticks_msec(); ok(n.neu(3, {}, true), "Spiel eroeffnet (%d ms)" % (Time.get_ticks_msec() - t0)); ok(n.code_raum.length() == 8, "Code ist sofort da: " + n.code_raum); print("        von aussen: ", n._aussen)
 		ok(await bis(func() -> bool: return n.runde != null and n._treff.bereit()), "Treffpunkt erreicht"); var sp: Node = current_scene.get_node("Spieler")
-		await bis(func() -> bool: return sp.hud._uhr.text.contains(n.code_raum.left(4)), 3); ok(sp.hud._uhr.text.contains(n.code_raum.left(4)), "Code steht im Bild")
+		await bis(func() -> bool: return sp.hud._codezeile.text.contains(n.code_raum.left(4)), 3); ok(sp.hud._codezeile.text.contains(n.code_raum.left(4)), "Code steht im Bild")
 		sp.hud._pausiere(true); var da := false
 		for l: Label in sp.hud._koop.find_children("*", "Label", true, false): da = da or l.text.contains(n.code_raum.left(4))
 		ok(da, "Code steht im Pausenmenue"); sp.hud._pausiere(false)

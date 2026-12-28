@@ -18,6 +18,16 @@ Was der **Projektinhaber selbst** gesagt hat, getrennt von Annahmen einer KI. Ne
 ### Zusammen spielen
 - Nur Koop gegen Computergegner, **kein** Kampf Spieler gegen Spieler. Vor allem zu zweit, höchstens zu viert.
 - Der Beitritt muss **ohne zusätzliches Programm** funktionieren, auf keiner Seite (28. Dezember 2026).
+- **Lobby** (28. Dezember 2026): Code schon dort kopierbar, alle sehen die Einstellungen und starten gemeinsam. Nach dem Tod bleiben alle drin, kein neuer Code.
+### Bedienung (28. Dezember 2026, nach dem ersten gemeinsamen Testspiel)
+- Rucksack und Kisten als klassische Kacheln (5x5) wie in Valheim oder Minecraft, **keine** Listen wie in PUBG. Kisten mit Sortieren, Gleiches ablegen, Baumaterial ablegen, Alles nehmen. Einzelnes für andere auf den Boden legen.
+- Zehn Schnellplätze, Mausrad, jeder Platz frei wählbar. Eine Zahlentaste nimmt **nur in die Hand** und verbraucht nichts.
+- Kleidung zieht sich selbst an, wenn der Platz frei ist, sonst Vergleich mit dem Getragenen.
+- Koffer und Rucksäcke öffnen durch Antippen, nicht durch Halten.
+- Bauen und Herstellen getrennt, mit Bildern. Erledigte Aufgaben bleiben erledigt.
+- Minimap, die immer den Mitspieler zeigt, mit Beschriftung und Wegpunkten. Klar sichtbar, wann Morgen, Mittag, Abend und der nächste Tag sind.
+- Feuer brennt länger und wärmt spürbar. Rennen schneller. Nichts schwebt in der Luft. Kein flackerndes Licht.
+- Am Rolltor darf man nicht ohne Vorwarnung erschossen werden.
 ### Technik und Stil
 - Gespielt wird auf Windows. Der Projektinhaber hat vorher noch nie mit einer Engine gearbeitet.
 - Realistischer Stil in Richtung klassischer Call-of-Duty-Teile, **kein** Cartoon-Look. Es muss nicht fotorealistisch sein, Grafik ist nicht das Hauptmerkmal.

@@ -21,7 +21,9 @@ var _wurzel: Control
 var _zeile2: Control
 var _hinweis2: Label
 var _werte := {}
-var _uhr: Label
+var _uhr: Uhrfeld
+var _codezeile: Label
+var _mini: Karte
 var _grad: Label
 var _ziele: Array = []        # [Zeile, fertig?, war fertig, Text, Zusatz]
 var _frost: ShaderMaterial
@@ -53,7 +55,7 @@ var _ortu: Label
 var _blatt: Control
 var _blatt_v: VBoxContainer
 var _plan: Control
-var _planbild: Control
+var _planbild: Karte
 
 func einrichten(s: Spieler) -> void:
 	sp = s
@@ -68,9 +70,9 @@ func einrichten(s: Spieler) -> void:
 	var e := _hinweiszeile("E"); hv.add_child(e[0]); _hzeile = e[0]; _taste = e[1]; _hinweis = e[2]
 	var x := _hinweiszeile("X"); hv.add_child(x[0]); _zeile2 = x[0]; _hinweis2 = x[2]; _zeile2.visible = false
 	_meldung = _text("", 24); _schatten(_meldung); _meldung.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -230; _meldung.offset_bottom = -180; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
+	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -240; _meldung.offset_bottom = -196; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
 	_hilfe = _text("", 19, HELL); _hilfetext(); _schatten(_hilfe)
-	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 440; _hilfe.offset_right = -120; _hilfe.offset_top = -156; _hilfe.offset_bottom = -124; _wurzel.add_child(_hilfe)
+	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 440; _hilfe.offset_right = -120; _hilfe.offset_top = -172; _hilfe.offset_bottom = -142; _wurzel.add_child(_hilfe)
 	create_tween().tween_property(_hilfe, "modulate:a", 0.0, 2.0).set_delay(14.0)
 	_baue_wahl(); _baue_werte(); _baue_kampf(); _baue_leiste(); _baue_ziele(); _baue_text(); _baue_rucksack(); _baue_baumenue(); _baue_schwarz(); _baue_ende(); _baue_pause()
 	sp.inventar.geaendert.connect(_rucksack.fuelle)
@@ -128,21 +130,30 @@ var _glas_text: Label
 var _glas_takt := 0.0
 func _baue_leiste() -> void:
 	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BEGIN; h.offset_bottom = -34; h.add_theme_constant_override("separation", 8); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(h)
-	for t: String in ["1", "2", "4", "5", "6"]:
-		var p := Panel.new(); p.custom_minimum_size = Vector2(74, 74); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var st := StyleBoxFlat.new(); st.bg_color = Color(0.03, 0.036, 0.043, 0.62); st.set_corner_radius_all(4); st.border_color = GELB; p.add_theme_stylebox_override("panel", st); h.add_child(p)
+	for t: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]:
+		var p := Panel.new(); p.custom_minimum_size = Vector2(70, 70); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var st := StyleBoxFlat.new(); st.bg_color = Color(0.03, 0.036, 0.043, 0.62); st.set_corner_radius_all(4); st.border_color = GELB; p.add_theme_stylebox_override("panel", st); h.add_child(p)
 		var i := TextureRect.new(); i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(i)
 		var k := _text(t, 15, MATT); k.position = Vector2(6, 2); p.add_child(k)
 		var z := _text("", 16); _schatten(z); z.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); z.grow_horizontal = Control.GROW_DIRECTION_BEGIN; z.grow_vertical = Control.GROW_DIRECTION_BEGIN; z.offset_right = -6; z.offset_bottom = -3; p.add_child(z); _leiste6.append([p, i, z, st])
+	_leistenkasten = h; _leistentext = _text("", 18); _schatten(_leistentext); _leistentext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _leistentext.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _leistentext.offset_top = -136; _leistentext.offset_bottom = -110; _wurzel.add_child(_leistentext)
 	_glas = ColorRect.new(); var gm := ShaderMaterial.new(); gm.shader = load("res://materialien/fernglas.gdshader"); _glas.material = gm; _glas.set_anchors_preset(Control.PRESET_FULL_RECT); _glas.mouse_filter = Control.MOUSE_FILTER_IGNORE; _glas.visible = false; _wurzel.add_child(_glas); _wurzel.move_child(_glas, 0)
 	_glas_text = _text("", 24); _schatten(_glas_text); _glas_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER); _glas_text.grow_horizontal = Control.GROW_DIRECTION_BOTH; _glas_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _glas_text.offset_top = 90; _glas.add_child(_glas_text)
 func _fuelle_leiste() -> void:
 	if not is_inside_tree() or _leiste6.is_empty(): return
-	var wurf: StringName = sp.guertel[2]; if not sp.inventar.hat(wurf): wurf = &"molotow" if sp.inventar.hat(&"molotow") else (&"leerflasche" if sp.inventar.hat(&"leerflasche") else &"")
-	var l := [sp.guertel[0], sp.guertel[1], wurf, sp.bestes("gesundheit"), sp.bestes("satt")]
-	for n in 5:
-		var a: StringName = l[n]; if a != &"" and not sp.inventar.hat(a): a = &""
-		var q: Array = _leiste6[n]; q[1].texture = Beute.symbol(a) if a != &"" else null; q[0].modulate.a = 1.0 if a != &"" else 0.45
-		var zahl := sp.inventar.anzahl(a) if a != &"" else 0; q[2].text = str(zahl) if n >= 2 and zahl > 0 else ""; (q[3] as StyleBoxFlat).set_border_width_all(2 if a != &"" and a == sp.waffe else 0)
+	var da := sp.bestand()
+	for n in 10:
+		var a: StringName = sp.leiste[n]; var hat := a != &"" and sp.inventar.hat(a); var q: Array = _leiste6[n]
+		q[1].texture = Beute.symbol(a) if a != &"" else null; q[1].modulate = Color.WHITE if hat else Color(0.5, 0.55, 0.6, 0.35); q[0].modulate.a = 1.0 if hat or n == sp.platz else 0.55
+		q[2].text = str(da[a]) if hat and da[a] > 1 else ""; (q[3] as StyleBoxFlat).set_border_width_all(3 if n == sp.platz else 0)
+	_leistenkasten.visible = not _rucksack.visible; var a := sp.in_hand; var was := ""
+	if a != &"":
+		var d := Beute.daten(a); was = "%s     " % d.name + ("Linksklick  %s     " % {&"lampe": "Ein und aus", &"fernglas": "Durchsehen"}.get(a, d.get("nutzen", "")) if d.has("nutzen") or a in [&"lampe", &"fernglas"] else "")
+	elif sp.waffe != &"" and Time.get_ticks_msec() < _leiste_bis: was = Beute.daten(sp.waffe).name + "     "
+	_leistentext.text = was + "%s  Auf den Boden legen" % Einstellungen.taste("weglegen") if was and sp.bedienbar and not sp.liegt else ""
+var _leistenkasten: Control
+var _leistentext: Label
+var _leiste_bis := 0
+func gewaehlt() -> void: _leiste_bis = Time.get_ticks_msec() + 2500; _fuelle_leiste()
 func _spaehen(dt: float) -> void:
 	var an: bool = sp.spaeht()
 	if an != _glas.visible: _glas.visible = an; _punkt.visible = not an; sp.haende.visible = not an
@@ -180,15 +191,15 @@ var _wahlhinweis: Label
 var _toast: VBoxContainer
 var _danach: Array[Callable] = []
 func _hilfetext() -> void:
-	var l := [["benutzen", "Benutzen"], ["zerlegen", "Zerlegen"], ["bauen", "Bauen"], ["rucksack", "Rucksack"], ["plan", "Karte"], ["fernglas", "Fernglas"], ["auftraege", "Aufträge"], ["wahl", "Figur"]]
-	_hilfe.text = "     ".join(l.map(func(q: Array) -> String: return Einstellungen.taste(q[0]) + "  " + q[1])) + "     1 bis 6  Schnellzugriff     Esc  Alle Tasten"
+	var l := [["benutzen", "Benutzen"], ["bauen", "Bauen"], ["herstellen", "Herstellen"], ["rucksack", "Rucksack"], ["plan", "Karte"], ["auftraege", "Aufträge"], ["wahl", "Figur"]]
+	_hilfe.text = "     ".join(l.map(func(q: Array) -> String: return Einstellungen.taste(q[0]) + "  " + q[1])) + "     1 bis 0, Mausrad  Schnellplätze     Esc  Alle Tasten"
 ## Fuehrt etwas aus, sobald kein Fenster mehr offen ist
 func nachher(k: Callable) -> void: _danach.append(k)
 func _baue_wahl() -> void:
 	_wahl = ColorRect.new(); _wahl.color = Color(0.01, 0.015, 0.02, 0.62); _wahl.set_anchors_preset(Control.PRESET_FULL_RECT); _wahl.visible = false; _wurzel.add_child(_wahl)
 	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _wahl.add_child(m); var a := _kasten(1180); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _wahl_v = a[1]
-	_wahlhinweis = _text("", 20, GELB); _schatten(_wahlhinweis); _wahlhinweis.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _wahlhinweis.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _wahlhinweis.offset_right = -48; _wahlhinweis.offset_top = 76; _wurzel.add_child(_wahlhinweis)
-	_toast = VBoxContainer.new(); _toast.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _toast.offset_right = -48; _toast.offset_top = 116; _toast.add_theme_constant_override("separation", 10); _toast.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(_toast)
+	_wahlhinweis = _text("", 20, GELB); _schatten(_wahlhinweis); _wahlhinweis.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _wahlhinweis.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _wahlhinweis.offset_right = -48; _wahlhinweis.offset_top = 394; _wahlhinweis.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _wurzel.add_child(_wahlhinweis)
+	_toast = VBoxContainer.new(); _toast.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _toast.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _toast.offset_right = -48; _toast.offset_top = 440; _toast.add_theme_constant_override("separation", 10); _toast.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(_toast)
 func _erfolg(a: StringName) -> void:
 	if not is_inside_tree(): return
 	var p := PanelContainer.new(); var b := StyleBoxFlat.new(); b.bg_color = GRUND; b.border_color = GELB; b.border_width_left = 4; b.set_content_margin_all(14); b.content_margin_left = 18; p.add_theme_stylebox_override("panel", b); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.custom_minimum_size.x = 380; _toast.add_child(p)
@@ -238,14 +249,30 @@ func oeffne_kochen(k: Kochstelle) -> void:
 	_bauliste.add_child(_text("E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
 
 # ---------- Werte und Ziele ----------
+var _wertekasten: Control
 func _baue_werte() -> void:
-	var v := VBoxContainer.new(); v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); v.grow_vertical = Control.GROW_DIRECTION_BEGIN; v.offset_left = 48; v.offset_bottom = -44; v.offset_top = -44; v.add_theme_constant_override("separation", 7); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(v)
+	var v := VBoxContainer.new(); _wertekasten = v; v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); v.grow_vertical = Control.GROW_DIRECTION_BEGIN; v.offset_left = 48; v.offset_bottom = -44; v.offset_top = -44; v.add_theme_constant_override("separation", 7); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(v)
 	_grad = _text("", 20); _schatten(_grad); v.add_child(_grad)
 	for w: Array in [["waerme", "Wärme", Color(0.93, 0.55, 0.20)], ["satt", "Sättigung", Color(0.80, 0.74, 0.46)], ["gesundheit", "Gesundheit", Color(0.80, 0.27, 0.23)], ["ausdauer", "Ausdauer", Color(0.62, 0.70, 0.74)]]:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h)
 		var l := _text(w[1], 18); l.custom_minimum_size.x = 104; _schatten(l); h.add_child(l)
 		var b := _leiste(w[2], 100); b.custom_minimum_size = Vector2(230, 8); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); _werte[w[0]] = [b, l]
-	_uhr = _text("", 26); _schatten(_uhr); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _uhr.offset_right = -48; _uhr.offset_top = 36; _uhr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _wurzel.add_child(_uhr)
+	_uhr = Uhrfeld.new(sp); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.offset_left = -48 - Uhrfeld.BREITE; _uhr.offset_right = -48; _uhr.offset_top = 26; _uhr.offset_bottom = 144; _wurzel.add_child(_uhr)
+	_mini = Karte.new(sp, true); _mini.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _mini.offset_left = -48 - 300; _mini.offset_right = -48; _mini.offset_top = 146; _mini.offset_bottom = 386; _wurzel.add_child(_mini)
+	_codezeile = _text("", 18); _schatten(_codezeile); _codezeile.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _codezeile.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _codezeile.offset_right = -48; _codezeile.offset_top = 394; _codezeile.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _wurzel.add_child(_codezeile)
+	_weiser = Control.new(); _weiser.set_anchors_preset(Control.PRESET_FULL_RECT); _weiser.mouse_filter = Control.MOUSE_FILTER_IGNORE; _weiser.draw.connect(_zeichne_weiser); _wurzel.add_child(_weiser)
+## Marken vom Lageplan und Mitspieler im Bild: wo es hingeht und wie weit noch
+var _weiser: Control
+func _zeichne_weiser() -> void:
+	if offen() or not sp.lebt or sp.schlaeft: return
+	var s := _wurzel.theme.default_font; var l := []
+	for k: StringName in sp.welt.marken: l.append([sp.welt.marken[k][0] + Vector3(0, 1.0, 0), Karte.MARKEN[k][0], Karte.MARKEN[k][1], true])
+	for f in Netz.alle_figuren(): if f != sp and f.lebt and f.global_position.distance_to(sp.global_position) > 12: l.append([f.global_position + Vector3(0, 2.1, 0), f.bezeichnung, Karte.FREUND, false])
+	for q: Array in l:
+		var d: float = sp.global_position.distance_to(q[0]); if q[3] and d < 3.0 or sp.kamera.is_position_behind(q[0]): continue
+		var p := sp.kamera.unproject_position(q[0]) / _wurzel.scale.x; if not Rect2(Vector2(60, 60), _weiser.size - Vector2(120, 260)).has_point(p): continue
+		var f: Color = Color(q[2], 0.85); _weiser.draw_colored_polygon([p, p + Vector2(-6, -11), p + Vector2(0, -18), p + Vector2(6, -11)], f); var t := "%s  %d m" % [q[1], d]
+		_weiser.draw_string_outline(s, p + Vector2(-100, -26), t, HORIZONTAL_ALIGNMENT_CENTER, 200, 16, 6, Color(0, 0, 0, 0.7)); _weiser.draw_string(s, p + Vector2(-100, -26), t, HORIZONTAL_ALIGNMENT_CENTER, 200, 16, f)
 
 ## Blick durchs Zielfernrohr
 func _zeichne_fern() -> void:
@@ -316,7 +343,7 @@ func _zeige_ziele(stufe: int) -> void:
 		["Koffer und Paletten zerlegen (%s)" % Einstellungen.taste("zerlegen"), func() -> bool: return sp.zaehler.zerlegt > 0],
 		["Feuertonne bauen (%s) und anzünden" % Einstellungen.taste("bauen"), func() -> bool: return baum.get_nodes_in_group("feuer").any(func(f: Node) -> bool: return f.an)],
 		["Schlafplatz bauen, geschützt und nah am Feuer", func() -> bool: return baum.get_node_count_in_group("schlafplatz") > 0],
-		["Den Funkraum im Dienstgang finden", func() -> bool: return sp.zaehler.get("funk", 0) > 0]]
+		["Durch die Tür „Nur Personal“ in den Dienstgang, zum Funkraum", func() -> bool: return sp.zaehler.get("funk", 0) > 0]]
 	else:
 		var f: Flugzeug = baum.get_first_node_in_group("flugzeug")
 		liste = [["Das Flugzeug in Hangar 2 finden", func() -> bool: return sp.zaehler.get("hangar", 0) > 0]]
@@ -330,7 +357,8 @@ func _zeige_ziele(stufe: int) -> void:
 	var luft := Control.new(); luft.custom_minimum_size.y = 8; _zielkasten.add_child(luft); _auftragsbox = VBoxContainer.new(); _auftragsbox.add_theme_constant_override("separation", 5); _auftragsbox.mouse_filter = Control.MOUSE_FILTER_IGNORE; _zielkasten.add_child(_auftragsbox); _zeige_auftraege()
 func _pruefe_ziele() -> void:
 	for q: Array in _ziele:
-		var ja: bool = q[1].call()
+		var merk := "ziel_%d_%s" % [_zielstufe, _ziele.find(q) if _zielstufe == 0 else (q[3] as String).left(12)]   # einmal geschafft bleibt geschafft
+		var ja: bool = sp.zaehler.has(merk) or q[1].call(); if ja: sp.zaehler[merk] = 1
 		if ja != q[2]: q[2] = ja; create_tween().tween_property(q[0], "modulate:a", 0.45 if ja else 1.0, 1.0)
 		q[0].text = ("✓ " if ja else "") + q[3] + (q[4].call() if q[4].is_valid() else "")
 	if _zielstufe == 0 and (_ziele.all(func(q: Array) -> bool: return q[2]) or sp.zaehler.get("hangar", 0) > 0 or sp.welt.tag() > 1 and _ziele[4][2]): _zeige_ziele(1)
@@ -362,7 +390,12 @@ func _baue_text() -> void:
 	_blatt = ColorRect.new(); _blatt.color = Color(0, 0, 0, 0.45); _blatt.set_anchors_preset(Control.PRESET_FULL_RECT); _blatt.visible = false; _wurzel.add_child(_blatt)
 	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _blatt.add_child(m); var a := _kasten(760); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _blatt_v = a[1]
 	_plan = ColorRect.new(); _plan.color = Color(0.02, 0.026, 0.034, 0.98); _plan.set_anchors_preset(Control.PRESET_FULL_RECT); _plan.visible = false; _wurzel.add_child(_plan)
-	_planbild = Control.new(); _planbild.set_anchors_preset(Control.PRESET_FULL_RECT); _planbild.mouse_filter = Control.MOUSE_FILTER_IGNORE; _planbild.draw.connect(_zeichne_plan); _plan.add_child(_planbild)
+	_planbild = Karte.new(sp, false); _planbild.set_anchors_preset(Control.PRESET_FULL_RECT); _plan.add_child(_planbild)
+	var mz := HBoxContainer.new(); mz.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); mz.grow_horizontal = Control.GROW_DIRECTION_BOTH; mz.grow_vertical = Control.GROW_DIRECTION_BEGIN; mz.offset_bottom = -26; mz.add_theme_constant_override("separation", 10); _plan.add_child(mz); mz.add_child(_text("Marke setzen:", 19, MATT)); var gr := ButtonGroup.new()
+	for k: StringName in Karte.MARKEN:
+		var b := Button.new(); b.text = Karte.MARKEN[k][0]; b.toggle_mode = true; b.button_group = gr; b.button_pressed = k == _planbild.marke; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 20); for z: String in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]: b.add_theme_color_override(z, Karte.MARKEN[k][1])
+		var bg := StyleBoxFlat.new(); bg.bg_color = Color(1, 1, 1, 0.16); bg.set_border_width_all(2); bg.border_color = Karte.MARKEN[k][1]; bg.set_corner_radius_all(3); bg.set_content_margin_all(10); b.add_theme_stylebox_override("pressed", bg); b.pressed.connect(func() -> void: _planbild.marke = k); mz.add_child(b)
+	mz.add_child(_text("Linksklick auf die Karte setzt sie, Rechtsklick löscht sie. Deine Mitspieler sehen sie auch.", 17, MATT))
 func zeige_text(titel: String, text: String, unten := "") -> void:
 	if offen(): return
 	for k in _blatt_v.get_children(): _blatt_v.remove_child(k); k.queue_free()
@@ -370,47 +403,8 @@ func zeige_text(titel: String, text: String, unten := "") -> void:
 	if unten: _blatt_v.add_child(_text(unten, 18, MATT))
 	_blatt_v.add_child(_text("E oder Esc  Schließen", 18, MATT)); _blatt.visible = true; _maus_frei()
 
-# ---------- Lageplan ----------
-func _zeichne_plan() -> void:
-	var m := minf(_planbild.size.x / 116.0, (_planbild.size.y - 150) / 104.0); var mitte := Vector2(_planbild.size.x / 2 + 2 * m, 100 + 65 * m)
-	var auf := func(x: float, z: float) -> Vector2: return mitte + Vector2(x, z) * m
-	var s := _wurzel.theme.default_font; _planbild.draw_string(s, Vector2(60, 66), "Lageplan", HORIZONTAL_ALIGNMENT_LEFT, -1, 34, HELL)
-	_planbild.draw_rect(Rect2(auf.call(-60, -60), Vector2(110, 51) * m), Color(0.55, 0.68, 0.8, 0.08)); _planbild.draw_string(s, auf.call(-14, -52), "Vorfeld", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, MATT)
-	var eben := Welt.ORTE.filter(func(o: Array) -> bool: return not o[0] in ["Gepäckkeller", "Lounge"])
-	for i in range(eben.size() - 1, -1, -1):
-		var o: Array = eben[i]; var b: AABB = o[1]; var q := Rect2(auf.call(b.position.x, b.position.z), Vector2(b.size.x, b.size.z) * m).grow(-2); var fremd: bool = o[3] != &"" and Netz.runde.revier_lebt(o[3])
-		_planbild.draw_rect(q, Color(0.05, 0.065, 0.08)); _planbild.draw_rect(q, Color(0.75, 0.25, 0.15, 0.22) if fremd else Color(0.8, 0.85, 0.9, 0.10)); _planbild.draw_rect(q, Color(0.85, 0.88, 0.9, 0.55), false, 2.0)
-		if sp.welt.frost(o[0]): _planbild.draw_rect(q, Color(0.55, 0.78, 1.0, 0.22)); _planbild.draw_string(s, q.position + Vector2(6, q.size.y - 8), "zugefroren", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.65, 0.85, 1.0))
-	# Keller, Lounge und Kabine liegen darunter oder darueber
-	var hier: String = sp.welt.ort(sp.global_position)[0]; var tief := Color(0.45, 0.75, 1.0)
-	for r: Array in Welt.KELLERPLAN: _planbild.draw_rect(Rect2(auf.call(r[0], r[1]), Vector2(r[2] - r[0], r[3] - r[1]) * m), Color(tief, 0.30 if hier == "Gepäckkeller" else 0.07))
-	for r: Array in Welt.TREPPEN: var p: Vector2 = auf.call(r[0], r[1]); _planbild.draw_rect(Rect2(p - Vector2(9, 9), Vector2(18, 18)), Color(0.08, 0.16, 0.24)); _planbild.draw_string(s, p + Vector2(-9, 6), r[2], HORIZONTAL_ALIGNMENT_CENTER, 18, 15, tief)
-	_planbild.draw_string(s, Vector2(60, 94), "K  Treppe in den Gepäckkeller     L  Treppe zur Lounge     F  Flugzeugkabine", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, tief)
-	for o: Array in eben:
-		var b: AABB = o[1]; var q := Rect2(auf.call(b.position.x, b.position.z), Vector2(b.size.x, b.size.z) * m); var klein := q.size.x < 90
-		if klein: _planbild.draw_string(s, Vector2(q.position.x - 150, q.position.y + (q.size.y / 2 if o[0] == "Funkraum" else 40.0)), o[0], HORIZONTAL_ALIGNMENT_RIGHT, 140, 16, HELL)
-		else:
-			var oben: float = 22.0 if o[0] == "Abflughalle" else q.size.y / 2; _planbild.draw_string(s, q.position + Vector2(0, oben), o[0], HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 17 if s.get_string_size(o[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x < q.size.x else 11, HELL)
-			if o[3] != &"" and Netz.runde.revier_lebt(o[3]): _planbild.draw_string(s, q.position + Vector2(0, oben + 20), Gegner.GRUPPEN[o[3]].name, HORIZONTAL_ALIGNMENT_CENTER, q.size.x, 14, Color(0.95, 0.5, 0.38))
-	if Netz.runde.auftraege.spuren or sp.herkunft == &"cockpit":
-		var such := {}
-		for k: Behaelter in get_tree().get_nodes_in_group("behaelter"): for a: StringName in Flugzeug.TEILE: if a in k.inhalt and not k.is_in_group("lagerkiste"): such[a] = k.global_position
-		for a: StringName in such: var p: Vector2 = auf.call(such[a].x, such[a].z); _planbild.draw_circle(p, 26, Color(GELB, 0.22), true, -1, true); _planbild.draw_arc(p, 26, 0, TAU, 40, GELB, 2, true); _planbild.draw_string(s, p + Vector2(-60, 44), Flugzeug.TEILE[a], HORIZONTAL_ALIGNMENT_CENTER, 120, 15, GELB)
-	for t: Tuer in get_tree().get_nodes_in_group("tuer"):
-		var r := t.global_basis.x * (2.2 if t.tor else 0.6); var p: Vector3 = t.global_position; _planbild.draw_line(auf.call(p.x - r.x, p.z - r.z), auf.call(p.x + r.x, p.z + r.z), Color(0.95, 0.35, 0.25) if t.riegel > 0 else GELB, 5.0)
-	# Sitzt jemand am Bodenradar im Tower, sehen alle, wo sich etwas bewegt
-	if sp.welt.radar():
-		_planbild.draw_string(s, Vector2(60, 120), "Bodenradar aus dem Tower", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.95, 0.5, 0.38))
-		for g: Gegner in get_tree().get_nodes_in_group("gegner"): _planbild.draw_circle(auf.call(g.global_position.x, g.global_position.z), 5, Color(0.95, 0.32, 0.22) if not Netz.runde.friede(g.gruppe) else Color(0.6, 0.8, 0.6), true, -1, true)
-	for f in Netz.alle_figuren():
-		if not f.lebt: continue
-		var p: Vector2 = auf.call(f.global_position.x, f.global_position.z); var w: float = -f.rotation.y; var farbe := GELB if f == sp else Color(0.5, 0.85, 1.0)
-		_planbild.draw_colored_polygon([p + Vector2(0, -13).rotated(w), p + Vector2(8, 9).rotated(w), p + Vector2(-8, 9).rotated(w)], farbe)
-		if f != sp: _planbild.draw_string(s, p + Vector2(14, 6), f.bezeichnung, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, farbe)
-
 func _process(dt: float) -> void:
 	if sp == null: return
-	if _plan.visible and Engine.get_process_frames() % 10 == 0: _planbild.queue_redraw()
 	if _danach and not offen() and sp.bedienbar and Netz.runde.laeuft: (_danach.pop_front() as Callable).call()
 	_hilfe.visible = Einstellungen.hilfe and not offen() and not Netz.runde.vorbei; _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
 	if sp.wohl and not offen() and sp.lebt: _wahlhinweis.text = "\n".join(sp.wohl.keys().map(func(g: StringName) -> String: return "%s  noch %d Std." % [Kochstelle.GERICHTE[g][0], ceili(sp.wohl[g] - sp.welt.stunde)]) + ([_wahlhinweis.text] if _wahlhinweis.text else []))
@@ -422,10 +416,12 @@ func _process(dt: float) -> void:
 		_werte[k][1].modulate = Color(1, 0.45, 0.38) if w < 25 and fmod(Time.get_ticks_msec() / 600.0, 2.0) < 1.0 else Color.WHITE
 	var pfeil := "steigt" if z.trend > 1 and z.waerme < 100 else ("fällt schnell" if z.trend < -9 else ("fällt" if z.trend < -1 else "hält sich"))
 	_grad.text = "Gefühlt %d °C, Wärme %s" % [roundi(z.gefuehlt), pfeil]
-	_uhr.text = "Tag %d von %d   %s" % [sp.welt.tag(), sp.welt.fenster_tag(), sp.welt.uhrzeit()]; _ortsanzeige(dt)
+	_ortsanzeige(dt); if Engine.get_process_frames() % 2 == 0: _weiser.queue_redraw()
+	_zielkasten.visible = not _rucksack.visible and not _bau.visible; _wertekasten.visible = not _bau.visible
+	_uhr.visible = not offen() or _plan.visible == false and not _rucksack.visible and not _bau.visible; _mini.visible = _uhr.visible and sp.lebt and Einstellungen.minimap
 	# Solange noch niemand dazugekommen ist, steht der Code immer im Bild
-	var allein := Netz.code_raum != "" and Netz.namen.size() < 2; _wahlhinweis.offset_top = 112 if allein else 76
-	if allein: _uhr.text += "\nCode für Mitspieler:  " + _code_lesbar()
+	var allein := Netz.code_raum != "" and Netz.namen.size() < 2; _wahlhinweis.offset_top = 422 if allein else 394
+	_codezeile.text = "Code für Mitspieler:  %s   (kopieren: Esc)" % Netz.code_lesbar() if allein and _uhr.visible else ""
 	_kampfanzeige(dt); _spaehen(dt)
 	_frost.set_shader_parameter("staerke", clampf((45.0 - z.waerme) / 45.0, 0, 1)); _frost.set_shader_parameter("schaden", clampf((40.0 - z.gesundheit) / 40.0, 0, 1))
 
@@ -435,26 +431,18 @@ func _baue_baumenue() -> void:
 	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); _bau.add_child(m)
 	var a := _kasten(1360); a[0].custom_minimum_size.y = 0; m.add_child(a[0]); _bauliste = a[1]
 
-func _bauspalte(titel: String, eltern: Control) -> VBoxContainer:
-	var v := VBoxContainer.new(); v.custom_minimum_size.x = 640; v.add_theme_constant_override("separation", 8); eltern.add_child(v); v.add_child(_text(titel, 30))
-	var s := ScrollContainer.new(); s.custom_minimum_size.y = 700; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
-	var l := VBoxContainer.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 6); s.add_child(l); return l
-func oeffne_bau() -> void:
+func oeffne_bau(herstellen := false, wahl := &"") -> void:
 	if offen() or not sp.bedienbar: return
-	sp.bauen.abbrechen()
+	sp.bauen.abbrechen(); _baue_bau(herstellen, wahl); _bau.visible = true; _maus_frei()
+var _baufenster: Baufenster
+func _baue_bau(herstellen: bool, wahl := &"") -> void:
 	for k in _bauliste.get_children(): _bauliste.remove_child(k); k.queue_free()
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 28); _bauliste.add_child(h)
-	var links := _bauspalte("Bauen", h); var bank: bool = sp.bauen.werkbank(); var rechts := _bauspalte("Herstellen" + ("  an der Werkbank" if bank else ""), h)
-	# Was gerade geht, steht oben
-	var plaene := Bauwerk.PLAENE.keys(); var geht := plaene.filter(func(p: StringName) -> bool: return sp.bauen.reicht(sp.bauen.preis(Bauwerk.PLAENE[p].kosten)))
-	for p: StringName in geht + plaene.filter(func(p: StringName) -> bool: return not p in geht):
-		var d: Dictionary = Bauwerk.PLAENE[p]; links.add_child(_bauknopf(d.name, sp.bauen.preis(d.kosten), d.info, func() -> void: schliesse(); sp.bauen.waehle(p)))
-	var rez := Bauwerk.REZEPTE.keys(); var frei := func(p: StringName) -> bool: return Bauwerk.REZEPTE[p].size() < 4 or bank
-	var kann := rez.filter(func(p: StringName) -> bool: return frei.call(p) and sp.bauen.reicht(Bauwerk.REZEPTE[p][0])); var rest := rez.filter(func(p: StringName) -> bool: return not p in kann)
-	for p: StringName in kann + rest.filter(frei) + rest.filter(func(p: StringName) -> bool: return not frei.call(p)):
-		var d: Array = Bauwerk.REZEPTE[p]; var q := _bauknopf(Beute.daten(p).name, d[0], d[2] if frei.call(p) else "Dafür brauchst du eine Werkbank in der Nähe.", func() -> void: schliesse(); sp.bauen.herstellen(p); oeffne_bau(), p); q.disabled = q.disabled or not frei.call(p); rechts.add_child(q)
-	_bauliste.add_child(_text("Material aus Lagerkisten in der Nähe zählt mit.  X halten zerlegt leere Koffer, Paletten und mit Multitool Sitzbänke.", 18, MATT))
-	_bau.visible = true; _maus_frei()
+	var kopf := HBoxContainer.new(); kopf.add_theme_constant_override("separation", 10); _bauliste.add_child(kopf)
+	for i in 2:
+		var b := Button.new(); b.text = "%s  (%s)" % [["Bauen", "Herstellen"][i], Einstellungen.taste(["bauen", "herstellen"][i])]; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 27); b.toggle_mode = true; b.button_pressed = (i == 1) == herstellen; b.add_theme_color_override("font_pressed_color", GELB); b.custom_minimum_size.x = 260; b.pressed.connect(func() -> void: _baue_bau(i == 1)); kopf.add_child(b)
+	var u := _text("Dinge für den Rucksack" if herstellen else "Dinge zum Aufstellen", 19, MATT); u.size_flags_vertical = Control.SIZE_SHRINK_CENTER; kopf.add_child(u)
+	_baufenster = Baufenster.new(sp, self, herstellen); _bauliste.add_child(_baufenster); if wahl != &"": _baufenster.zeige(wahl)
+	_bauliste.add_child(_text("Grün unterstrichen: geht sofort.  Material aus Lagerkisten in der Nähe zählt mit.  %s halten zerlegt leere Koffer, Paletten und mit Multitool Sitzbänke." % Einstellungen.taste("zerlegen"), 18, MATT))
 
 ## Karins Tisch
 func oeffne_tausch(t: Tausch) -> void:
@@ -530,17 +518,18 @@ func ende(wie: String, km := 0) -> void:
 	var st := Profil.stufe(); var ba := _leiste(GELB, Profil.ab(st + 1) - Profil.ab(st)); ba.custom_minimum_size.y = 8; ba.value = Profil.punkte - Profil.ab(st); _ende_v.add_child(ba)
 	_ende_v.add_child(_text("Stufe %d, %s.   Noch %d Punkte bis Stufe %d." % [st, Profil.titel(), Profil.ab(st + 1) - Profil.punkte, st + 1], 18, MATT))
 	if st > stufe_vor: for h: StringName in Figuren.HERKUNFT: if Figuren.HERKUNFT[h].stufe > stufe_vor and Figuren.HERKUNFT[h].stufe <= st: _ende_v.add_child(_text("Neue Figur frei:  %s" % Figuren.HERKUNFT[h].name, 22, GELB))
-	if Netz.host(): _knopf(_ende_v, "Neue Runde (andere Beute)", func() -> void: _neue_runde())
+	if Netz.host():
+		_knopf(_ende_v, "Neue Runde (andere Beute)", func() -> void: _neue_runde())
+		if Netz.offen: _knopf(_ende_v, "Zurück in die Lobby (alle, gleicher Code)", func() -> void: Netz.zur_lobby())
+	else: _ende_v.add_child(_text("Bleib einfach hier: Startet %s eine neue Runde, bist du wieder dabei." % Netz.namen.get(1, "der andere"), 19, GELB))
 	_knopf(_ende_v, "Zum Hauptmenü", func() -> void: Netz.zum_menue())
 	_ende.visible = true; _maus_frei(); get_tree().paused = Netz.allein()
 ## Der Abflug laeuft: alles ausblenden bis auf die Abblende
 func film() -> void: schliesse_alles(); for k: Control in _wurzel.get_children(): if k not in [_schwarz, _ende]: k.visible = false
 func flug(km: int) -> void: ende("entkommen" if km >= Flugzeug.ZIEL else ("knapp" if km >= Flugzeug.ZIEL * 0.88 else "abgestuerzt"), km)
 func _neue_runde() -> void:
-	var o := Netz.offen; var t := Netz.tage; get_tree().paused = false
-	if o: Netz.verlassen()
-	var re := Netz.regeln.duplicate(); if re.get("zufall", false): re["umstand"] = Regeln.wuerfle()
-	Netz.neu(t, {}, o, re)
+	get_tree().paused = false; var re := Netz.regeln.duplicate(); if re.get("zufall", false): re["umstand"] = Regeln.wuerfle()
+	Netz.neu(Netz.tage, {}, Netz.offen, re)
 
 ## Was beim naechsten Versuch helfen wuerde
 func _rat() -> String:
@@ -548,7 +537,7 @@ func _rat() -> String:
 	if z.grund.contains("Kampf"): return "Tipp: Geduckt hören und sehen sie dich viel später. Von hinten reicht oft ein Schlag."
 	if z.grund == "verhungert": return "Tipp: Heb dir Suppe, Kekse und Riegel für den Abend auf."
 	if get_tree().get_node_count_in_group("feuer") == 0: return "Tipp: Eine Feuertonne braucht nur 2 Metall, und das steckt in Koffern."
-	if not get_tree().get_nodes_in_group("feuer").any(func(f: Node) -> bool: return f.an): return "Tipp: Leg vor der Nacht genug Holz nach. Ein Stück brennt gut anderthalb Stunden."
+	if not get_tree().get_nodes_in_group("feuer").any(func(f: Node) -> bool: return f.an): return "Tipp: Leg vor der Nacht genug Holz nach. Ein Stück brennt acht Stunden, zwei reichen für die Nacht."
 	if z.an.size() < 2: return "Tipp: Jacke und Pullover lassen sich zusammen tragen."
 	return "Tipp: In einer Ecke mit Windschutz kommt viel mehr Wärme an."
 
@@ -581,7 +570,7 @@ func _baue_pause() -> void:
 	_knopf(v, "Weiter", func() -> void: _pausiere(false))
 	_koop = VBoxContainer.new(); _koop.add_theme_constant_override("separation", 8); v.add_child(_koop); Netz.geaendert.connect(_zeige_koop); _zeige_koop()
 	Bedien.einstellungen(v, 330)
-	v.add_child(_text("1 Nahkampf · 2 Schusswaffe · 3 Hände frei · 4 Werfen · 5 Verbinden · 6 Essen\nLinke Maustaste Angriff · Rechte Zielen oder Stoßen", 17, MATT))
+	v.add_child(_text("1 bis 0 oder Mausrad: Schnellplatz in die Hand nehmen\nLinke Maustaste: Angriff, Essen, Benutzen · Rechte: Zielen oder Stoßen", 17, MATT))
 	_knopf(v, "Speichern und zum Hauptmenü" if Netz.host() else "Zum Hauptmenü", func() -> void: _pausiere(false); Netz.zum_menue())
 	_knopf(v, "Speichern und beenden" if Netz.host() else "Spiel beenden", func() -> void: Einstellungen.speichern(); if sp.lebt: Netz.sichern(); get_tree().quit())
 func _zeige_koop() -> void:
@@ -593,11 +582,10 @@ func _zeige_koop() -> void:
 	_koop.add_child(_text("Dabei: " + ", ".join(Netz.namen.values()), 20))
 	if Netz.host():
 		if Netz.code_raum != "":
-			var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 14); _koop.add_child(z); z.add_child(_text("Code für Mitspieler:", 20)); z.add_child(_text(_code_lesbar(), 30, GELB))
-			var b := Bedien.knopf(z, "Kopieren", func() -> void: DisplayServer.clipboard_set(_code_lesbar())); b.pressed.connect(func() -> void: b.text = "Kopiert")
+			var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 14); _koop.add_child(z); z.add_child(_text("Code für Mitspieler:", 20)); z.add_child(_text(Netz.code_lesbar(), 30, GELB))
+			var b := Bedien.knopf(z, "Kopieren", func() -> void: DisplayServer.clipboard_set(Netz.code_lesbar())); b.pressed.connect(func() -> void: b.text = "Kopiert")
 		var l := _text(Netz.treff_text(), 17, MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _koop.add_child(l)
 		if Netz.code_netz != "": _koop.add_child(_text("Ohne Internet, nur im selben WLAN:   " + Netz.code_netz, 17, MATT))
-func _code_lesbar() -> String: return Netz.code_raum.left(4) + " " + Netz.code_raum.substr(4)
 func _knopf(v: Control, t: String, k: Callable) -> void: Bedien.knopf(v, t, k)
 func _pausiere(an: bool) -> void:
 	if an: _zeige_koop()
@@ -605,6 +593,9 @@ func _pausiere(an: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if an else Input.MOUSE_MODE_CAPTURED
 	if not an: Einstellungen.speichern()
 
+func _platztaste(e: InputEvent) -> int:
+	for i in 10: if e.is_action_pressed("platz%d" % (i + 1)): return i
+	return -1
 func _input(e: InputEvent) -> void:
 	if _ende == null or _ende.visible or not is_inside_tree(): return
 	if e.is_action_pressed("pause"):
@@ -617,7 +608,7 @@ func _input(e: InputEvent) -> void:
 		else: return
 	elif e.is_action_pressed("plan") and (_plan.visible or not offen() and sp.lebt and not sp.schlaeft):
 		if _plan.visible: schliesse()
-		else: _plan.visible = true; _maus_frei(); _planbild.queue_redraw()
+		else: _plan.visible = true; _maus_frei()
 	elif _plan.visible: return
 	elif _wahl.visible:
 		if e.is_action_pressed("wahl"): schliesse()
@@ -625,15 +616,19 @@ func _input(e: InputEvent) -> void:
 	elif e.is_action_pressed("wahl") and not offen() and sp.lebt: oeffne_wahl()
 	elif e.is_action_pressed("auftraege") and not offen() and sp.lebt: _lies_auftraege()
 	elif sp.schlaeft or sp.liegt or not sp.lebt: return
-	elif e.is_action_pressed("bauen"):
-		if _bau.visible: schliesse()
-		else: oeffne_bau()
+	elif (e.is_action_pressed("bauen") or e.is_action_pressed("herstellen")) and not _rucksack.visible:
+		var h := e.is_action_pressed("herstellen"); var schon := _bau.visible and is_instance_valid(_baufenster) and _baufenster.is_inside_tree()
+		if schon and _baufenster.herstellen != h: _baue_bau(h)
+		elif _bau.visible: schliesse()
+		else: oeffne_bau(h)
 	elif e.is_action_pressed("rucksack"):
 		if _rucksack.visible or _bau.visible: schliesse()
 		else: oeffne_rucksack()
 	elif _rucksack.visible and e.is_action_pressed("alles"): _rucksack.nimm_alles()
 	elif _rucksack.visible and e.is_action_pressed("einlagern"): (sp.einlagern_in(_rucksack.kiste) if _rucksack.kiste and _rucksack.kiste.is_in_group("lagerkiste") else sp.einlagern())
 	elif _rucksack.visible and e.is_action_pressed("benutzen"): schliesse()
+	elif _rucksack.visible and e.is_action_pressed("weglegen"): _rucksack.fallen_lassen(Input.is_key_pressed(KEY_SHIFT))
+	elif _rucksack.visible and _platztaste(e) >= 0: _rucksack.belege(_platztaste(e))
 	else: return
 	get_viewport().set_input_as_handled()
 

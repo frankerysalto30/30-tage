@@ -1,135 +1,231 @@
 class_name Rucksackfenster
 extends ColorRect
-## Rucksack, Ausruestung und die gerade geoeffnete Kiste.
-## Klick = hinueber, Umschalt+Klick = alle davon, Rechtsklick = benutzen, Mittelklick = merken (bleibt immer bei dir).
+## Rucksack, Kleidung, geoeffnete Kiste und Schnellplaetze als Kacheln (kachel.gd).
+## Ziehen verschiebt, Klick legt eins hinueber, Umschalt+Klick alle, Rechtsklick oeffnet die Auswahl.
+## Zahlentaste ueber einer Kachel legt sie auf den Schnellplatz, G wirft eins auf den Boden.
 
-const SORTEN := ["nach Art", "nach Gewicht", "nach Seltenheit"]
-const PLAETZE := [&"muetze", &"jacke", &"pullover", &"weste", &"handschuhe", &"stiefel", &"rucksack"]
 const GRUEN := Color(0.50, 0.80, 0.50)
 const ROT := Color(0.92, 0.46, 0.36)
-static var sorte := 0
+const KANTE := 88.0
 
 var sp: Spieler
 var hud: CanvasLayer
 var kiste: Behaelter
-var _links: VBoxContainer
-var _rechts: VBoxContainer
+var _links: GridContainer
+var _rechts: GridContainer
 var _rechts_kasten: Control
 var _rtitel: Label
 var _kopf: Label
 var _balken: ProgressBar
 var _balken_farbe: StyleBoxFlat
-var _tracht: HBoxContainer
-var _knopf_sorte: Button
+var _tracht: VBoxContainer
+var _reihe: HBoxContainer
 var _knopf_lager: Button
 var _knopf_material: Button
 var _knopf_alles: Button
+var _knopf_ordnen: Button
 var _blatt: VBoxContainer
 var _waerme: Label
+var _menue: PopupMenu
+var _hier: Kachel                # Kachel unter der Maus
+var _hilfe: Label
 
 func einrichten(s: Spieler, h: CanvasLayer) -> void:
-	sp = s; hud = h; color = Color(0, 0, 0, 0.45); set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); visible = false
-	var m := CenterContainer.new(); m.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(m)
-	var reihe := HBoxContainer.new(); reihe.add_theme_constant_override("separation", 16); m.add_child(reihe)
-	var a := Bedien.kasten(700); reihe.add_child(a[0]); var v: VBoxContainer = a[1]; a[0].custom_minimum_size.y = 860
-	var z := HBoxContainer.new(); v.add_child(z); var t := Bedien.text("Rucksack", 32); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t); _kopf = Bedien.text("", 22, Bedien.MATT); z.add_child(_kopf)
+	sp = s; hud = h; color = Color(0, 0, 0, 0.5); set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); visible = false
+	var m := CenterContainer.new(); m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); m.offset_bottom = -150; m.offset_top = 14; add_child(m)
+	var reihe := HBoxContainer.new(); reihe.add_theme_constant_override("separation", 14); m.add_child(reihe)
+	# Kleidung und Rucksack
+	var a := Bedien.kasten(0); reihe.add_child(a[0]); var v: VBoxContainer = a[1]; a[0].custom_minimum_size.y = 790
+	var z := HBoxContainer.new(); v.add_child(z); var t := Bedien.text("Rucksack", 30); t.size_flags_horizontal = Control.SIZE_EXPAND_FILL; z.add_child(t); _kopf = Bedien.text("", 21, Bedien.MATT); z.add_child(_kopf)
 	_balken = ProgressBar.new(); _balken.show_percentage = false; _balken.custom_minimum_size.y = 6; _balken.step = 0.01
 	var b1 := StyleBoxFlat.new(); b1.bg_color = Color(1, 1, 1, 0.1); _balken_farbe = StyleBoxFlat.new(); _balken.add_theme_stylebox_override("background", b1); _balken.add_theme_stylebox_override("fill", _balken_farbe); v.add_child(_balken)
-	_tracht = HBoxContainer.new(); _tracht.add_theme_constant_override("separation", 6); v.add_child(_tracht)
-	_waerme = Bedien.text("", 17, Bedien.MATT); v.add_child(_waerme)
-	_links = _liste(v)
+	var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", 26); h2.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h2)
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 6); h2.add_child(tv); tv.add_child(Bedien.text("Angezogen", 17, Bedien.MATT))
+	_tracht = VBoxContainer.new(); _tracht.add_theme_constant_override("separation", 6); tv.add_child(_tracht)
+	var gv := VBoxContainer.new(); gv.add_theme_constant_override("separation", 6); h2.add_child(gv); _waerme = Bedien.text("", 17, Bedien.MATT); gv.add_child(_waerme); _links = _gitter(gv)
 	var k := HBoxContainer.new(); k.add_theme_constant_override("separation", 8); v.add_child(k)
-	_knopf_sorte = _klein(k, "", func() -> void: sorte = (sorte + 1) % 3; fuelle())
-	_klein(k, "Gleiches in Kisten legen  (Q)", func() -> void: sp.einlagern())
-	var c := Bedien.kasten(600); reihe.add_child(c[0]); _rechts_kasten = c[0]; var w: VBoxContainer = c[1]; c[0].custom_minimum_size.y = 860
-	_rtitel = Bedien.text("", 32); w.add_child(_rtitel); _rechts = _liste(w)
-	var r := HBoxContainer.new(); r.add_theme_constant_override("separation", 8); w.add_child(r)
-	_knopf_alles = _klein(r, "Alles nehmen  (R)", nimm_alles)
-	_knopf_lager = _klein(r, "Gleiches ablegen  (Q)", func() -> void: sp.einlagern_in(kiste))
-	_knopf_material = _klein(r, "Baumaterial ablegen", func() -> void: sp.einlagern_in(kiste, 4))
+	_klein(k, "Sortieren", sortiere_rucksack); _klein(k, "Gleiches in Kisten legen  (Q)", func() -> void: sp.einlagern())
+	# Kiste
+	var c := Bedien.kasten(0); reihe.add_child(c[0]); _rechts_kasten = c[0]; var w: VBoxContainer = c[1]; c[0].custom_minimum_size.y = 790
+	_rtitel = Bedien.text("", 30); w.add_child(_rtitel); w.add_child(Bedien.text("Klick nimmt eins, Umschalt + Klick alle davon", 17, Bedien.MATT)); _rechts = _gitter(w)
+	var r := GridContainer.new(); r.columns = 2; r.add_theme_constant_override("h_separation", 8); r.add_theme_constant_override("v_separation", 8); w.add_child(r)
+	_knopf_alles = _klein(r, "Alles nehmen  (R)", nimm_alles); _knopf_ordnen = _klein(r, "Kiste sortieren", sortiere_kiste)
+	_knopf_lager = _klein(r, "Gleiches ablegen  (Q)", func() -> void: sp.einlagern_in(kiste)); _knopf_material = _klein(r, "Baumaterial ablegen", func() -> void: sp.einlagern_in(kiste, 4))
 	# Was gerade unter der Maus liegt
-	var d := Bedien.kasten(400); d[0].custom_minimum_size.y = 860; reihe.add_child(d[0]); _blatt = d[1]
-	var hilfe := Bedien.text("Klick  Hinüberlegen     Umschalt + Klick  Alle davon     Rechtsklick  Benutzen     Mittelklick  Merken: bleibt immer im Rucksack", 18, Bedien.MATT)
-	hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); hilfe.offset_top = -56; hilfe.offset_bottom = -26; hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; add_child(hilfe)
+	var d := Bedien.kasten(380); d[0].custom_minimum_size.y = 790; reihe.add_child(d[0]); _blatt = d[1]
+	# Schnellplaetze
+	var u := VBoxContainer.new(); u.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); u.grow_horizontal = Control.GROW_DIRECTION_BOTH; u.grow_vertical = Control.GROW_DIRECTION_BEGIN; u.offset_bottom = -14; u.add_theme_constant_override("separation", 5); u.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(u)
+	_reihe = HBoxContainer.new(); _reihe.alignment = BoxContainer.ALIGNMENT_CENTER; _reihe.add_theme_constant_override("separation", 6); u.add_child(_reihe)
+	_hilfe = Bedien.text("Auf einen Schnellplatz ziehen, oder Maus darüber und 1 bis 0 drücken.     Neben das Fenster ziehen oder G  Auf den Boden legen     Rechtsklick  Alles Weitere", 17, Bedien.MATT); _hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; u.add_child(_hilfe)
+	_menue = PopupMenu.new(); _menue.add_theme_font_size_override("font_size", 20); add_child(_menue); _menue.id_pressed.connect(_gewaehlt)
 
 func _klein(v: Control, t: String, k: Callable) -> Button:
-	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 18); b.pressed.connect(k); v.add_child(b); return b
-func _liste(v: VBoxContainer) -> VBoxContainer:
-	var s := ScrollContainer.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; v.add_child(s)
-	var l := VBoxContainer.new(); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; l.add_theme_constant_override("separation", 4); s.add_child(l); return l
+	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 18); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.pressed.connect(k); v.add_child(b); return b
+func _gitter(v: Container) -> GridContainer:
+	var s := ScrollContainer.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.custom_minimum_size = Vector2(KANTE * 5 + 6 * 4 + 12, KANTE * 5 + 24); v.add_child(s)
+	var l := GridContainer.new(); l.columns = Spieler.SPALTEN; l.add_theme_constant_override("h_separation", 6); l.add_theme_constant_override("v_separation", 6); s.add_child(l); return l
 static func bild(art: StringName, gr: float) -> TextureRect:
-	var i := TextureRect.new(); i.texture = Beute.symbol(art); i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = Vector2(gr, gr); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; return i
-
-# ---------- Zeilen ----------
-func _zeile(art: StringName, zahl: int, tu: Callable, hier: bool, schuss := 0) -> Button:
-	var d := Beute.daten(art); var b := Button.new(); b.custom_minimum_size.y = 58; b.focus_mode = Control.FOCUS_NONE; b.button_mask = MOUSE_BUTTON_MASK_LEFT
-	b.pressed.connect(func() -> void: tu.call(art, zahl if Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_CTRL) else 1))
-	b.mouse_entered.connect(_zeige.bind(art))
-	if hier: b.gui_input.connect(func(e: InputEvent) -> void:
-		if not (e is InputEventMouseButton and e.pressed): return
-		if e.button_index == MOUSE_BUTTON_RIGHT and d.has("nutzen"): sp.nutze(art); fuelle()
-		elif e.button_index == MOUSE_BUTTON_MIDDLE: (sp.gesperrt.erase(art) if art in sp.gesperrt else sp.gesperrt.append(art)); fuelle())
-	var streif := ColorRect.new(); streif.color = Beute.STUFENFARBE[Beute.stufe(art)]; streif.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE); streif.offset_right = 4; streif.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(streif)
-	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); h.offset_left = 12; h.offset_right = -12; h.add_theme_constant_override("separation", 12); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; b.add_child(h)
-	h.add_child(bild(art, 52))
-	var n := Bedien.text(d.name + ("  × %d" % zahl if zahl > 1 else ("  × %d" % schuss if schuss else "")), 21); n.size_flags_horizontal = Control.SIZE_EXPAND_FILL; n.clip_text = true; h.add_child(n)
-	var zu: PackedStringArray = []
-	if hier and art in sp.guertel: zu.append("Taste %d" % [1, 2, 4][sp.guertel.find(art)])
-	if hier and sp.aufsaetze.get(art, []): zu.append("+ %d Aufsätze" % sp.aufsaetze[art].size() if sp.aufsaetze[art].size() > 1 else "+ " + Beute.daten(sp.aufsaetze[art][0]).name)
-	if hier and art in sp.gesperrt: zu.append("gemerkt")
-	if zu: h.add_child(Bedien.text(", ".join(zu), 16, Bedien.GELB))
-	if zahl > 0: h.add_child(Bedien.text(Beute.kg(d.kg * zahl), 17, Bedien.MATT))
-	if hier and d.has("nutzen"):
-		var k := Button.new(); k.text = d.nutzen; k.focus_mode = Control.FOCUS_NONE; k.size_flags_vertical = Control.SIZE_SHRINK_CENTER; k.add_theme_font_size_override("font_size", 17); k.add_theme_color_override("font_color", Bedien.GELB); k.pressed.connect(func() -> void: sp.nutze(art); fuelle()); k.mouse_entered.connect(_zeige.bind(art)); h.add_child(k)
-	return b
-func _sortiert(l: Array) -> Array:
-	var aus := l.duplicate()
-	aus.sort_custom(func(a: StringName, b: StringName) -> bool:
-		var x := [Beute.gruppe(a), -Beute.stufe(a)]; var y := [Beute.gruppe(b), -Beute.stufe(b)]
-		if sorte == 1: x = [-Beute.daten(a).kg]; y = [-Beute.daten(b).kg]
-		elif sorte == 2: x = [-Beute.stufe(a), Beute.gruppe(a)]; y = [-Beute.stufe(b), Beute.gruppe(b)]
-		x.append(Beute.daten(a).name); y.append(Beute.daten(b).name); return x < y)
-	return aus
+	var i := TextureRect.new(); i.texture = Beute.symbol(art); i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = Vector2(gr, gr); i.size = Vector2(gr, gr); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; return i
 static func zaehle(l: Array) -> Dictionary:
 	var z := {}
 	for a: StringName in l: z[a] = z.get(a, 0) + 1
 	return z
 
+# ---------- Fuellen ----------
+## Vorhandene Kacheln werden weiterbenutzt, damit beim Fuellen nichts zuckt und die Maus auf ihrer Kachel bleibt
+func _kacheln(v: Container, wo: StringName, zahl: int, gr := KANTE) -> void:
+	while v.get_child_count() > zahl: var k := v.get_child(-1); v.remove_child(k); k.queue_free()
+	while v.get_child_count() < zahl: v.add_child(Kachel.new(self, wo, v.get_child_count(), gr))
+## Besser oder schlechter als das, was man gerade traegt oder fuehrt? 1, 0, -1
+func urteil(a: StringName) -> int:
+	if Zustand.ORT.has(a):
+		var alt := sp.zustand.auf(Zustand.ORT[a]); if alt == a: return 0
+		if alt == &"": return 1
+		return signi(roundi((Zustand.WARM[a] - Zustand.WARM[alt]) * 10))
+	return 0
 func fuelle() -> void:
 	if not visible: return
 	if not is_instance_valid(kiste): kiste = null
-	var roll := [(_links.get_parent() as ScrollContainer).scroll_vertical, (_rechts.get_parent() as ScrollContainer).scroll_vertical]
-	for l: Node in [_links, _rechts, _tracht]:
-		for k in l.get_children(): l.remove_child(k); k.queue_free()
-	var zahl := zaehle(sp.inventar.inhalt); var alt := -1
-	var alles := zahl.keys(); for a: StringName in sp.patronen: if sp.patronen[a] > 0: alles.append(a)
-	for a: StringName in _sortiert(alles):
-		if sorte == 0 and Beute.gruppe(a) != alt: alt = Beute.gruppe(a); _links.add_child(Bedien.text(Beute.GRUPPEN[alt], 17, Bedien.MATT))
-		_links.add_child(_zeile(a, zahl.get(a, 0), raus, true, 0 if zahl.has(a) else sp.patronen[a]))
-	if alles.is_empty(): _links.add_child(Bedien.text("Noch leer.", 20, Bedien.MATT))
-	for a: StringName in PLAETZE: _tracht.add_child(_platz(a))
-	_waerme.text = "Kleidung wärmt um %s Grad.  Anklicken zieht aus.%s" % [("%.1f" % sp.zustand.kleidung()).trim_suffix(".0").replace(".", ","), "  Weste schluckt 35 % Schaden." if &"weste" in sp.zustand.an else ""]
+	sp._raster_pruefen(); var da := sp.bestand(); _kacheln(_links, &"rucksack", sp.raster.size())
+	for i in sp.raster.size():
+		var k: Kachel = _links.get_child(i); var a: StringName = sp.raster[i]; var q := sp.leiste.find(a) if a != &"" else -1
+		k.zusatz = str((q + 1) % 10) if q >= 0 else ""; k.pfeil = urteil(a) if a != &"" else 0; k.gemerkt = a in sp.gesperrt; k.setze(a, da.get(a, 0))
+	var stellen := Zustand.STELLEN.keys(); _kacheln(_tracht, &"tracht", stellen.size(), 76)
+	for i in stellen.size():
+		var k: Kachel = _tracht.get_child(i); var a := sp.zustand.auf(stellen[i]); k.zusatz = Zustand.STELLEN[stellen[i]]; k.matt = a == &""; k.setze(a if a != &"" else BEISPIEL[i], 1)
+	_kacheln(_reihe, &"leiste", 10, 78)
+	for i in 10:
+		var k: Kachel = _reihe.get_child(i); var a: StringName = sp.leiste[i]; k.zusatz = str((i + 1) % 10); k.matt = a != &"" and not sp.inventar.hat(a); k.setze(a, da.get(a, 0))
+	_waerme.text = "Kleidung wärmt um %s Grad%s" % [_zahl(sp.zustand.kleidung()), ", Weste schluckt 35 % Schaden" if &"weste" in sp.zustand.an else ""]
 	var g := sp.inventar.gewicht(); var voll := sp.inventar.max_kg; _balken.max_value = voll; _balken.value = g; _balken_farbe.bg_color = ROT if g > voll * 0.9 else Bedien.GELB
-	_kopf.text = "%s / %s" % [Beute.kg(g), Beute.kg(voll).replace(",0", "")]; _knopf_sorte.text = "Sortiert " + SORTEN[sorte]
+	_kopf.text = "%s / %s" % [Beute.kg(g), Beute.kg(voll).replace(",0", "")]
 	_rechts_kasten.visible = kiste != null
 	if kiste:
-		_rtitel.text = kiste.titel; var da := zaehle(kiste.inhalt)
-		for a: StringName in _sortiert(da.keys()): _rechts.add_child(_zeile(a, da[a], rein, false))
-		if da.is_empty(): _rechts.add_child(Bedien.text("Leer.", 20, Bedien.MATT))
-		_knopf_alles.disabled = da.is_empty(); var lager := kiste.is_in_group("lagerkiste"); _knopf_lager.visible = lager; _knopf_material.visible = lager
-	if _blatt.get_child_count() == 0: _hinweise()
-	_zurueck.call_deferred(roll)
-func _zurueck(r: Array) -> void: (_links.get_parent() as ScrollContainer).scroll_vertical = r[0]; (_rechts.get_parent() as ScrollContainer).scroll_vertical = r[1]
-func _platz(a: StringName) -> Button:
-	var b := Button.new(); b.custom_minimum_size = Vector2(86, 78); b.focus_mode = Control.FOCUS_NONE; var an := a in sp.zustand.an; b.disabled = not an
-	var i := bild(a, 60); i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); i.offset_top = 6; i.offset_bottom = -22; i.modulate = Color.WHITE if an else Color(0.25, 0.28, 0.3, 0.55); b.add_child(i)
-	var t := Bedien.text({&"muetze": "Kopf", &"jacke": "Jacke", &"pullover": "Pullover", &"weste": "Weste", &"handschuhe": "Hände", &"stiefel": "Füße", &"rucksack": "Rücken"}[a], 14, Bedien.HELL if an else Bedien.MATT); t.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); t.offset_top = -22; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.add_child(t)
-	b.pressed.connect(func() -> void: sp.ausziehen(a); fuelle()); b.mouse_entered.connect(_zeige.bind(a)); return b
+		_rtitel.text = kiste.titel; var drin := zaehle(kiste.inhalt); var r := Spieler.ordne(kiste.raster, drin.keys()); _kacheln(_rechts, &"kiste", r.size())
+		for i in r.size(): var k: Kachel = _rechts.get_child(i); k.pfeil = urteil(r[i]) if r[i] != &"" else 0; k.setze(r[i], drin.get(r[i], 0))
+		_knopf_alles.disabled = drin.is_empty(); var lager := kiste.is_in_group("lagerkiste"); _knopf_lager.visible = lager; _knopf_material.visible = lager
+	if _hier and is_instance_valid(_hier) and _hier.art != &"" and not _hier.matt: _zeige(_hier.art)
+	elif _blatt.get_child_count() == 0 or _hier: _hinweise()
+const BEISPIEL := [&"muetze", &"jacke", &"pullover", &"weste", &"handschuhe", &"stiefel", &"rucksack"]
+func _zahl(x: float) -> String: return ("%.1f" % x).trim_suffix(".0").replace(".", ",")
+
+# ---------- Von den Kacheln gerufen ----------
+func ueber(k: Kachel) -> void:
+	_hier = k
+	if k and k.art != &"" and not (k.bereich == &"tracht" and k.matt): _zeige(k.art)
+	elif k: _hinweise()
+func klick(k: Kachel, alle: bool) -> void:
+	if k.art == &"" or k.matt: return
+	match k.bereich:
+		&"kiste": rein(k.art, k.zahl if alle else 1)
+		&"rucksack": if is_instance_valid(kiste): raus(k.art, k.zahl if alle else 1)
+		&"tracht": sp.ausziehen(k.art); fuelle()
+func doppelt(k: Kachel) -> void:
+	if k.art == &"" or k.matt: return
+	if k.bereich == &"rucksack" and not is_instance_valid(kiste): _benutze(k.art)
+	else: klick(k, false)
+func merke(k: Kachel) -> void:
+	if k.bereich != &"rucksack" or k.art == &"": return
+	if k.art in sp.gesperrt: sp.gesperrt.erase(k.art)
+	else: sp.gesperrt.append(k.art)
+	fuelle()
+func _benutze(a: StringName) -> void:
+	if a == &"lampe" or a == &"fernglas": hud.schliesse(); sp.leiste_lege(sp.leiste.find(a) if a in sp.leiste else maxi(sp.leiste.find(&""), 0), a); sp.waehle(sp.leiste.find(a)); return
+	if Beute.daten(a).has("nutzen"): sp.nutze(a)
+	fuelle()
+## Zahlentaste ueber einer Kachel
+func belege(i: int) -> void:
+	if not is_instance_valid(_hier) or _hier.art == &"" or _hier.matt and _hier.bereich != &"leiste": return
+	if _hier.bereich == &"kiste": rein(_hier.art, 1)
+	elif _hier.bereich == &"tracht": return
+	if Beute.daten(_hier.art).has("patronen"): hud.meldung("Munition steckst du nicht in die Hand. Sie wird von selbst nachgeladen."); return
+	sp.leiste_lege(i, _hier.art); sp.ton("nehmen", -20); fuelle()
+## G ueber einer Kachel: auf den Boden damit
+func fallen_lassen(alle: bool) -> void:
+	if not is_instance_valid(_hier) or _hier.art == &"" or _hier.matt: return
+	if _hier.bereich in [&"rucksack", &"leiste"]: zu_boden(_hier.art, _hier.zahl if alle else 1)
+	elif _hier.bereich == &"tracht": var a := _hier.art; sp.ausziehen(a); if not a in sp.zustand.an: zu_boden(a, 1)
+func zu_boden(a: StringName, n: int) -> void:
+	var p: int = Beute.daten(a).get("patronen", 1)
+	for i in mini(maxi(n / p, 1), 12): sp.ablegen(a)
+	fuelle()
+
+# ---------- Rechtsklick ----------
+var _auswahl: Kachel
+func auswahl(k: Kachel) -> void:
+	if k.art == &"" or k.matt and k.bereich != &"leiste": return
+	_auswahl = k; _menue.clear(); var a := k.art; var d := Beute.daten(a)
+	match k.bereich:
+		&"rucksack":
+			if d.has("nutzen") or a in [&"lampe", &"fernglas"]: _menue.add_item(d.get("nutzen", "In die Hand nehmen"), 1)
+			if is_instance_valid(kiste) and not d.has("patronen"): _menue.add_item("Eins in die Kiste", 2); if k.zahl > 1: _menue.add_item("Alle in die Kiste", 3)
+			_menue.add_item("Auf den Boden legen" if k.zahl == 1 or d.has("patronen") else "Eins auf den Boden legen", 4); if k.zahl > 1 and not d.has("patronen"): _menue.add_item("Alle auf den Boden legen", 5)
+			if not d.has("patronen"):
+				_menue.add_item("Nicht mehr merken" if a in sp.gesperrt else "Merken: bleibt beim Einlagern bei dir", 6); _menue.add_separator("Auf Schnellplatz")
+				for i in 10: _menue.add_item("%d   %s" % [(i + 1) % 10, "frei" if sp.leiste[i] == &"" else Beute.daten(sp.leiste[i]).name], 20 + i); if sp.leiste[i] == a: _menue.set_item_disabled(-1, true)
+		&"kiste": _menue.add_item("Eins nehmen", 7); if k.zahl > 1: _menue.add_item("Alle nehmen", 8)
+		&"tracht": _menue.add_item("Ausziehen", 9)
+		&"leiste": _menue.add_item("Vom Schnellplatz nehmen", 10)
+	_menue.position = Vector2i(get_viewport().get_mouse_position()) if get_window().gui_embed_subwindows else DisplayServer.mouse_get_position(); _menue.reset_size(); _menue.popup()
+func _gewaehlt(n: int) -> void:
+	if not is_instance_valid(_auswahl) or _auswahl.art == &"": return
+	var a := _auswahl.art; var z := _auswahl.zahl
+	match n:
+		1: _benutze(a)
+		2: raus(a, 1)
+		3: raus(a, z)
+		4: zu_boden(a, 1)
+		5: zu_boden(a, z)
+		6: merke(_auswahl)
+		7: rein(a, 1)
+		8: rein(a, z)
+		9: sp.ausziehen(a)
+		10: sp.leiste_leere(_auswahl.index)
+		_: if n >= 20: sp.leiste_lege(n - 20, a)
+	fuelle()
+
+# ---------- Ziehen und fallen lassen ----------
+func darf(d: Dictionary, z: Kachel) -> bool:
+	var a: StringName = d.art; var schuss: bool = Beute.daten(a).has("patronen")
+	match z.bereich:
+		&"rucksack": return true
+		&"kiste": return d.von in [&"kiste", &"rucksack", &"tracht"] and not schuss
+		&"tracht": return Zustand.ORT.get(a, &"") == Zustand.STELLEN.keys()[z.index] and d.von in [&"rucksack", &"kiste", &"leiste"]
+		&"leiste": return not schuss and d.von != &"tracht"
+	return false
+func lege(d: Dictionary, z: Kachel) -> void:
+	var a: StringName = d.art; var n: int = d.n
+	match [d.von, z.bereich]:
+		[&"rucksack", &"rucksack"]: sp.raster_lege(a, z.index)
+		[&"leiste", &"rucksack"]: sp.leiste_leere(d.i)
+		[&"tracht", &"rucksack"]: sp.ausziehen(a); sp.raster_lege(a, z.index)
+		[&"kiste", &"rucksack"]: sp.wunsch = {a: z.index}; rein(a, n)
+		[&"kiste", &"kiste"]: var r := Spieler.ordne(kiste.raster, zaehle(kiste.inhalt).keys()); var alt := r.find(a); if alt >= 0: r[alt] = r[z.index]; r[z.index] = a; Netz.bitte(kiste, "ordne", [r])
+		[&"rucksack", &"kiste"], [&"tracht", &"kiste"]:
+			if d.von == &"tracht": sp.ausziehen(a); if a in sp.zustand.an: return
+			var r := Spieler.ordne(kiste.raster, zaehle(kiste.inhalt).keys()); _wunsch(r, a, z.index); raus(a, n); Netz.bitte(kiste, "ordne", [r])
+		[&"rucksack", &"tracht"], [&"leiste", &"tracht"]: sp.nutze(a)
+		[&"kiste", &"tracht"]: sp.trage_gleich = a; rein(a, 1)
+		[&"rucksack", &"leiste"], [&"leiste", &"leiste"]: sp.leiste_lege(z.index, a)
+		[&"kiste", &"leiste"]: rein(a, n); sp.leiste_lege(z.index, a)
+	sp.ton("nehmen", -20); fuelle()
+## Merkt den Platz vor, auf dem ein Gegenstand gleich landen soll
+func _wunsch(r: Array, a: StringName, i: int) -> void: if not a in r and i < r.size() and r[i] == &"": r[i] = a
+## Neben dem Fenster losgelassen: auf den Boden
+func _can_drop_data(_p: Vector2, d: Variant) -> bool: return d is Dictionary and d.has("von") and d.von != &"kiste"
+func _drop_data(_p: Vector2, d: Variant) -> void:
+	if d.von == &"leiste": sp.leiste_leere(d.i); fuelle(); return
+	if d.von == &"tracht": sp.ausziehen(d.art); if d.art in sp.zustand.an: return
+	zu_boden(d.art, d.n)
+
+# ---------- Sortieren ----------
+func sortiere_rucksack() -> void: sp.raster = Spieler.sortiere(sp.bestand().keys()); sp.ton("nehmen", -16); fuelle()
+func sortiere_kiste() -> void: if is_instance_valid(kiste): sp.ton("nehmen", -16); Netz.bitte(kiste, "ordne", [Spieler.sortiere(zaehle(kiste.inhalt).keys())])
 
 # ---------- Karteikarte mit Vergleich ----------
 func _leere_blatt() -> void:
 	for k in _blatt.get_children(): _blatt.remove_child(k); k.queue_free()
-func _hinweise() -> void: _blatt.add_child(Bedien.text("Halte die Maus über\netwas, dann steht hier,\nwas es taugt.", 19, Bedien.MATT))
+func _hinweise() -> void: _leere_blatt(); _blatt.add_child(Bedien.text("Halte die Maus über\netwas, dann steht hier,\nwas es taugt.", 19, Bedien.MATT))
 func _zeige(art: StringName) -> void:
 	_leere_blatt(); var d := Beute.daten(art); var st := Beute.stufe(art)
 	_blatt.add_child(bild(art, 170)); _blatt.add_child(Bedien.text(d.name, 27)); _blatt.add_child(Bedien.text(["Gewöhnlich", "Brauchbar", "Selten", "Sehr selten"][st], 17, Beute.STUFENFARBE[st].lightened(0.15)))
@@ -147,8 +243,15 @@ func _zeige(art: StringName) -> void:
 	elif Waffen.AUFSAETZE.has(art):
 		_blatt.add_child(Bedien.text(Waffen.AUFSAETZE[art].text, 18, GRUEN)); for a: StringName in Waffen.AUFSAETZE[art].passt: _blatt.add_child(Bedien.text(("✓ " if sp.inventar.hat(a) else "– ") + Beute.daten(a).name, 17, Bedien.HELL if sp.inventar.hat(a) else Bedien.MATT))
 	elif art in Zustand.WARM:
-		if Zustand.WARM[art] > 0: _blatt.add_child(Bedien.text("Wärmt um %s Grad" % str(Zustand.WARM[art]).trim_suffix(".0").replace(".", ","), 18, GRUEN))
-		if art in sp.zustand.an: _blatt.add_child(Bedien.text("Trägst du gerade.", 17, Bedien.MATT))
+		var stelle: StringName = Zustand.ORT[art]; var alt := sp.zustand.auf(stelle)
+		_blatt.add_child(Bedien.text("Platz: " + Zustand.STELLEN[stelle], 17, Bedien.MATT))
+		if alt == art: _blatt.add_child(Bedien.text("Das trägst du gerade.", 18, Bedien.GELB))
+		elif alt == &"": _blatt.add_child(Bedien.text("Der Platz ist noch frei.", 18, GRUEN))
+		else:
+			var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 10); _blatt.add_child(h); h.add_child(bild(alt, 54)); var t := Bedien.text("Angezogen: %s" % Beute.daten(alt).name, 17, Bedien.MATT); t.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(t)
+		if Zustand.WARM[art] > 0 or alt != &"": _wert("Wärmt um", Zustand.WARM[art], Zustand.WARM[alt] if alt != &"" and alt != art else NAN, 1, "%.1f °")
+		_wert("Gewicht", d.kg, Beute.daten(alt).kg if alt != &"" and alt != art else NAN, -1, "%.1f kg")
+		if alt != &"" and alt != art: var u := urteil(art); _blatt.add_child(Bedien.text(["Schlechter als das, was du trägst", "Gleich warm", "Besser als das, was du trägst"][u + 1], 19, [ROT, Bedien.HELL, GRUEN][u + 1]))
 	for k: String in d.get("wirkung", {}):
 		var n: String = {"satt": "Sättigung", "waerme": "Wärme", "heiss": "Wärme am Feuer", "gesundheit": "Gesundheit"}.get(k, "")
 		if n != "": _blatt.add_child(Bedien.text("%s  +%d" % [n, d.wirkung[k]], 18, GRUEN))
@@ -164,6 +267,7 @@ func _wert(n: String, w: float, v: float, gut: int, form: String) -> void:
 func rein(a: StringName, n := 1) -> void:
 	if not is_instance_valid(kiste): return
 	var frei := sp.inventar.max_kg - sp.inventar.gewicht(); var kg: float = Beute.daten(a).kg; var geht := n if kg <= 0 else mini(n, int((frei + 0.001) / kg))
+	if sp._kleid_frei(a): geht = maxi(geht, 1)
 	if geht <= 0: hud.meldung("Zu schwer. Leg erst etwas ab."); return
 	var l := []; for i in geht: l.append(a)
 	Netz.bitte(kiste, "nimm", [l]); sp.ton("nehmen")
@@ -171,7 +275,7 @@ func raus(a: StringName, n := 1) -> void:
 	if is_instance_valid(kiste) and not Beute.daten(a).has("patronen"):
 		var l := []; for i in n: if sp.inventar.weg(a): l.append(a)
 		if l: Netz.bitte(kiste, "einlagern", [l]); sp.ton("nehmen")
-	else: for i in maxi(n, 1): sp.ablegen(a)
+	else: zu_boden(a, n)
 	fuelle()
 func nimm_alles() -> void:
 	if not is_instance_valid(kiste) or kiste.inhalt.is_empty(): return
@@ -184,4 +288,4 @@ func nimm_alles() -> void:
 	else: hud.schliesse()
 func auf(k: Behaelter) -> void:
 	kiste = k; if k and not k.geaendert.is_connected(fuelle): k.geaendert.connect(fuelle)
-	_leere_blatt(); visible = true; fuelle()
+	_hier = null; _hinweise(); visible = true; fuelle()

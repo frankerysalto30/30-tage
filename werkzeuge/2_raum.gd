@@ -218,7 +218,8 @@ func _draussen() -> void:
 # Der grosse Flughafen. Alle Boeden auf Hoehe 0, Waende 0,3 m dick.
 # ====================================================================
 func _verdecker(k: Node3D, s_: Vector3) -> void:
-	var o := OccluderInstance3D.new(); var b := BoxOccluder3D.new(); b.size = s_; o.occluder = b; dazu(o, "Verdecker", Vector3.ZERO, Vector3.ZERO, k)
+	# Etwas kleiner als die Wand: genau gleich gross verdeckt sie sich an den Kanten selbst und blinkt
+	var o := OccluderInstance3D.new(); var b := BoxOccluder3D.new(); b.size = (s_ - Vector3.ONE * 0.12).max(Vector3.ONE * 0.05); o.occluder = b; dazu(o, "Verdecker", Vector3.ZERO, Vector3.ZERO, k)
 ## Wand entlang x oder z. loecher: [[Mitte, Breite, Hoehe], ..]
 func wand(n: String, laengs: String, fest: float, von: float, bis: float, hoehe: float, loecher := [], m := "wand_welt", blech := false) -> void:
 	var a := von; var teile := []
@@ -309,7 +310,7 @@ func _waende() -> void:
 	for q: Array in [[Vector3(-60, 3, -35), Vector3(0.4, 6, 90)], [Vector3(50, 3, -35), Vector3(0.4, 6, 90)], [Vector3(-5, 3, -60), Vector3(112, 6, 0.4)], [Vector3(-54, 3, 9.3), Vector3(12, 6, 0.4)], [Vector3(47, 3, 9.3), Vector3(6, 6, 0.4)]]: huelle(zaun, q[0], q[1])
 	tuer("TorHalle", Vector3(0, 0, 9.15), 0, true); tuer("TuerDienst", Vector3(-13.15, 0, -5), 90); tuer("TuerDienstHalle", Vector3(-15.2, 0, 9.15), 0); tuer("TuerVorfeld", Vector3(-15, 0, -9.15), 0)
 	tuer("TorFracht", Vector3(-20.15, 0, 21), 90, true); tuer("TorFrachtVorfeld", Vector3(-34, 0, 9.15), 0, true); tuer("TuerGates", Vector3(40, 0, -9.0), 0)
-	block("AusgangKasten", Vector3(-12.93, 2.55, -5), Vector3(0.10, 0.34, 0.66), "schwarz", false); schild("Notausgang", "notausgang", Vector3(-12.87, 2.55, -5), Vector2(0.62, 0.31), 90, 1.8); schild("NurPersonal", "schild_dienst", Vector3(-12.99, 1.75, -3.6), Vector2(1.28, 0.24), 90)
+	block("AusgangKasten", Vector3(-12.93, 2.55, -5), Vector3(0.10, 0.34, 0.66), "schwarz", false); schild("Notausgang", "notausgang", Vector3(-12.87, 2.55, -5), Vector2(0.62, 0.31), 90, 1.8); schild("DienstgangSchild", "schild_dienstgang", Vector3(-12.99, 1.75, -6.75), Vector2(1.9, 0.36), 90); schild("Warnung", "schild_warnung", Vector3(-3.5, 1.85, 8.985), Vector2(2.4, 0.45), 180); schild("NurPersonal", "schild_dienst", Vector3(-12.99, 1.75, -3.6), Vector2(1.28, 0.24), 90)
 
 func _dienstgang() -> void:
 	g("Dienstgang"); boden("Boden", -20.3, -9.15, -13.3, 9.15); decke(-20.0, -9.0, -13.3, 9.0, 3.0, 4.3); spiegel(-20, -9, -13.3, 9, 3)

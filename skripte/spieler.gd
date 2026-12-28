@@ -2,9 +2,9 @@ class_name Spieler
 extends CharacterBody3D
 ## Ich-Perspektive: laufen, umsehen, ducken, springen, Dinge benutzen, kaempfen.
 
-const GEHEN := 2.7
-const RENNEN := 4.8
-const SCHLEICHEN := 1.4
+const GEHEN := 3.2
+const RENNEN := 6.2
+const SCHLEICHEN := 1.6
 const SPRUNG := 3.9
 const ZERLEGEN := 1.6
 const VERBLUTEN := 75.0        # Sekunden am Boden, bis niemand mehr helfen kann
@@ -24,7 +24,13 @@ var liegt := false              # am Boden, ein Mitspieler kann aufhelfen
 var rest := 0.0                 # Sekunden, bis es am Boden zu spaet ist
 var ausdauer := 100.0
 var waffe: StringName = &""
-var guertel: Array[StringName] = [&"", &"", &""]   # Taste 1: Nahkampf, Taste 2: Schusswaffe, Taste 4: zum Werfen
+var guertel: Array[StringName] = [&"", &"", &""]   # zuletzt benutzt: Nahkampf, Schusswaffe, zum Werfen (fuer Vergleiche)
+var raster: Array = []          # Kacheln im Rucksack: Platz -> Gegenstand, &"" = frei. Mengen stehen im Inventar
+var leiste: Array = [&"", &"", &"", &"", &"", &"", &"", &"", &"", &""]   # die zehn Schnellplaetze, Tasten 1 bis 0
+var platz := -1                 # gewaehlter Schnellplatz, -1 = Haende frei
+var in_hand: StringName = &""   # was man haelt, wenn es keine Waffe ist
+var trage_gleich: StringName = &""   # aus der Kiste direkt auf ein Kleiderfeld gezogen
+var _leiste_nie: Array = []     # von Hand heruntergenommen: kommt nicht von allein zurueck
 var magazin := {}               # Waffe -> Schuss im Magazin
 var patronen := {&"munition": 0, &"schrot": 0, &"kartusche": 0, &"bolzen": 0, &"patronen_jagd": 0}
 var aufsaetze := {}             # Waffe -> was daran geschraubt ist
@@ -69,7 +75,7 @@ func _ready() -> void:
 	add_to_group("spieler")
 	welt = get_parent().get_node("Welt")
 	haende = Haende.new(); kamera.add_child(haende)
-	inventar.geaendert.connect(_aufsaetze_pruefen, CONNECT_DEFERRED)
+	inventar.geaendert.connect(_aufsaetze_pruefen, CONNECT_DEFERRED); inventar.geaendert.connect(_raster_pruefen)
 	hud.einrichten(self); _neu_rechnen()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -101,14 +107,13 @@ func _unhandled_input(e: InputEvent) -> void:
 			else: lampe.visible = not lampe.visible
 		else: meldung("Du hast keine Taschenlampe. Vielleicht liegt hier irgendwo eine.")
 	elif liegt: return
-	elif e.is_action_pressed("waffe1"): nimm_waffe(&"" if waffe == guertel[0] else guertel[0])
-	elif e.is_action_pressed("waffe2"): nimm_waffe(&"" if waffe == guertel[1] else guertel[1])
-	elif e.is_action_pressed("waffe3"): nimm_waffe(&"" if waffe == _wurfding() else _wurfding())
-	elif e.is_action_pressed("waffe_weg"): nimm_waffe(&"")
+	elif e.is_action_pressed("haende_frei"): waehle(-1)
+	elif e.is_action_pressed("weglegen"): _weglegen()
 	elif e.is_action_pressed("alles"): nachladen()
-	elif e.is_action_pressed("heilen"): schnell("gesundheit")
-	elif e.is_action_pressed("essen"): schnell("satt")
 	elif e.is_action_pressed("einlagern"): einlagern()
+	elif e is InputEventMouseButton and e.pressed and bauen.plan == &"" and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]: blaettern(-1 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+	else:
+		for i in 10: if e.is_action_pressed("platz%d" % (i + 1)): waehle(-1 if i == platz else i); return
 
 func _process(dt: float) -> void:
 	# Der Kopf haengt nicht an der Physik (60x pro Sekunde), sonst ruckelt das Umsehen
@@ -118,7 +123,7 @@ func _process(dt: float) -> void:
 		kopf.rotation = Vector3(clampf(_blick.y + _ruettel.y, -1.55, 1.55), _blick.x + _ruettel.x, 0.5 if liegt else _ruettel.x * 0.6)
 	else: _zuschauen(dt)
 	if lampe.visible and (zustand.lampe <= 0 or not inventar.hat(&"lampe")): lampe.visible = false
-	lampe.light_energy = 9.0 * (1.0 if zustand.lampe > 12 else 0.35 + 0.3 * randf())
+	lampe.light_energy = 9.0 * clampf(zustand.lampe / 12.0, 0.4, 1.0)   # schwache Batterie: dunkler, aber ruhig
 	kamera.fov = lerpf(kamera.fov, 16.0 if spaeht() else Einstellungen.sichtfeld - (werte(waffe).get("zoom", 12.0) if zielt() else 0.0), 1 - exp(-14 * dt))
 	_benutzen(dt); _kaempfen(dt); _schlafend(dt)
 	if liegt and lebt:
@@ -156,7 +161,7 @@ func _physics_process(dt: float) -> void:
 	tempo *= kr("tempo")
 	if betaeubt > 0: tempo *= 0.25
 	# schweres Gepaeck bremst etwas
-	tempo *= 1.0 - (0.07 if &"stiefel" in zustand.an else 0.15) * inventar.gewicht() / inventar.max_kg
+	tempo *= 1.0 - (0.07 if zustand.auf(&"fuesse") != &"" else 0.15) * inventar.gewicht() / inventar.max_kg
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
 	var zug := 1.0 - exp(-(11.0 if is_on_floor() else 2.0) * dt)
 	velocity.x = lerpf(velocity.x, ziel.x, zug)
@@ -171,13 +176,13 @@ func _physics_process(dt: float) -> void:
 	var v := Vector2(velocity.x, velocity.z).length()
 	laut = 0.0
 	if is_on_floor() and v > 0.4 and lebt:
-		laut = (2.0 if ducken else (12.0 if v > 3.4 else 6.0)) * kr("laut")
+		laut = (2.0 if ducken else (12.0 if _rennt else 6.0)) * kr("laut")
 		_schritt += v * dt
 		_schwank = lerpf(_schwank, minf(v / RENNEN, 1), 0.1)
-		if _schritt > (1.45 if v < 3.2 else 1.95):
-			_schritt = 0; ton("schritt%d" % randi_range(1, 4), -26.0 if ducken else (-15.0 if v < 3.2 else -10.0), 0.12)
+		if _schritt > (1.45 if not _rennt else 2.15):
+			_schritt = 0; ton("schritt%d" % randi_range(1, 4), -26.0 if ducken else (-10.0 if _rennt else -15.0), 0.12)
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
-	var p := _schritt / (1.45 if v < 3.2 else 1.95) * PI
+	var p := minf(_schritt / (1.45 if not _rennt else 2.15), 1.0) * PI
 	_kopf_y = _hoehe - sin(p) * 0.028 * _schwank * Einstellungen.wackeln
 	haende.gehen = clampf(v / RENNEN, 0, 1); haende.rennt = _rennt; haende.umsehen(_blick, dt)
 
@@ -225,7 +230,7 @@ func _benutzen(dt: float) -> void:
 # ---- Waffen ----
 func werte(a: StringName) -> Dictionary: return Waffen.werte(a, aufsaetze.get(a, []))
 ## Fernglas vor den Augen?
-func spaeht() -> bool: return bedienbar and not liegt and inventar.hat(&"fernglas") and Input.is_action_pressed("fernglas")
+func spaeht() -> bool: return bedienbar and not liegt and inventar.hat(&"fernglas") and (Input.is_action_pressed("fernglas") or in_hand == &"fernglas" and (Input.is_action_pressed("angriff") or Input.is_action_pressed("zielen")))
 func anbauen(x: StringName) -> void:
 	var u: Dictionary = Waffen.AUFSAETZE[x]; var ziel_: StringName = &""
 	for a: StringName in [waffe, guertel[1]] + inventar.inhalt: if a in u.passt and inventar.hat(a) and not x in aufsaetze.get(a, []): ziel_ = a; break
@@ -238,20 +243,88 @@ func abbauen(a: StringName) -> void:
 ## Ist die Waffe weggegeben, bleiben die Aufsaetze im Rucksack
 func _aufsaetze_pruefen() -> void:
 	for a: StringName in aufsaetze.keys(): if not inventar.hat(a): abbauen(a)
-## Taste 5 und 6: das Passende aus dem Rucksack, ohne ihn zu oeffnen
-func bestes(wirkung: String) -> StringName:
-	var wert: float = zustand.get(wirkung); var beste: StringName = &""; var gut := -1e9
-	for a: StringName in inventar.inhalt:
-		var w: float = Beute.daten(a).get("wirkung", {}).get(wirkung, 0)
-		if w <= 0 or a in gesperrt or wirkung == "satt" and w < 8: continue
-		var g := w - 3.0 * maxf(wert + w - 100, 0)   # moeglichst nichts verschwenden
-		if g > gut: gut = g; beste = a
-	return beste
-func schnell(wirkung: String) -> void:
-	var a := bestes(wirkung)
-	if a == &"": meldung("Nichts zum Verbinden dabei." if wirkung == "gesundheit" else "Nichts zu essen dabei."); return
-	if zustand.get(wirkung) > 96: meldung("Dir fehlt nichts." if wirkung == "gesundheit" else "Du bist satt."); return
-	nutze(a); meldung("%s: %s" % [Beute.daten(a).nutzen, Beute.daten(a).name])
+# ---- Kacheln im Rucksack und die zehn Schnellplaetze ----
+const SPALTEN := 5
+const KACHELN := 25
+## Alles, was eine Kachel braucht: Gegenstand -> Menge. Munition zaehlt in Schuss
+func bestand() -> Dictionary:
+	var z := {}
+	for a: StringName in inventar.inhalt: z[a] = z.get(a, 0) + 1
+	for a: StringName in patronen: if patronen[a] > 0: z[a] = patronen[a]
+	return z
+## Bringt Kacheln und Inhalt zusammen: Verbrauchtes raus, Neues auf den ersten freien Platz. Gilt auch fuer Kisten
+static func ordne(r: Array, arten: Array, mindestens := KACHELN) -> Array:
+	var n := []; var da := {}
+	for a: StringName in r: var ja := a in arten and not da.has(a); n.append(a if ja else &""); if ja: da[a] = true
+	for a: StringName in arten:
+		if da.has(a): continue
+		var i := n.find(&""); if i < 0: n.append(a)
+		else: n[i] = a
+	while n.size() > mindestens and n[-1] == &"": n.pop_back()
+	while n.size() < mindestens or n.size() % SPALTEN > 0: n.append(&"")
+	return n
+static func sortiere(arten: Array) -> Array:
+	var aus := arten.duplicate(); aus.sort_custom(func(a: StringName, b: StringName) -> bool: return [Beute.gruppe(a), -Beute.stufe(a), Beute.daten(a).name] < [Beute.gruppe(b), -Beute.stufe(b), Beute.daten(b).name]); return aus
+var wunsch := {}                 # Gegenstand -> Platz, auf dem er gleich landen soll (aus der Kiste gezogen)
+func _raster_pruefen() -> void:
+	var da := bestand()
+	for a: StringName in wunsch.keys():
+		if not da.has(a): continue
+		var i: int = wunsch[a]; if not a in raster and i < raster.size() and raster[i] == &"": raster[i] = a
+		wunsch.erase(a)
+	raster = ordne(raster, da.keys())
+func raster_lege(a: StringName, i: int) -> void:
+	_raster_pruefen(); var alt := raster.find(a); if i < 0 or i >= raster.size() or alt == i: return
+	if alt >= 0: raster[alt] = raster[i]
+	raster[i] = a; _raster_pruefen()
+## Einen Gegenstand auf einen Schnellplatz legen. Lag er schon auf einem anderen, tauschen die beiden
+func leiste_lege(i: int, a: StringName) -> void:
+	if i < 0 or i > 9 or a == &"" or Beute.daten(a).has("patronen"): return
+	var alt := leiste.find(a); if alt == i: return
+	if alt >= 0: leiste[alt] = leiste[i]
+	leiste[i] = a; _leiste_nie.erase(a); platz = leiste.find(waffe if waffe != &"" else in_hand) if waffe != &"" or in_hand != &"" else -1
+func leiste_leere(i: int) -> void:
+	if i < 0 or leiste[i] == &"": return
+	if not leiste[i] in _leiste_nie: _leiste_nie.append(leiste[i])
+	leiste[i] = &""; if platz == i: platz = -1
+## Neues Zeug kommt nur auf freie Plaetze, und nur, was man in die Hand nimmt
+func _leiste_neu(a: StringName) -> void:
+	if a in leiste or a in _leiste_nie: return
+	var d := Beute.daten(a); if not (Waffen.ist_waffe(a) or d.get("wirkung", {}).has("satt") or d.get("wirkung", {}).has("gesundheit") or a in [&"lampe", &"fernglas"]): return
+	var i := leiste.find(&"")
+	if i < 0: for j in 10: if not inventar.hat(leiste[j]): i = j; break
+	if i >= 0: leiste[i] = a
+## Schnellplatz waehlen: nimmt den Gegenstand nur in die Hand, benutzt ihn nicht
+func waehle(i: int) -> void:
+	platz = i; var a: StringName = leiste[i] if i >= 0 else &""
+	if a != &"" and not inventar.hat(a): a = &""
+	if Waffen.ist_waffe(a): nimm_waffe(a)
+	else: nimm_waffe(&""); in_hand = a; platz = i; haende.ding(a); if a != &"": ton("nehmen", -18)
+	hud.gewaehlt()
+func blaettern(r: int) -> void:
+	for n in range(1, 11):
+		var i := posmod((platz if platz >= 0 else (-1 if r > 0 else 0)) + r * n, 10)
+		if leiste[i] == &"" or not inventar.hat(leiste[i]): continue
+		if i != platz: waehle(i)
+		return
+## Linksklick mit etwas in der Hand
+func benutze_hand() -> void:
+	var a := in_hand; var d := Beute.daten(a)
+	if a == &"fernglas": return
+	if a == &"lampe":
+		ton("klick"); if zustand.lampe <= 0: meldung("Die Batterien sind leer.")
+		else: lampe.visible = not lampe.visible
+	elif d.get("wirkung", {}).has("satt") and zustand.satt > 96 and not d.wirkung.has("waerme"): meldung("Du bist satt.")
+	elif d.get("wirkung", {}).has("gesundheit") and zustand.gesundheit > 96: meldung("Dir fehlt nichts.")
+	elif d.has("nutzen"): nutze(a); _abkling = 0.5
+	else: meldung("%s: %s" % [d.name, d.info])
+## G: was man in der Hand hat, auf den Boden legen
+func _weglegen() -> void:
+	var a := waffe if waffe != &"" else in_hand
+	if a == &"": meldung("Du hast nichts in der Hand."); return
+	ablegen(a); if not inventar.hat(a): waehle(-1)
+func _kleid_frei(a: StringName) -> bool: return Zustand.ORT.has(a) and zustand.auf(Zustand.ORT[a]) == &""
+
 ## Kisten der Basis in der Naehe
 func lagerkisten(weite := 8.0) -> Array:
 	return get_tree().get_nodes_in_group("lagerkiste").filter(func(k: Node3D) -> bool: return not k.is_queued_for_deletion() and k.global_position.distance_to(global_position) < weite)
@@ -269,18 +342,14 @@ func einlagern_in(k: Behaelter, gruppe := -1) -> int:
 func zielt() -> bool: return bedienbar and not liegt and Waffen.ist_schuss(waffe) and _laden < 0 and Input.is_action_pressed("zielen")
 func nimm_waffe(a: StringName) -> void:
 	if a != &"" and not inventar.hat(a): a = &""
+	in_hand = &""; haende.ding(&""); platz = leiste.find(a) if a != &"" else -1
 	if a == waffe: return
 	waffe = a; _laden = -1; haende.waffe(a); _abkling = 0.35; _treffer_in = -1; ton("nehmen", -16)
 	if a != &"": guertel[Waffen.platz(a)] = a
 func _einstecken(a: StringName) -> void:
-	if not Waffen.ist_waffe(a): return
+	_leiste_neu(a); if not Waffen.ist_waffe(a): return
 	var p := Waffen.platz(a)
 	if guertel[p] == &"" or not inventar.hat(guertel[p]): guertel[p] = a
-## Was Taste 4 in die Hand nimmt: das zuletzt gewaehlte oder irgendetwas zum Werfen
-func _wurfding() -> StringName:
-	if inventar.hat(guertel[2]): return guertel[2]
-	for a: StringName in [&"molotow", &"leerflasche"]: if inventar.hat(a): return a
-	meldung("Du hast nichts zum Werfen."); return &""
 func _wirf(a: StringName) -> void:
 	if not inventar.hat(a): return
 	inventar.weg(a); var vor := -kamera.global_basis.z; var von := kamera.global_position
@@ -298,6 +367,7 @@ func _kaempfen(dt: float) -> void:
 	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
 	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
 	if waffe != &"" and not inventar.hat(waffe): nimm_waffe(&"")
+	if in_hand != &"" and not inventar.hat(in_hand): in_hand = &""; haende.ding(&"")
 	var a: StringName = waffe if waffe != &"" else &"faust"; var d := werte(a)
 	var wand := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position - kamera.global_basis.z * 0.75, 33)
 	haende.eng = move_toward(haende.eng, 1.0 if d.halt == "gewehr" and get_world_3d().direct_space_state.intersect_ray(wand) else 0.0, dt * 6)
@@ -311,6 +381,9 @@ func _kaempfen(dt: float) -> void:
 			if d.has("wurf"): _wirf(a)
 			else: _hieb_trifft(d)
 	if not bedienbar or liegt or schlaeft or bauen.plan != &"" or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not OS.has_environment("SPIEL_TEST"): return
+	if in_hand != &"":
+		if Input.is_action_just_pressed("angriff") and _abkling <= 0: benutze_hand()
+		return
 	if Waffen.ist_schuss(a):
 		if (Input.is_action_pressed("angriff") if d.get("auto", false) else Input.is_action_just_pressed("angriff")) and _abkling <= 0:
 			if _laden >= 0 and a == &"schrotflinte" and magazin.get(a, 0) > 0: _laden = -1
@@ -379,7 +452,7 @@ func umfallen() -> void:
 	if not lebt or liegt or Netz.runde.vorbei: return
 	if kr("zaeh") > 0 and _gerettet != welt.tag():
 		_gerettet = welt.tag(); zustand.gesundheit = 25; zustand.waerme = maxf(zustand.waerme, 20); zustand.satt = maxf(zustand.satt, 10); ausdauer = 100; ton("herz", -4); meldung("Nicht heute."); Profil.erfolg(&"heute"); return
-	schlaeft = false; bauen.abbrechen(); hud.schliesse_alles(); haende.waffe(&""); waffe = &""
+	schlaeft = false; bauen.abbrechen(); hud.schliesse_alles(); haende.waffe(&""); waffe = &""; in_hand = &""; haende.ding(&""); platz = -1
 	if Netz.allein() or Netz.namen.size() < 2: sterben(); return
 	liegt = true; rest = VERBLUTEN; hud.am_boden(true); Netz.melde_von(self, "%s liegt am Boden und braucht Hilfe!")
 func _alle_aufsaetze() -> Array[StringName]:
@@ -420,7 +493,10 @@ func nutze(art: StringName) -> void:
 	if Waffen.AUFSAETZE.has(art): anbauen(art); return
 	if art in Zustand.WARM:
 		if art in zustand.an: meldung("Davon trägst du schon eins."); return
-		zustand.an.append(art); _traglast(); inventar.weg(art); ton("nehmen"); return
+		var alt := zustand.auf(Zustand.ORT[art]); if alt != &"": zustand.an.erase(alt)
+		zustand.an.append(art); _traglast(); inventar.weg(art); ton("nehmen")
+		if alt != &"" and not inventar.hinzu(alt): _fallen(alt, global_position + Vector3(0, 0.6, 0), Vector3.ZERO); meldung("%s passt nicht mehr in den Rucksack und liegt am Boden." % Beute.daten(alt).name)
+		return
 	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); netz_bekommen([&"stoff", &"stoff"]); return
 	if not Beute.daten(art).has("wirkung"): return
 	var warm := welt.feuer_nah(global_position)
@@ -443,7 +519,10 @@ func netz_bekommen(dinge: Array, ort := Vector3.INF) -> void:
 		if _munition(art): continue
 		if art == &"telefon": Profil.erfolg(&"telefon")
 		if herkunft != &"" and art == Figuren.HERKUNFT[herkunft].andenken and zaehler.get("andenken", 0) == 0: _andenken()
-		if inventar.hinzu(art): _einstecken(art); continue
+		if _kleid_frei(art): zustand.an.append(art); _traglast(); inventar.geaendert.emit(); meldung("%s angezogen" % Beute.daten(art).name); continue   # wer friert, zieht es gleich an
+		if inventar.hinzu(art):
+			_einstecken(art); if art == trage_gleich: trage_gleich = &""; nutze(art)
+			continue
 		rest_ = true; _fallen(art, (global_position if ort == Vector3.INF else ort) + Vector3(randf_range(-0.3, 0.3), 0.5 + randf() * 0.4, randf_range(-0.3, 0.3)), Vector3.ZERO)
 	if rest_: meldung("Rucksack voll. Der Rest liegt am Boden.")
 func _andenken() -> void:
@@ -475,7 +554,7 @@ func zeige_koffer(k: Node) -> void:
 	hud.oeffne_rucksack(k)
 
 func netz_aufgehoben(art: StringName) -> void:
-	netz_bekommen([art]); ton("nehmen")
+	var an_ := _kleid_frei(art); netz_bekommen([art]); ton("nehmen"); if an_: return
 	meldung("%s eingesteckt" % Beute.daten(art).name if not Beute.daten(art).has("patronen") else "%d × %s" % [Beute.daten(art).patronen, Beute.daten(art).name])
 func netz_gegessen(g: StringName) -> void:
 	var d: Array = Kochstelle.GERICHTE[g]; var w: Dictionary = d[3]; zustand.satt = minf(zustand.satt + w.get("satt", 0) * kr("essen"), 100); zustand.waerme = minf(zustand.waerme + w.get("waerme", 0), 100); zustand.gesundheit = minf(zustand.gesundheit + w.get("gesundheit", 0) * kr("heil"), 100)
@@ -506,16 +585,18 @@ func ablegen(art: StringName) -> void:
 	# nicht durch eine Wand hindurch ablegen
 	var frage := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position + vor * 0.9, 33)
 	var treffer_ := get_world_3d().direct_space_state.intersect_ray(frage)
-	_fallen(art, (treffer_.position - vor * 0.3) if treffer_ else kamera.global_position + vor * 0.7, vor * 0.6)
+	_fallen(art, (treffer_.position - vor * 0.3) if treffer_ else kamera.global_position + vor * 0.7 + Vector3(randf_range(-0.12, 0.12), randf_range(-0.1, 0.1), randf_range(-0.12, 0.12)), vor * 0.6)
 	ton("nehmen")
 
 # ---- Speichern ----
 func merken() -> Dictionary:
-	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "gerettet": _gerettet, "wohl": wohl}
+	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "raster": raster.duplicate(), "leiste": leiste.duplicate(), "leiste_nie": _leiste_nie, "gerettet": _gerettet, "wohl": wohl}
 func erinnern(d: Dictionary) -> void:
 	herkunft = d.get("herkunft", &""); staerken = d.get("staerken", []); offene_wahl = d.get("wahl", 0); _gerettet = d.get("gerettet", 0); wohl = d.get("wohl", {}); _neu_rechnen()
 	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); _traglast(); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
-	patronen.merge(d.patronen, true); magazin = d.magazin; aufsaetze = d.get("aufsaetze", {}); gesperrt = d.get("gesperrt", []); guertel.assign(d.guertel); guertel.resize(3); zaehler.merge(d.zaehler, true)
+	patronen.merge(d.patronen, true); magazin = d.magazin; aufsaetze = d.get("aufsaetze", {}); gesperrt = d.get("gesperrt", []); guertel.assign(d.guertel); guertel.resize(3); zaehler.merge(d.zaehler, true); raster = d.get("raster", []); _leiste_nie = d.get("leiste_nie", [])
+	if d.has("leiste"): leiste = d.leiste
+	else: for a: StringName in inventar.inhalt: _leiste_neu(a)
 	global_position = d.ort + Vector3(0, 0.05, 0); _blick = d.blick; velocity = Vector3.ZERO; reset_physics_interpolation(); inventar.geaendert.emit()
 
 func ton(n: String, db := -10.0, streu := 0.05) -> void:

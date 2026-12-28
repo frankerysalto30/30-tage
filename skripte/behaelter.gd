@@ -15,6 +15,7 @@ signal geaendert
 @export var geraeusch := "deckel"
 
 var inhalt: Array[StringName] = []
+var raster: Array = []           # Kacheln: Platz -> Gegenstand (siehe Spieler.ordne)
 var offen := false
 var durchsucht := false
 
@@ -37,11 +38,16 @@ func hinweis(sp: Node) -> String:
 ## Ein Bolzenschneider ersetzt die Brechstange, schneller und leise
 func _werkzeug(sp: Node) -> bool: return sp.inventar.hat(schloss) or _leise(sp)
 func _leise(sp: Node) -> bool: return schloss == &"brechstange" and sp.inventar.hat(&"bolzenschneider")
-func dauer() -> float: return 0.0 if offen else _suchzeit() * (3.5 if Netz.runde and Netz.runde.get_node("Welt").vereist(global_position) else 1.0)
+## Antippen genuegt. Halten muss man nur, was verschlossen oder zugefroren ist
+func dauer() -> float:
+	if offen: return 0.0
+	if Netz.runde and Netz.runde.get_node("Welt").vereist(global_position): return _suchzeit() * 3.5
+	return _suchzeit() if schloss != &"" else 0.0
 func _suchzeit() -> float: return (suchzeit if schloss == &"" or Netz.ich and _leise(Netz.ich) else suchzeit + 2.0)
 func beginnt() -> void: _ton(geraeusch)
 func benutzen(sp: Node) -> void:
 	if offen: sp.zeige_koffer(self); return
+	if dauer() <= 0: beginnt()
 	sp.zaehler.koffer += 1; _mehr(sp); Netz.bitte(self, "oeffne", [_leise(sp)]); sp.zeige_koffer.call_deferred(self)
 ## Spuernase: manchmal steckt noch etwas im Futter
 func _mehr(sp: Node) -> void:
@@ -64,14 +70,17 @@ func host_lege(_id: int, a: StringName) -> void:
 
 func host_einlagern(_id: int, l: Array) -> void:
 	inhalt.append_array(l); _auslegen(); geaendert.emit(); Netz.stand(self)
+## Neue Anordnung der Kacheln. Mengen aendern sich dabei nie
+func host_ordne(_id: int, r: Array) -> void:
+	raster = Spieler.ordne(r, Rucksackfenster.zaehle(inhalt).keys()); geaendert.emit(); Netz.stand(self)
 ## Bauen mit Material aus der Kiste. Was inzwischen fehlt, bleibt geschenkt
 func host_verbrauche(_id: int, l: Array) -> void:
 	for a: StringName in l: inhalt.erase(a)
 	_auslegen(); geaendert.emit(); Netz.stand(self)
 
-func merken() -> Dictionary: return {"i": inhalt, "o": offen}
+func merken() -> Dictionary: return {"i": inhalt, "o": offen, "r": raster}
 func erinnern(d: Dictionary) -> void:
-	inhalt.assign(d.i); durchsucht = d.o
+	inhalt.assign(d.i); raster = d.get("r", []); durchsucht = d.o
 	if d.o and not offen: offen = true; _aufgehen(is_inside_tree() and Netz.runde != null and Netz.runde.laeuft)
 	_auslegen(); geaendert.emit()
 
