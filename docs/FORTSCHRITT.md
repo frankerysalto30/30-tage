@@ -14,6 +14,14 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-28 · Claude · Beitritt per Code (v9)
+- Auftrag: Beim Zusammenspielen erschien kein Code. Es soll ohne Zusatzprogramm gehen.
+- Ursache: Den Internet-Code gab es nur, wenn der Router den Port per UPnP freigab.
+- Gemacht: `skripte/treffpunkt.gd` (neu), `skripte/netz.gd`, `hud.gd`, `menue.gd`. Es gibt immer sofort einen Code. Beide Spiele finden sich über einen öffentlichen Vermittlungsdienst und verbinden sich dann direkt.
+- Geprüft: neuer Test `treffpunkt` mit zwei nachgebauten Routern, einmal mit den echten Diensten auf GitHub, alle alten Tests, zwei Bilder. Der Koop-Test fiel gelegentlich durch, auch schon vorher: Er springt auf 22 Uhr, und kam das beim Gast erst nach dem Nachlegen an, war dessen Feuer aus und er wachte frierend auf. Der Test wartet jetzt auf die Uhrzeit, danach 18 von 18 Läufen bestanden. Nicht zwischen zwei echten Haushalten geprüft.
+- Veröffentlicht: v9.
+- Offen: Rückmeldung, ob es zwischen den beiden Windows-PCs klappt.
+
 ## 2026-12-25 · Claude · Übergabe an andere KI-Modelle
 - Auftrag: Repository so einrichten, dass jede KI weiterarbeiten kann und Fortschritt dokumentiert wird.
 - Gemacht: `AGENTS.md` mit Verweisen für Claude, Gemini und Copilot, Ordner `docs/`, Hilfsskripte `werkzeuge/pruefen.sh`, `werkzeuge/neu_einlesen.sh`, `werkzeuge/fotos.sh`. Reine Textänderungen lösen keine neue Spielversion mehr aus.

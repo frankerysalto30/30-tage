@@ -82,14 +82,14 @@ func _name() -> void:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 16); _seite.add_child(h); h.add_child(Bedien.text("Dein Name")); var e := LineEdit.new(); e.text = Einstellungen.name_; e.max_length = 16; e.custom_minimum_size = Vector2(300, 46); h.add_child(e)
 	e.text_changed.connect(func(x: String) -> void: Einstellungen.name_ = x.strip_edges() if x.strip_edges() else "Spieler"; Einstellungen.speichern())
 func _zusammen() -> void:
-	Netz.suchen(false); _neu("zusammen", "Zusammen spielen"); _text("Bis zu vier Spieler. Einer eröffnet und gibt den anderen den Code aus dem Pausenmenü (Esc)."); _name()
+	Netz.suchen(false); Netz.abbrechen(); Treffpunkt.vorbereiten(); _neu("zusammen", "Zusammen spielen"); _text("Bis zu vier Spieler. Einer eröffnet. Sein Code steht dann oben rechts und im Pausenmenü (Esc). Die anderen geben ihn unter „Beitreten“ ein."); _name()
 	_k("Spiel eröffnen", _runde.bind(true)); _k("Beitreten", func() -> void: Netz.suchen(true); _beitreten()); _k("Zurück", start)
 func _beitreten() -> void:
 	var alt := _code.text if _wo == "beitreten" and is_instance_valid(_code) else ""
 	_neu("beitreten", "Beitreten"); _name()
 	for a: String in Netz.gefunden: _k("%s   (im selben WLAN)" % Netz.gefunden[a], func() -> void: Netz.beitreten(a))
 	if Netz.gefunden.is_empty(): _text("Spiele im selben WLAN erscheinen hier von selbst. Sonst den Code eintippen:")
-	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); _seite.add_child(h); _code = LineEdit.new(); _code.placeholder_text = "Code, z. B. K7QF2MB"; _code.text = alt; _code.custom_minimum_size = Vector2(340, 54); _code.add_theme_font_size_override("font_size", 26); h.add_child(_code)
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 12); _seite.add_child(h); _code = LineEdit.new(); _code.placeholder_text = "Code, z. B. K7QF 2MBX"; _code.text = alt; _code.custom_minimum_size = Vector2(340, 54); _code.add_theme_font_size_override("font_size", 26); h.add_child(_code)
 	var b := Bedien.knopf(h, "Verbinden", func() -> void: Netz.beitreten(_code.text)); _code.text_submitted.connect(func(_x: String) -> void: b.pressed.emit()); _k("Zurück", _zusammen)
 func _logbuch() -> void:
 	_neu("logbuch", "Logbuch und Erfolge"); _text("%d Runden, davon %d entkommen.   Notizen: %d von %d" % [Logbuch.runden.size(), Logbuch.fluege, Logbuch.notizen.size(), Geschichte.NOTIZEN.size()])

@@ -17,6 +17,7 @@ Was der **Projektinhaber selbst** gesagt hat, getrennt von Annahmen einer KI. Ne
 - Wo man die Basis baut, muss wichtig sein. Jeder Ort hat Vor- und Nachteile.
 ### Zusammen spielen
 - Nur Koop gegen Computergegner, **kein** Kampf Spieler gegen Spieler. Vor allem zu zweit, höchstens zu viert.
+- Der Beitritt muss **ohne zusätzliches Programm** funktionieren, auf keiner Seite (28. Dezember 2026).
 ### Technik und Stil
 - Gespielt wird auf Windows. Der Projektinhaber hat vorher noch nie mit einer Engine gearbeitet.
 - Realistischer Stil in Richtung klassischer Call-of-Duty-Teile, **kein** Cartoon-Look. Es muss nicht fotorealistisch sein, Grafik ist nicht das Hauptmerkmal.

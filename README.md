@@ -34,13 +34,14 @@ Godot 4.7.2 (Standard, nicht .NET). Projekt oeffnen: Godot starten, "Importieren
 - `skripte/geschichte.gd` – alle Notizen und Funksprueche.
 - `skripte/flugzeug.gd` – Teile, Kerosin, Reichweite, Abflug. `raum.gd` (LAGER, _verstecken) – wo Gruppen und Teile sind.
 - `skripte/netz.gd` – zusammen spielen, Beitrittscode, Speichern. Oben steht, wie Dinge gemeinsam geaendert werden.
+- `skripte/treffpunkt.gd` – bringt Host und Gast per Code übers Internet zusammen.
 - `skripte/spieler.gd` – Tempo, Sprung, Reichweite stehen ganz oben.
 - `skripte/welt.gd` – Uhr, Temperatur, Tageslicht. Tageslaenge: `SEKUNDEN_PRO_STUNDE`. Dort stehen auch die Bereiche (ORTE), ihre Vor- und Nachteile (LAGE) und wann sie zufrieren (FROST).
 - `skripte/zustand.gd` – Hunger, Waerme, Gesundheit (alle Raten oben).
 - `skripte/bauwerk.gd` – Bauplaene und Kosten. `feuertonne.gd` – Brennstoff und Brenndauer.
 - `skripte/zerlegbar.gd` – was Moebel beim Zerlegen ergeben.
 - `werkzeuge/` – erzeugt Texturen, Modelle und den Raum neu. Achtung: `2_raum.gd` ueberschreibt Aenderungen an `raum.tscn`.
-- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) `test_etappe3.gd` (Flughafen, Gruppen, Flucht) `test_etappe4.gd` (neue Waffen, Fallen, Tauschhandel, Versorgungspaket) `test_etappe5.gd` (Aufsaetze, Rucksack, Einrasten, Gegnertypen, Auftraege) `test_etappe6.gd` (Tower, Keller, Kabine, Lounge, Treppen, Frost) `test_etappe7.gd` (Figuren, Staerken, Regeln, Ereignisse, Erfolge, Einstellungen) `test_etappe8.gd` (Hund, Kochen, Lager, Darts, Schneeraupe) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen)
+- Test: `godot --headless --path . -s werkzeuge/test_etappe1.gd` `test_etappe2.gd` (rechnet auch die Schwierigkeit durch) `test_etappe3.gd` (Flughafen, Gruppen, Flucht) `test_etappe4.gd` (neue Waffen, Fallen, Tauschhandel, Versorgungspaket) `test_etappe5.gd` (Aufsaetze, Rucksack, Einrasten, Gegnertypen, Auftraege) `test_etappe6.gd` (Tower, Keller, Kabine, Lounge, Treppen, Frost) `test_etappe7.gd` (Figuren, Staerken, Regeln, Ereignisse, Erfolge, Einstellungen) `test_etappe8.gd` (Hund, Kochen, Lager, Darts, Schneeraupe) und `test_koop.gd` (startet zwei Spiele, die zusammen spielen), dazu `sh werkzeuge/test_treffpunkt.sh` (Beitritt per Code durch zwei nachgebaute Router)
 
 Viele Oberflaechen und Gegenstaende sind Scans von Poly Haven (CC0, Liste in `werkzeuge/scans_liste.py`), der Rest und alle Geraeusche sind selbst erzeugt; die Menschen beruhen auf dem CC0-Grundkoerper von MakeHuman (`werkzeuge/figuren_erzeugen.py`). Schrift: Inter (siehe `schriften/LIZENZ-Inter.txt`).
 Beim Zusammenspielen entscheidet der Host. Gemeinsame Dinge haben `host_…`-Funktionen und `merken()`/`erinnern()`; damit funktionieren Dazukommen und Speichern von selbst.

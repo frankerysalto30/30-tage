@@ -245,7 +245,7 @@ func _baue_werte() -> void:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h)
 		var l := _text(w[1], 18); l.custom_minimum_size.x = 104; _schatten(l); h.add_child(l)
 		var b := _leiste(w[2], 100); b.custom_minimum_size = Vector2(230, 8); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); _werte[w[0]] = [b, l]
-	_uhr = _text("", 26); _schatten(_uhr); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _uhr.offset_right = -48; _uhr.offset_top = 36; _wurzel.add_child(_uhr)
+	_uhr = _text("", 26); _schatten(_uhr); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _uhr.offset_right = -48; _uhr.offset_top = 36; _uhr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _wurzel.add_child(_uhr)
 
 ## Blick durchs Zielfernrohr
 func _zeichne_fern() -> void:
@@ -423,6 +423,9 @@ func _process(dt: float) -> void:
 	var pfeil := "steigt" if z.trend > 1 and z.waerme < 100 else ("fällt schnell" if z.trend < -9 else ("fällt" if z.trend < -1 else "hält sich"))
 	_grad.text = "Gefühlt %d °C, Wärme %s" % [roundi(z.gefuehlt), pfeil]
 	_uhr.text = "Tag %d von %d   %s" % [sp.welt.tag(), sp.welt.fenster_tag(), sp.welt.uhrzeit()]; _ortsanzeige(dt)
+	# Solange noch niemand dazugekommen ist, steht der Code immer im Bild
+	var allein := Netz.code_raum != "" and Netz.namen.size() < 2; _wahlhinweis.offset_top = 112 if allein else 76
+	if allein: _uhr.text += "\nCode für Mitspieler:  " + _code_lesbar()
 	_kampfanzeige(dt); _spaehen(dt)
 	_frost.set_shader_parameter("staerke", clampf((45.0 - z.waerme) / 45.0, 0, 1)); _frost.set_shader_parameter("schaden", clampf((40.0 - z.gesundheit) / 40.0, 0, 1))
 
@@ -589,11 +592,15 @@ func _zeige_koop() -> void:
 		return
 	_koop.add_child(_text("Dabei: " + ", ".join(Netz.namen.values()), 20))
 	if Netz.host():
-		if Netz.code_netz != "": _koop.add_child(_text("Code im selben WLAN:   " + Netz.code_netz, 24, GELB))
-		if Netz.code_internet != "": _koop.add_child(_text("Code übers Internet:   " + Netz.code_internet, 24, GELB))
-		var l := _text(Netz.internet_info, 17, MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _koop.add_child(l)
+		if Netz.code_raum != "":
+			var z := HBoxContainer.new(); z.add_theme_constant_override("separation", 14); _koop.add_child(z); z.add_child(_text("Code für Mitspieler:", 20)); z.add_child(_text(_code_lesbar(), 30, GELB))
+			var b := Bedien.knopf(z, "Kopieren", func() -> void: DisplayServer.clipboard_set(_code_lesbar())); b.pressed.connect(func() -> void: b.text = "Kopiert")
+		var l := _text(Netz.treff_text(), 17, MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _koop.add_child(l)
+		if Netz.code_netz != "": _koop.add_child(_text("Ohne Internet, nur im selben WLAN:   " + Netz.code_netz, 17, MATT))
+func _code_lesbar() -> String: return Netz.code_raum.left(4) + " " + Netz.code_raum.substr(4)
 func _knopf(v: Control, t: String, k: Callable) -> void: Bedien.knopf(v, t, k)
 func _pausiere(an: bool) -> void:
+	if an: _zeige_koop()
 	_pause.visible = an; get_tree().paused = an and Netz.allein(); sp.bedienbar = not an and sp.lebt
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if an else Input.MOUSE_MODE_CAPTURED
 	if not an: Einstellungen.speichern()

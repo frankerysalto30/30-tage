@@ -39,7 +39,17 @@ Der Host entscheidet. Allein läuft derselbe Weg. Jede neue Funktion muss so geb
 - `Netz.an(id, "name", [..])` ruft bei einer Figur `netz_name(..)` auf, `Netz.melde(text)` schreibt allen eine Meldung.
 - Bei Änderungen, die alte Spielstände unbrauchbar machen: `FORMAT` in `netz.gd` erhöhen.
 
+### Beitritt per Code
+Ablauf in `treffpunkt.gd` und `netz.gd`:
+1. Der Host würfelt acht Zeichen. Daraus entstehen Kanalname und Schlüssel.
+2. Beide erfragen per STUN, unter welcher Adresse ihr Router sie nach außen zeigt (UDP 24630).
+3. Sie tauschen die Adressen verschlüsselt über ntfy-Dienste aus (`DIENSTE`, einer genügt). Es ist kein Konto und kein Zugangsschlüssel nötig.
+4. Beide schicken einander kleine Pakete, bis die Router die Verbindung durchlassen. Danach läuft alles direkt zwischen den Rechnern. UPnP bleibt als zweiter Weg.
+
+`SPIEL_TREFF` und `SPIEL_STUN` ersetzen die Dienste im Test. `werkzeuge/test_treffpunkt.sh` baut zwei Router nach (braucht root, `ip`, `iptables`), `RANDOM_B=1` stellt den schwierigsten Routertyp ein, an dem der Beitritt erwartungsgemäß scheitert.
+
 ## Prüfen
+- `koop` und `treffpunkt` brauchen denselben Port. `pruefen.sh` lässt sie nacheinander laufen; daneben kein Spiel offen haben.
 - `SPIEL_TEST=1` schaltet Zufallsereignisse und die gespeicherte Figur aus. `pruefen.sh` setzt es und gibt jedem Test einen eigenen Datenordner.
 - Neue Funktionen brauchen eigene Prüfungen, am besten ein neues `test_etappe9.gd` nach dem Muster von `test_etappe8.gd`.
 - Was man sieht, auch ansehen: Bilder machen und wirklich betrachten.
@@ -51,6 +61,8 @@ Der Host entscheidet. Allein läuft derselbe Weg. Jede neue Funktion muss so geb
 - `:=` scheitert, wenn der Wert keinen bekannten Typ hat. Dann Typ hinschreiben oder `=` benutzen.
 - In einer Zeile wie `if a: b; c` gehört alles nach dem Doppelpunkt zur Bedingung.
 - `feuertonne.gd` hat keinen `class_name`, als Typ also `Node3D` benutzen.
+- Die Uhrzeit geht als „unreliable“ an die Gäste und kann verspätet ankommen. Wer in einem Test `stunde` verstellt, wartet, bis der Gast sie hat (siehe `test_koop.gd`).
+- Lädt ein Skript gar nicht, endet Godot trotzdem mit 0. `pruefen.sh` sucht deshalb nach „Parse Error“, GitHub tut das noch nicht.
 - `toene_erzeugen.py` und `3_symbole.gd` erzeugen auch bestehende Dateien leicht anders. Unbeteiligte danach mit `git checkout -- <datei>` zurückholen.
 - Der Keller liegt etwa auf Höhe -3,4, das Erdgeschoss auf 0, die Lounge auf 4, die Towerkanzel auf 9,25. Vieles prüft die Höhe, um Stockwerke zu trennen.
 - Der Hund kommt nicht über das Gepäckband und springt deshalb, wenn er feststeckt.

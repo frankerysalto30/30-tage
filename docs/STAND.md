@@ -1,11 +1,11 @@
 # Aktueller Stand
 
-Zuletzt geändert: 25. Dezember 2026, von Claude. **Diese Datei am Ende jeder Sitzung aktualisieren.**
+Zuletzt geändert: 28. Dezember 2026, von Claude. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Online:** Version 8 (Commit `4ba6fc7`). Alle neun Testprogramme bestanden.
-- **Angefangen:** Version 9 im Zweig `version-9`. Unfertig, Tests nicht gelaufen.
-- **Status:** Der Projektinhaber hat am 25. Dezember 2026 beim Weiterbau eine Pause verlangt. Erst weiterbauen, wenn er es sagt.
+- **Online:** v9. Inhalt wie Version 8, dazu klappt das Zusammenspielen per Code ohne Router-Einstellung und ohne Zusatzprogramm.
+- **Angefangen:** die nächste große Version im Zweig `version-9`. Unfertig, Tests nicht gelaufen. Die Nummern vergibt GitHub fortlaufend, sie erscheint also als v10 oder höher.
+- **Status:** Der Projektinhaber hat am 25. Dezember 2026 beim Weiterbau eine Pause verlangt. Am 28. Dezember wollte er nur den Beitritt per Code repariert haben. Erst weiterbauen, wenn er es sagt.
 
 ## Was im Spiel ist (Version 8)
 - **Welt:** Gepäckausgabe, Abflughalle, Sicherheitszentrale, Ladenzeile, Frachthalle, Gates, Hangar, Vorfeld, Dienstgang und Funkraum, Winterdienst, Tower, Gepäckkeller, Flugzeugkabine, Lounge. Bereiche frieren nach und nach zu.
@@ -18,7 +18,7 @@ Zuletzt geändert: 25. Dezember 2026, von Claude. **Diese Datei am Ende jeder Si
 - **Flucht:** Flugzeug (vier Teile und genug Kerosin, nur im Auge des Sturms) oder Schneeraupe (früher möglich, weniger Punkte).
 - **Geschichte:** Notizen, Funksprüche von Marit, 14 Aufträge, Tagesereignisse (Händler, Verirrte, Winker, Polarlicht und mehr).
 - **Langzeit:** acht Figuren mit Vor- und Nachteilen, 20 Stärken, Erfahrung, Erfolge, Logbuch.
-- **Koop:** bis vier Spieler über Code oder WLAN. Speichern jeden Morgen.
+- **Koop:** bis vier Spieler über einen achtstelligen Code (oben rechts im Spiel und im Pausenmenü) oder WLAN. Speichern jeden Morgen.
 - **Starter:** lädt bei jedem Spielstart die neueste Version.
 
 Bilder: [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
@@ -38,6 +38,7 @@ Noch zu bauen: siehe „Version 9“ in [IDEEN.md](IDEEN.md). Vor dem Zusammenf�
 ## Nicht geprüft oder bekannt offen
 - **Noch nie von einer KI auf echtem Windows oder mit echter Grafikkarte getestet**, weder Spiel noch Starter. Bilder und Tests entstanden unter Linux ohne Grafikkarte.
 - **Leistung unbekannt.** In der Gepäckausgabe rund 5800 Zeichenaufrufe je Bild, im ganzen Flughafen 33 Lichter mit Schatten. Ruckelt es, dort ansetzen.
-- Koop wurde nur mit zwei Programmen auf demselben Rechner geprüft.
+- Koop übers Internet wurde mit zwei nachgebauten Routern und mit den echten Vermittlungsdiensten geprüft, aber nicht zwischen zwei echten Haushalten.
+- Bei manchen Anschlüssen (jedes Ziel bekommt einen eigenen Port, etwa Mobilfunk) kann der Beitritt scheitern. Das Spiel sagt es dann. Abhilfe: der andere eröffnet das Spiel.
 - Die Geräusche sind berechnet, noch niemand hat zurückgemeldet, wie sie klingen.
 - Das Spiel ist nicht signiert, deshalb kann Windows beim ersten Start warnen.
