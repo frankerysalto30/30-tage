@@ -29,10 +29,19 @@ var laden := {}                  # Spielstand, der beim Start eingelesen wird
 var gesichert := {}              # Name -> Figur (Rucksack, Werte), fuer Rueckkehrer
 var weg: Array[String] = []      # entfernte Dinge aus der Karte
 var zaehler := 0
-var code_netz := ""
-var code_internet := ""
+var code_netz := ""              # Adresse im eigenen WLAN, geht auch ganz ohne Internet
+var code_raum := ""              # der Code fuer Mitspieler, ueberall gueltig (siehe treffpunkt.gd)
 var internet_info := ""
 var _upnp: UPNP
+var _treff: Treffpunkt
+var _aussen := {}                # wie dieser PC von aussen zu sehen ist
+var _router_adresse := ""        # hat der Router den Port geoeffnet? Dann seine Adresse
+var _loecher: Array = []         # wohin gerade angeklopft wird: [Adresse, Port, bis wann]
+var _klopf_takt := 0.0
+var _wach_takt := 0.0
+var _versuch := 0                # zaehlt hoch, damit alte Verbindungsversuche aufhoeren
+var _probiert := false
+var _seit := 0
 var _faden: Thread
 var _suche: PacketPeerUDP
 var _ruf: PacketPeerUDP
@@ -45,7 +54,7 @@ func _ready() -> void:
 	multiplayer.peer_connected.connect(func(_id: int) -> void: pass)
 	multiplayer.peer_disconnected.connect(_getrennt)
 	multiplayer.connected_to_server.connect(func() -> void: _hallo.rpc_id(1, Einstellungen.name_, version()))
-	multiplayer.connection_failed.connect(func() -> void: verlassen(); hinweis.emit("Keine Verbindung. Stimmt der Code, und ist das Spiel drüben offen?"))
+	multiplayer.connection_failed.connect(func() -> void: if _probiert: return; verlassen(); hinweis.emit("Keine Verbindung. Stimmt der Code, und ist das Spiel drüben offen?"))
 	multiplayer.server_disconnected.connect(func() -> void: _zum_menue("Die Verbindung wurde beendet."))
 
 func version() -> String: return str(ProjectSettings.get_setting("application/config/version", "lokal"))
@@ -63,8 +72,9 @@ func neu(tage_: int, stand_ := {}, mit_anderen := false, regeln_ := {}) -> bool:
 
 func oeffnen() -> bool:
 	if offen: return true
+	_aussen = Treffpunkt.von_aussen(PORT)
 	var p := ENetMultiplayerPeer.new()
-	if p.create_server(PORT, MAX - 1) != OK:
+	if _aussen.is_empty() or p.create_server(PORT, MAX - 1) != OK:
 		hinweis.emit("Port %d ist belegt. Läuft das Spiel schon einmal?" % PORT); return false
 	multiplayer.multiplayer_peer = p; offen = true
 	for a in IP.get_local_addresses():
@@ -72,7 +82,8 @@ func oeffnen() -> bool:
 	if code_netz == "":
 		for a in IP.get_local_addresses(): if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."): code_netz = code(a)
 	_ruf = PacketPeerUDP.new(); _ruf.set_broadcast_enabled(true); _ruf.set_dest_address("255.255.255.255", SUCHPORT)
-	internet_info = "Der Router wird gefragt …"; code_internet = ""
+	_seit = Time.get_ticks_msec(); internet_info = "Dein Mitspieler gibt den Code unter „Zusammen spielen“ > „Beitreten“ ein."; _router_adresse = ""
+	if Treffpunkt.erlaubt(): code_raum = _neuer_code(); _treff = Treffpunkt.new(); add_child(_treff); _treff.nachricht.connect(_am_treffpunkt); _treff.oeffne(code_raum)
 	if not OS.has_environment("SPIEL_TEST"): _faden = Thread.new(); _faden.start(_router)
 	geaendert.emit(); return true
 
@@ -85,22 +96,82 @@ func _router() -> void:
 func _router_fertig(u: UPNP, gut: bool, adresse: String) -> void:
 	if _faden: _faden.wait_to_finish(); _faden = null
 	_upnp = u if gut else null
-	if adresse.count(".") == 3 and not adresse.begins_with("192.168.") and not adresse.begins_with("10.") and not adresse.begins_with("100."): code_internet = code(adresse)
-	if gut and code_internet != "": internet_info = "Der Router lässt Mitspieler durch."
-	elif code_internet != "": internet_info = "Der Router hat den Port nicht geöffnet. Bitte UDP %d freigeben." % PORT; code_internet = ""
-	else: internet_info = "Der Router antwortet nicht. Übers Internet geht es mit freigegebenem Port (UDP %d) oder einem VPN wie Tailscale." % PORT
-	geaendert.emit()
+	_router_adresse = adresse if gut and adresse.is_valid_ip_address() else ""; geaendert.emit()
+
+# ---------- Uebers Internet zusammenfinden ----------
+func _neuer_code() -> String:
+	var s := ""
+	for b in Crypto.new().generate_random_bytes(8): s += ABC[b % 32]
+	return s
+func _lesbar(c: String) -> String: return c.to_upper().replace(" ", "").replace("-", "").replace("0", "Q").replace("O", "Q").replace("1", "J").replace("I", "J")
+func eigene_adressen() -> Array: return Array(IP.get_local_addresses()).filter(func(a: String) -> bool: return a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254.")).slice(0, 6)
+func _weg(x: Variant) -> Array:
+	var t := str(x); var a := t.get_slice(":", 0); var p := int(t.get_slice(":", 1)); return [a, p] if a.count(".") == 3 and a.is_valid_ip_address() and p > 1023 and p < 65536 else []
+## Host: Jemand hat den Code eingegeben. Antworten und in seine Richtung anklopfen
+func _am_treffpunkt(d: Dictionary) -> void:
+	if not host() or d.get("a") != "hallo" or not d.get("wege") is Array: return
+	var bis := Time.get_ticks_msec() + 60000; var meine := []
+	for x: Variant in (d.wege as Array).slice(0, 8):
+		var q := _weg(x); if q.is_empty(): continue
+		_loecher = _loecher.filter(func(l: Array) -> bool: return l[0] != q[0] or l[1] != q[1]); _loecher.append([q[0], q[1], bis])
+	_loecher = _loecher.slice(-24)
+	if _aussen.ip != "": meine.append("%s:%d" % [_aussen.ip, _aussen.port])
+	if _router_adresse != "" and not "%s:%d" % [_router_adresse, PORT] in meine: meine.append("%s:%d" % [_router_adresse, PORT])
+	_treff.sende({"a": "hier", "n": d.get("n"), "v": version(), "wege": meine, "netz": eigene_adressen().map(func(a: String) -> String: return "%s:%d" % [a, PORT])})
+## Haelt die Tuer im Router offen und klopft bei denen an, die gerade dazukommen wollen
+func _anklopfen(dt: float) -> void:
+	var e := (multiplayer.multiplayer_peer as ENetMultiplayerPeer).host; if e == null: return
+	_wach_takt -= dt
+	if _wach_takt <= 0: _wach_takt = 12.0; if _aussen.get("stun", []): e.socket_send(_aussen.stun[0], _aussen.stun[1], Treffpunkt.frage())
+	_klopf_takt -= dt
+	if _klopf_takt <= 0 and _loecher:
+		_klopf_takt = 0.2; _loecher = _loecher.filter(func(l: Array) -> bool: return l[2] > Time.get_ticks_msec())
+		for l: Array in _loecher: e.socket_send(l[0], l[1], Treffpunkt.klopfen)
+func treff_text() -> String:
+	if _treff and not _treff.bereit() and Time.get_ticks_msec() - _seit > 12000: return "Keine Verbindung zum Internet-Treffpunkt. Im selben WLAN geht der Code darunter."
+	return internet_info
 
 func beitreten(ziel: String) -> void:
-	var a := ziel.strip_edges()
-	if not a.is_valid_ip_address(): a = adresse_von(a)
-	if a == "": hinweis.emit("Diesen Code gibt es nicht. Er hat 7 Zeichen, zum Beispiel K7QF2MB."); return
+	var a := ziel.strip_edges(); _versuch += 1; _probiert = false; _treff_weg()
+	if not a.is_valid_ip_address():
+		if _lesbar(a).length() == 8: _ueber_treffpunkt(_lesbar(a)); return
+		a = adresse_von(a)
+	if a == "": hinweis.emit("Diesen Code gibt es nicht. Er hat 8 Zeichen, zum Beispiel K7QF 2MBX."); return
 	var p := ENetMultiplayerPeer.new()
 	if p.create_client(a, PORT) != OK: hinweis.emit("Verbindung nicht möglich."); return
 	multiplayer.multiplayer_peer = p; offen = true; hinweis.emit("Verbinde …")
+## Gast: den Host am Treffpunkt ansprechen, dann alle Wege zu ihm der Reihe nach versuchen
+func _ueber_treffpunkt(c: String) -> void:
+	var v := _versuch; hinweis.emit("Suche das Spiel …"); await get_tree().process_frame; if v != _versuch: return
+	var ich_ := Treffpunkt.von_aussen(0); var hier: int = ich_.get("hier", 0); var wege := eigene_adressen().map(func(a: String) -> String: return "%s:%d" % [a, hier]); if ich_.get("ip", ""): wege.push_front("%s:%d" % [ich_.ip, ich_.port])
+	var antwort := {}; var n := randi() % 1000000000; _treff = Treffpunkt.new(); add_child(_treff)
+	_treff.nachricht.connect(func(d: Dictionary) -> void: if d.get("a") == "hier" and int(d.get("n", -1)) == n: antwort.merge(d, true)); _treff.oeffne(c)
+	var t0 := Time.get_ticks_msec(); var naechste := 0
+	while antwort.is_empty() and Time.get_ticks_msec() - t0 < 25000:
+		if _treff.bereit() and Time.get_ticks_msec() > naechste: naechste = Time.get_ticks_msec() + 5000; _treff.sende({"a": "hallo", "n": n, "wege": wege})
+		await get_tree().process_frame; if v != _versuch: return
+	var erreicht := _treff.bereit(); _treff_weg()
+	if antwort.is_empty(): hinweis.emit("Unter diesem Code ist gerade kein Spiel offen. Stimmt der Code, und läuft das Spiel drüben noch?" if erreicht else "Keine Verbindung zum Internet-Treffpunkt. Bist du online?"); return
+	if antwort.get("v") != version(): hinweis.emit("Verschiedene Versionen (%s und %s). Bitte beide das Spiel über den Starter neu starten." % [antwort.get("v"), version()]); return
+	var ziele: Array = antwort.get("wege", []) if antwort.get("wege") is Array else []; var nah: Array = antwort.get("netz", []) if antwort.get("netz") is Array else []
+	# Gleiche Adresse nach aussen heisst: selbes WLAN, dann zuerst den kurzen Weg
+	ziele = nah + ziele if ziele.any(func(x: Variant) -> bool: return str(x).get_slice(":", 0) == ich_.get("ip", "")) else ziele + nah
+	for runde_ in 2:
+		for x: Variant in ziele:
+			var q := _weg(x); if q.is_empty(): continue
+			hinweis.emit("Spiel gefunden. Verbinde …"); var p := ENetMultiplayerPeer.new(); if p.create_client(q[0], q[1], 0, 0, 0, hier) != OK: continue
+			_probiert = true; multiplayer.multiplayer_peer = p; offen = true; var t1 := Time.get_ticks_msec(); var frist := 6000 if x in antwort.wege else 2500
+			while p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTING and Time.get_ticks_msec() - t1 < frist:
+				await get_tree().process_frame; if v != _versuch: return
+			if p.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED: _probiert = false; return
+			p.close(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new(); offen = false; await get_tree().process_frame; if v != _versuch: return
+	_probiert = false; hinweis.emit("Das Spiel ist offen, aber eure Router lassen euch nicht zueinander. Versucht, dass der andere eröffnet, oder nutzt ein VPN wie Radmin VPN.")
+func _treff_weg() -> void: if _treff: _treff.queue_free(); _treff = null
+## Seite „Beitreten“ verlassen, bevor die Verbindung steht
+func abbrechen() -> void: if _treff or _probiert: verlassen()
 
 func verlassen() -> void:
-	offen = false; code_netz = ""; code_internet = ""; internet_info = ""; suchen(false); _ruf = null
+	_versuch += 1; _probiert = false; _treff_weg(); _loecher = []; _router_adresse = ""; offen = false; code_netz = ""; code_raum = ""; internet_info = ""; suchen(false); _ruf = null
 	if _upnp: _upnp.delete_port_mapping(PORT, "UDP"); _upnp = null
 	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer: multiplayer.multiplayer_peer.close(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	_leeren(); namen = {}
@@ -125,7 +196,7 @@ func code(a: String) -> String:
 	for i in 7: s = ABC[n % 32] + s; n /= 32
 	return s
 func adresse_von(c: String) -> String:
-	var n := 0; c = c.to_upper().replace(" ", "").replace("-", "").replace("0", "Q").replace("O", "Q").replace("1", "J").replace("I", "J")
+	var n := 0; c = _lesbar(c)
 	if c.length() != 7: return ""
 	for z in c:
 		var i := ABC.find(z)
@@ -142,6 +213,7 @@ func suchen(an: bool) -> void:
 	_suche = PacketPeerUDP.new()
 	if _suche.bind(SUCHPORT) != OK: _suche = null
 func _process(dt: float) -> void:
+	if offen and host() and multiplayer.multiplayer_peer is ENetMultiplayerPeer: _anklopfen(dt)
 	if _ruf and offen and host():
 		_ruf_takt -= dt
 		if _ruf_takt <= 0: _ruf_takt = 1.5; _ruf.put_packet(("30TAGE|%s|%s" % [version(), Einstellungen.name_]).to_utf8_buffer())

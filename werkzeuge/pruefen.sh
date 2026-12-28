@@ -5,7 +5,7 @@
 # Protokolle liegen in bau/pruefung. Rueckgabe 0 = alles bestanden.
 cd "$(dirname "$0")/.." || exit 1
 mkdir -p bau/pruefung; touch bau/.gdignore
-[ $# -eq 0 ] && set -- etappe1 etappe2 etappe3 etappe4 etappe5 etappe6 etappe7 etappe8 koop
+[ $# -eq 0 ] && set -- etappe1 etappe2 etappe3 etappe4 etappe5 etappe6 etappe7 etappe8 treffpunkt koop
 export SPIEL_TEST=1
 printf '%s\n' "$@" | xargs -P "${GLEICHZEITIG:-4}" -I{} sh -c '
   XDG_DATA_HOME="$PWD/bau/pruefung/daten_{}" timeout 300 godot --headless --path . -s werkzeuge/test_{}.gd > bau/pruefung/{}.txt 2>&1; e=$?
