@@ -4,7 +4,53 @@ func rad(k: MouseButton) -> void: maus(k, true); await physics_frame; await proc
 func _initialize() -> void:
 	await process_frame
 	OS.set_environment("SPIEL_TEST", "1"); n = root.get_node("Netz"); root.get_node("Einstellungen").vollbild = false; var db := root.get_node("Beute"); var S: GDScript = load("res://skripte/spieler.gd"); var B: GDScript = load("res://skripte/bauwerk.gd")
-	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3); for g in get_nodes_in_group("gegner"): n.entferne(g)
+	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
+	# Landung, Spuren, Beutezug. Alle Orte liegen auf der echten Flughafenkarte.
+	var ton: GDScript = load("res://skripte/ton.gd")
+	var feld := Vector3(0, 0, -52)
+	ok(ton.schritt(feld).begins_with("schnee") and ton.schritt(Vector3.ZERO).begins_with("schritt"), "Schritte wechseln draussen")
+	var spuren = get_first_node_in_group("fussspuren")
+	var vorher: int = spuren._naechste
+	sp.global_position = feld
+	spuren._pruefe(sp, w)
+	sp.global_position.x += 0.8
+	spuren._pruefe(sp, w)
+	ok(spuren._naechste == (vorher + 1) % spuren.ZAHL, "Abdruck auf dem Vorfeld")
+	sp.global_position = Vector3(0, 0.03, 2)
+	await warte(0.3)
+	sp._sprungwunsch = 0.12
+	await physics_frame
+	await physics_frame
+	ok(sp.velocity.y > 0 and sp._bodenkontakt == 0, "Gepufferter Sprung, kein zweiter Absprung in der Luft")
+	await warte(1.1)
+	ok(sp.is_on_floor(), "Wieder gelandet")
+	ruhe()
+	for k in get_nodes_in_group("lager"): k.inhalt.assign([&"batterie", &"suppe"])
+	w.stunde = 34.0
+	r._beutezug()
+	var dieb = r._traeger
+	ok(is_instance_valid(dieb), "Vorhandene Wache zieht los")
+	if is_instance_valid(dieb):
+		var quelle = r._quelle
+		var heim = r._heimat
+		ok(quelle != heim and dieb.gruppe == heim.lager and dieb.gruppe != &"security", "An Tag zwei bleibt die Security am Posten")
+		ok(weg(heim.global_position, quelle.global_position) < 2.2, "Weg zur Beute vorhanden")
+		for wach in get_nodes_in_group("gegner"):
+			if wach.gruppe == quelle.lager: wach.global_position = Vector3.ZERO
+		dieb.global_position = quelle.global_position
+		r._beutezug()
+		ok(quelle.inhalt == [&"batterie"] and dieb.mehr.has(&"suppe"), "Nur Vorrat gestohlen, Flugzeugteil bleibt")
+		var stand: Dictionary = dieb.merken()
+		dieb.mehr.clear()
+		dieb.erinnern(stand)
+		ok(dieb.mehr.has(&"suppe"), "Getragene Beute bleibt beim Laden")
+		dieb.global_position = heim.global_position
+		r._beutezug()
+		r._beutezug()
+		ok(heim.inhalt.count(&"suppe") == 2 and not dieb.mehr.has(&"suppe") and r._traeger == null, "Genau einmal abgelegt, kein zweiter Zug am selben Tag")
+	w.stunde = 8.0
+	sp.global_position = Vector3(0, 0.03, 2)
+	for g in get_nodes_in_group("gegner"): n.entferne(g)
 	var hud = sp.hud; var f = hud._rucksack; sp.zustand.an.clear(); sp.inventar.leeren(); for a in sp.patronen: sp.patronen[a] = 0
 	sp._raster_pruefen(); for i in 10: sp.leiste[i] = &""
 	# Kacheln

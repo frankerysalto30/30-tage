@@ -95,3 +95,10 @@ for i, a in enumerate(ak):
     for z_, n in ((2.6, a[3] + 12), (3.3, a[2] + 12), (4.1, a[1] + 12)):
         if R_.random() > .25: lege(m, i * 5 + z_, zupf(hz(n), 3.5, 1.4), .30)
 funkton("radio2", m)
+# ---------- Schritte im Schnee (viele kleine Brueche) und auf Blech ----------
+for i in range(4):
+    d = .36; n = int(SR * d); q = t(d); x = np.zeros(n)
+    for z in np.sort(np.concatenate([Z.uniform(.0, .10, 38), Z.uniform(.12, .27, 60)])):
+        k = klack(.03, 700, Z.uniform(2200, 5200), Z.uniform(160, 420)); a = int(z * SR); k = k[:n - a]; x[a:a + len(k)] += k * Z.uniform(.2, 1) * (1 if z > .11 else .6)
+    x += band(n, 90, 420) * np.exp(-((q - .05) / .035) ** 2) * 2.2 + band(n, 300, 1500) * np.exp(-((q - .19) / .06) ** 2) * .9; wav(f"schnee{i + 1}", x, .5)
+    q = t(.42); f = 150 + 22 * i; wav(f"blech{i + 1}", sum(np.sin(2 * np.pi * f * v * q + v) * np.exp(-q * (9 + 6 * v)) / v for v in (1, 2.31, 3.9, 6.2)) + .9 * band(len(q), 200, 2600) * np.exp(-q * 60), .45)

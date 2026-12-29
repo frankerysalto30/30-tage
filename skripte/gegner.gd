@@ -64,7 +64,7 @@ static func wuerfle_waffe(g: StringName, z: RandomNumberGenerator, tag: int) -> 
 	return &"faust"
 
 func einrichten(g: StringName, extra: Dictionary) -> void:
-	gruppe = g; variante = extra.get("variante", 0); waffe = extra.get("waffe", &"faust"); leben = GRUPPEN[g].leben; posten = extra.get("posten", []); mehr = extra.get("mehr", []); revier = not posten.is_empty()
+	gruppe = g; variante = extra.get("variante", 0); waffe = extra.get("waffe", &"faust"); leben = GRUPPEN[g].leben; posten = extra.get("posten", []); mehr = extra.get("mehr", []).duplicate(); revier = not posten.is_empty()
 	rang = extra.get("rang", &""); _r = RAENGE.get(rang, {})
 	if _r:
 		leben *= _r.leben; if not waffe in _r.waffen: waffe = _r.waffen[variante % _r.waffen.size()]
@@ -112,6 +112,22 @@ func hoert(ort: Vector3, weite: float) -> void:
 	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 33)): return
 	argwohn = maxf(argwohn, 0.5); suche(ort, weite > 25)
 ## Zieht fuer ein paar Stunden woanders hin (Ereignis "auszug")
+func frei_fuer_zug() -> bool:
+	return revier and rang != &"anfuehrer" and _heim.is_empty() and zustand in [Z.WACHT, Z.STREIFT] and not is_queued_for_deletion()
+
+func zum_lager(ort: Vector3, bis: float) -> void:
+	ausflug(ort, bis)
+	posten = [ort]
+	_nav.target_position = ort
+	_unterwegs = true
+
+func zurueck() -> void:
+	if _heim.is_empty(): return
+	posten = _heim
+	_heim = []
+	_unterwegs = false
+	_warte = 0
+
 func ausflug(ziel: Vector3, bis: float) -> void:
 	if _heim.is_empty(): _heim = posten
 	posten = [ziel, ziel + Vector3(3, 0, 2), ziel - Vector3(3, 0, 1)]; _heim_ab = bis; zustand = Z.STREIFT; _warte = 0; _unterwegs = false
@@ -152,7 +168,7 @@ func _physics_process(dt: float) -> void:
 	if not Netz.host(): _folge(dt); return
 	if not Netz.runde.laeuft or not Netz.runde.netz_fertig or Netz.runde.vorbei: return
 	_denk -= dt
-	if _denk <= 0: _denk = 0.15; _wahrnehmen(0.15); if _heim and Netz.runde.get_node("Welt").stunde > _heim_ab: posten = _heim; _heim = []; _unterwegs = false
+	if _denk <= 0: _denk = 0.15; _wahrnehmen(0.15); if _heim and Netz.runde.get_node("Welt").stunde > _heim_ab: zurueck()
 	var tempo := 0.0; var schau := Vector3.ZERO; _pause -= dt; geduckt = false
 	match zustand:
 		Z.WACHT:
@@ -318,11 +334,11 @@ func _zeigen(dt: float) -> void:
 	if _ziel and is_instance_valid(_ziel) and zustand == Z.KAEMPFT: _g.neigung = lerpf(_g.neigung, clampf((_ziel.global_position.y - global_position.y) / maxf(global_position.distance_to(_ziel.global_position), 1), -0.5, 0.5), 0.1)
 	var h := 1.15 if geduckt else 1.8; (_form.shape as CapsuleShape3D).height = h; _form.position.y = h / 2
 	var v := velocity.length(); _schritt += v * dt
-	if v > 0.4 and _schritt > (1.4 if v < 2.5 else 1.9): _schritt = 0; Ton.ort(self, "schritt%d" % randi_range(1, 4), -5.0 if v < 2.5 else 0.0, 0.14)
+	if v > 0.4 and _schritt > (1.4 if v < 2.5 else 1.9): _schritt = 0; Ton.ort(self, Ton.schritt(global_position), -5.0 if v < 2.5 else 0.0, 0.14)
 func rueckstoss() -> void: _g.rueckstoss()
 func muendung() -> Vector3: return _g.muendung()
 func schlag(d: float) -> void: _g.schlag(d)
 func treffer() -> void: _g.treffer()
 
-func merken() -> Dictionary: return {"leben": leben, "ort": global_position, "start": _start}
-func erinnern(d: Dictionary) -> void: leben = d.leben; global_position = d.ort; _start = d.start
+func merken() -> Dictionary: return {"leben": leben, "ort": global_position, "start": _start, "mehr": mehr.duplicate()}
+func erinnern(d: Dictionary) -> void: leben = d.leben; global_position = d.ort; _start = d.start; mehr = d.get("mehr", mehr).duplicate()

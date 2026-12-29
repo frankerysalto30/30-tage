@@ -75,7 +75,7 @@ func _start_winker() -> void:
 func _start_auszug() -> void:
 	var r: Node = Netz.runde; var l: Array = r.LAGER.keys().filter(func(g: StringName) -> bool: return r.revier_lebt(g) and not r.friede(g)); if l.is_empty(): aktiv.erase(&"auszug"); return
 	var g: StringName = _zufall(l); daten[&"auszug"] = g; var ziel := Vector3(-2, 0, -40)
-	for x: Gegner in get_tree().get_nodes_in_group("gegner"): if x.gruppe == g and x.revier and x.ahnungslos() and x.rang != &"anfuehrer": x.ausflug(ziel + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)), aktiv[&"auszug"])
+	for x: Gegner in get_tree().get_nodes_in_group("gegner"): if x.gruppe == g and x.frei_fuer_zug(): x.ausflug(ziel + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)), aktiv[&"auszug"])
 	Netz.melde("%s: Fast alle ziehen aufs Vorfeld hinaus. Ihr Lager steht ein paar Stunden fast leer." % Gegner.GRUPPEN[g].name)
 func _start_geschenk(sag := true) -> void:
 	var l: Array = get_tree().get_nodes_in_group("behaelter").filter(func(k: Node3D) -> bool: return k is Koffer and k.global_position.y > -0.5 and k.global_position.y < 0.5 and not k.is_queued_for_deletion()); if l.is_empty(): return

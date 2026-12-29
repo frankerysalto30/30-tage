@@ -15,7 +15,11 @@ func _host() -> void:
 	knoepfe("Spiel starten")[0].pressed.emit(); ok(await bis(in_runde, 60), "Runde laeuft, beide sind drin (%s)" % str(n.namen.values())); ok(n.tage == 3 and not n.lobby, "Mit der gewaehlten Laenge"); var code: String = n.code_raum
 	ok(await auf("runde1", 40), "Mitspieler ist in der Runde")
 	# Alle tot: neue Runde, der Mitspieler bleibt dabei
-	n.runde.schluss("tot") if n.runde.has_method("schluss") else n.runde.get_node("Spieler").hud.ende(false, "Test"); await warte(0.4); n.runde.get_node("Spieler").hud._neue_runde(); await warte(0.3); zeichen("neu1")
+	for figur in n.alle_figuren(): figur.liegt = true
+	n.runde._pruefe_ende()
+	await warte(0.4)
+	ok(n.runde.vorbei and n.runde.get_node("Spieler").hud._ende.visible, "Gemeinsames Rundenende")
+	n.runde.get_node("Spieler").hud._neue_runde(); await warte(0.3); zeichen("neu1")
 	ok(await bis(in_runde, 60), "Neue Runde: Mitspieler ohne neuen Code wieder dabei"); ok(n.code_raum == code, "Code ist derselbe"); ok(await auf("runde2", 40), "Auch beim Mitspieler laeuft die neue Runde")
 	# Zurueck in die Lobby und noch einmal los
 	n.zur_lobby(); ok(await bis(func() -> bool: return current_scene != null and current_scene.has_method("_lobby") and current_scene._wo == "lobby"), "Host ist zurueck in der Lobby"); ok(n.namen.size() == 2 and n.code_raum == code and texte().contains("Zwei"), "Mitspieler und Code sind noch da")

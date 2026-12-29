@@ -14,6 +14,12 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · Beutezüge, Winter und Bewegung
+- Auftrag: Spielgefühl, Atmosphäre und dynamische Fraktionen anfangen.
+- Umsetzung: Sprungpuffer, Landungsreaktion, Wintereffekte und Geräusche aus `version-9`, Beutezüge mit echten Vorräten und Funkberichten. Stühle im Bistro blockieren die Wegplanung jetzt korrekt. Etappe 9 prüft neu Bewegung, Spuren und Vorratstransfer. Etappe 2 wartet bei den schnellen Rundenwechseln auf die Wegberechnung. Der Lobbytest löst das gemeinsame Rundenende über die Spiellogik aus. Die Koop-Tests entladen am Schluss die Szene vor dem Trennen. Der lokale Testlauf wertet Skriptfehler als Fehler.
+- Geprüft: Godot 4.7.2 unter Linux, alle zwölf Programme einschließlich Lobby und Koop. Zusätzlich eine Wache von der Ladenzeile zur Frachthalle und zurück laufen lassen, mit Vorratsübergabe. Vorfeld mit gesetzten Testspuren bei Tages- und Nachtlicht mit Software-Rendering geprüft. Beim Beenden einzelner Tests meldet Godot noch nicht freigegebene Ressourcen.
+- Veröffentlichung: main nach v10, Versionsnummer vergibt GitHub. Kein Test auf einem Windows-PC mit Grafikkarte. Weitere Laufwege und Mehrspielerpartien über getrennte Haushalte bleiben offen.
+
 ## 2026-12-28 · Claude · Liste aus dem ersten gemeinsamen Testspiel (v10)
 - Auftrag: Flackern, Rucksack als 5x5, Kleidung automatisch und mit Vergleich, zehn Schnellplätze, Lobby, Öffnen durch Antippen, längeres Feuer, erledigte Aufgaben, Bauen und Herstellen trennen, Minimap mit Wegpunkten, Tageszeit, Kisten als Kacheln, schwebende Gegenstände, schneller rennen, Wärme am Feuer, Rolltor.
 - Gemacht: `rucksack.gd` neu, `kachel.gd`, `karte.gd`, `uhrfeld.gd`, `baufenster.gd` (alle neu), Schnellplätze in `spieler.gd`, Lobby in `netz.gd` und `menue.gd`, Warnung der Security in `gegner.gd`, Posten in `raum.gd`, sechs neue Kleidungsstücke, Bilder für alle Bauteile, zwei Schilder in der Gepäckausgabe.

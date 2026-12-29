@@ -1,19 +1,16 @@
-[gd_resource type="StandardMaterial3D" format=3]
+[gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Texture2D" path="res://texturen/schnee_farbe.png" id="1_c1yno"]
-[ext_resource type="Texture2D" path="res://texturen/schnee_normal.png" id="2_1gmrx"]
-[ext_resource type="Texture2D" path="res://texturen/schnee_orm.png" id="3_64r23"]
+[ext_resource type="Shader" path="res://materialien/schnee.gdshader" id="1_c1yno"]
+[ext_resource type="Texture2D" path="res://texturen/schnee_farbe.png" id="2_1gmrx"]
+[ext_resource type="Texture2D" path="res://texturen/schnee_normal.png" id="3_64r23"]
 
 [resource]
-albedo_color = Color(0.93, 0.96, 1, 1)
-albedo_texture = ExtResource("1_c1yno")
-roughness_texture = ExtResource("3_64r23")
-roughness_texture_channel = 1
-emission_enabled = true
-emission = Color(0.5, 0.58, 0.68, 1)
-emission_energy_multiplier = 0.42
-normal_enabled = true
-normal_texture = ExtResource("2_1gmrx")
-uv1_scale = Vector3(0.4, 0.4, 0.4)
-uv1_triplanar = true
-uv1_world_triplanar = true
+render_priority = 0
+shader = ExtResource("1_c1yno")
+shader_parameter/farbe = ExtResource("2_1gmrx")
+shader_parameter/normale = ExtResource("3_64r23")
+shader_parameter/grund = null
+shader_parameter/leuchtfarbe = null
+shader_parameter/leuchten = null
+shader_parameter/wind = null
+shader_parameter/tag = null

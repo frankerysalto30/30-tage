@@ -49,6 +49,9 @@ var welt: Welt
 var bedienbar := true
 var _halten := 0.0
 var _begonnen := false
+var _sprungwunsch := 0.0
+var _bodenkontakt := 0.0
+var _landung := 0.0
 var _schritt := 0.0
 var _hoehe := 1.68
 var _schwank := 0.0
@@ -166,9 +169,24 @@ func _physics_process(dt: float) -> void:
 	var zug := 1.0 - exp(-(11.0 if is_on_floor() else 2.0) * dt)
 	velocity.x = lerpf(velocity.x, ziel.x, zug)
 	velocity.z = lerpf(velocity.z, ziel.z, zug)
+	# Kurze Toleranz an Kanten und beim Absprung direkt nach dem Aufsetzen.
+	var frei := lebt and bedienbar and not liegt and not ducken
+	_sprungwunsch = maxf(0, _sprungwunsch - dt) if frei else 0.0
+	if frei and Input.is_action_just_pressed("springen"): _sprungwunsch = 0.13
+	_bodenkontakt = 0.10 if is_on_floor() and frei else maxf(0, _bodenkontakt - dt)
 	if not is_on_floor(): velocity.y -= 11.0 * dt
-	elif bedienbar and not liegt and Input.is_action_just_pressed("springen") and not ducken and ausdauer > 8: velocity.y = SPRUNG; ausdauer -= 8
+	if _sprungwunsch > 0 and _bodenkontakt > 0 and ausdauer > 8:
+		velocity.y = SPRUNG
+		ausdauer -= 8
+		_sprungwunsch = 0
+		_bodenkontakt = 0
+	var fall := -velocity.y
 	if lebt: move_and_slide()
+	_landung *= exp(-12.0 * dt)
+	if lebt and not liegt and is_on_floor() and fall > 2.8:
+		_landung = minf(0.065, fall * 0.009)
+		_schritt = 0
+		ton(Ton.schritt(global_position), -18.0 if ducken else -10.0, 0.08)
 	# herumliegende Dinge leicht wegschieben
 	for i in get_slide_collision_count():
 		var k := get_slide_collision(i)
@@ -180,10 +198,10 @@ func _physics_process(dt: float) -> void:
 		_schritt += v * dt
 		_schwank = lerpf(_schwank, minf(v / RENNEN, 1), 0.1)
 		if _schritt > (1.45 if not _rennt else 2.15):
-			_schritt = 0; ton("schritt%d" % randi_range(1, 4), -26.0 if ducken else (-10.0 if _rennt else -15.0), 0.12)
+			_schritt = 0; ton(Ton.schritt(global_position), -26.0 if ducken else (-10.0 if _rennt else -15.0), 0.12)
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
 	var p := minf(_schritt / (1.45 if not _rennt else 2.15), 1.0) * PI
-	_kopf_y = _hoehe - sin(p) * 0.028 * _schwank * Einstellungen.wackeln
+	_kopf_y = _hoehe - (sin(p) * 0.028 * _schwank + _landung) * Einstellungen.wackeln
 	haende.gehen = clampf(v / RENNEN, 0, 1); haende.rennt = _rennt; haende.umsehen(_blick, dt)
 
 func _hunger() -> void: zustand.hunger = {10: 0.75, 30: 0.5}.get(Netz.tage, 1.0) * kr("hunger") * float(welt.regel("hunger", 1.0))

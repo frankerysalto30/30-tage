@@ -75,3 +75,8 @@ Ablauf in `treffpunkt.gd` und `netz.gd`:
 
 ## Schreibstil im Code
 Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar ist. Bezeichner ohne Umlaute, Texte für Spieler mit Umlauten.
+
+## Beutezüge und Wegberechnung
+- `raum.gd` prüft auf dem Host zweimal pro Sekunde, ob eine Wache aufbrechen oder Vorräte übernehmen kann. Die Lager sind normale synchronisierte Kisten. `Gegner.mehr` enthält auch unterwegs die gestohlene Ware und wird mitgesichert. Ein laufender Auftrag wird beim Neuladen nicht fortgesetzt.
+- Die Bistrostühle in der Ladenzeile sind bei der Wegberechnung eigene Hindernisse. Eine kleinere maximale Stufenhöhe unterbricht die Verbindung zum Gepäckkeller.
+- Bei raschen Szenenwechseln die asynchrone Wegberechnung abwarten, siehe `test_etappe2.gd`. Sonst kann Godot nach Abschluss der Prüfungen beim Aufräumen abstürzen.

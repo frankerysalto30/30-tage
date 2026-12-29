@@ -20,7 +20,7 @@ func _ready() -> void:
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
 	var nav := NavigationRegion3D.new(); nav.name = "Wege"; add_child(nav)
-	auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); ereignisse = Ereignisse.new(); ereignisse.name = "Ereignisse"; add_child(ereignisse); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
+	add_child(Fussspuren.new()); auftraege = Auftraege.new(); auftraege.name = "Auftraege"; add_child(auftraege); ereignisse = Ereignisse.new(); ereignisse.name = "Ereignisse"; add_child(ereignisse); auftraege.geaendert.connect($Spieler.hud._zeige_auftraege); _deko_ferne()
 	Netz.bereit(self, $Spieler); $Welt.morgen.connect(_neuer_tag)
 	if Netz.host():
 		if Netz.laden: _fortsetzen.call_deferred()
@@ -111,7 +111,7 @@ func _process(dt: float) -> void:
 		_neu_backen -= dt
 		if _neu_backen <= 0: _backen()
 	_pruef -= dt
-	if _pruef <= 0: _pruef = 0.5; _pruefe_ende(); if laeuft and netz_fertig and not vorbei and get_tree().get_nodes_in_group("hund").is_empty(): _hund()
+	if _pruef <= 0: _pruef = 0.5; _pruefe_ende(); _beutezug(); if laeuft and netz_fertig and not vorbei and get_tree().get_nodes_in_group("hund").is_empty(): _hund()
 	_besuch(); _abwurf()
 	_gegner_takt -= dt
 	if _gegner_takt <= 0 and Netz.dabei.size() > 0:
@@ -123,6 +123,83 @@ func _process(dt: float) -> void:
 
 ## Ab dem zweiten Tag wirft jemand aus Hoevik an manchen Tagen ein Paket ab. Alle sehen den Rauch
 const ABWURF := [Vector3(-20, 0, -45), Vector3(9, 0, -20), Vector3(16, 0, -42), Vector3(27, 0, -48), Vector3(0, 0, -52), Vector3(29, 0, -53)]
+# Nur der Host schickt vorhandene Wachen los. Die Beute bleibt unterwegs beim Traeger.
+var _zug_tag := 0
+var _traeger: Gegner
+var _quelle: Kiste
+var _heimat: Kiste
+var _gut: StringName = &""
+const VORRAT := [&"holz", &"stoff", &"metall", &"suppe", &"tee", &"verband", &"munition", &"batterien", &"brot", &"wasser"]
+
+func _vorrat(k: Kiste) -> StringName:
+	for a in k.inhalt:
+		if a in VORRAT: return a
+	return &""
+
+func _beutezug() -> void:
+	var w: Welt = $Welt
+	if not laeuft or not netz_fertig or vorbei: return
+	if is_instance_valid(_traeger) and not _traeger.is_queued_for_deletion():
+		_zug_weiter(w)
+		return
+	if w.schnell or w.tag() < 2 or w.tag() == _zug_tag or w.uhr() < 10 or w.uhr() >= 15: return
+	if ereignisse.laeuft(&"auszug") or w.tag() == w.fenster_tag(): return
+	_zug_tag = w.tag()
+	var lager: Array[Kiste] = []
+	for k: Kiste in get_tree().get_nodes_in_group("lager"):
+		if revier_lebt(k.lager) and not friede(k.lager): lager.append(k)
+	var paare := []
+	for heim in lager:
+		if heim.lager == &"security" and w.tag() < 3: continue
+		var leute := []
+		for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+			if g.gruppe == heim.lager and g.frei_fuer_zug(): leute.append(g)
+		if leute.size() < 2: continue
+		for ziel in lager:
+			if heim != ziel and _vorrat(ziel) != &"": paare.append([heim, ziel, leute[0]])
+	if paare.is_empty(): return
+	var paar: Array = paare[zufall.randi() % paare.size()]
+	_heimat = paar[0]
+	_quelle = paar[1]
+	_traeger = paar[2]
+	_gut = &""
+	_traeger.zum_lager(_quelle.global_position, w.stunde + 5)
+	Netz.melde("Marit: %s auf Beutezug. Ziel ist das Lager der Gruppe „%s“." % [Gegner.GRUPPEN[_heimat.lager].name, Gegner.GRUPPEN[_quelle.lager].name])
+
+func _zug_weiter(w: Welt) -> void:
+	var hin := _gut == &""
+	var ziel := _quelle if hin else _heimat
+	if w.schnell or w.stunde >= _traeger._heim_ab or friede(_quelle.lager) or friede(_heimat.lager):
+		_zug_ende()
+		return
+	if _traeger.zustand != Gegner.Z.STREIFT or _traeger.global_position.distance_to(ziel.global_position) > 2.2: return
+	if hin:
+		var ware := _vorrat(ziel)
+		if ware == &"":
+			_zug_ende()
+			return
+		for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+			if g.gruppe == ziel.lager and g.revier and g.zustand in [Gegner.Z.WACHT, Gegner.Z.STREIFT] and g.global_position.distance_to(ziel.global_position) < 4:
+				Netz.melde("Marit: Die Wachen haben den Dieb vertrieben.")
+				_zug_ende()
+				return
+		_gut = ware
+		ziel.host_verbrauche(1, [ware])
+		_traeger.mehr.append(ware)
+		_traeger.zum_lager(_heimat.global_position, w.stunde + 5)
+		Netz.melde("Marit: Der Dieb ist mit Beute auf dem Rückweg zur Gruppe „%s“." % Gegner.GRUPPEN[_heimat.lager].name)
+	else:
+		if _gut in _traeger.mehr:
+			_traeger.mehr.erase(_gut)
+			ziel.host_lege(1, _gut)
+		_zug_ende()
+
+func _zug_ende() -> void:
+	# Auch nach einem abgebrochenen Rueckweg bleibt die Ware im Beutel des Gegners.
+	_traeger.zurueck()
+	_traeger = null
+	_gut = &""
+
 var _abwurf_tag := 0
 func _abwurf() -> void:
 	var w: Welt = $Welt
@@ -213,6 +290,12 @@ func _backen() -> void:
 	n.agent_max_slope = 40.0; n.filter_ledge_spans = true; n.filter_baking_aabb = AABB(Vector3(-61, -4.2, -61), Vector3(112, 15.6, 101)); n.filter_low_hanging_obstacles = true
 	NavigationServer3D.map_set_cell_size(get_world_3d().navigation_map, 0.15); NavigationServer3D.map_set_cell_height(get_world_3d().navigation_map, 0.2)
 	var q := NavigationMeshSourceGeometryData3D.new(); NavigationServer3D.parse_source_geometry_data(n, q, self)
+	# Die niedrigen Stuehle sind keine Treppenstufen. Nur im Wegnetz hoeher ansetzen.
+	for stuhl: Node3D in $Ladenzeile.find_children("Stuhl*", "Node3D", false, false):
+		var ecken := PackedVector3Array()
+		for punkt in [Vector3(-0.25, 0, -0.25), Vector3(0.25, 0, -0.25), Vector3(0.25, 0, 0.25), Vector3(-0.25, 0, 0.25)]:
+			ecken.append(stuhl.to_global(punkt))
+		q.add_projected_obstruction(ecken, 0.0, 1.4, false)
 	NavigationServer3D.bake_from_source_geometry_data_async(n, q, func() -> void:
 		_backt = false; if is_inside_tree(): $Wege.navigation_mesh = n; netz_fertig = true)
 

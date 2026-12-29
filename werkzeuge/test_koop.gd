@@ -12,6 +12,8 @@ func _initialize() -> void:
 	n = root.get_node("Netz"); root.get_node("Einstellungen").vollbild = false
 	if OS.get_environment("ROLLE") == "gast": await _gast()
 	else: await _host()
+	# Zuerst die Szene entladen, damit kein letztes Bild mehr auf die beendete Runde zugreift.
+	unload_current_scene()
 	n.verlassen(); quit(1 if fehler else 0)
 func zeichen(t: String) -> void: var f := FileAccess.open("user://koop_" + t, FileAccess.WRITE); f.store_string("1")
 func auf(t: String, s := 20.0) -> bool: return await bis(func() -> bool: return FileAccess.file_exists("user://koop_" + t), s)

@@ -41,7 +41,7 @@ func _init() -> void:
 	m("futter", "stoff", Color(0.20, 0.20, 0.22), 0.25)
 	m("kleid_a", "stoff", Color(0.2, 0.25, 0.3), 0.16); m("kleid_b", "strick", Color(0.4, 0.35, 0.3), 0.22); m("kleid_c", "stoff", Color(0.3, 0.1, 0.1), 0.16); m("kleid_loot", "strick", Color.GRAY, 0.25)
 	m("leder", "leder", Color(0.055, 0.056, 0.06), 0.5); m("holz", "holz", Color(0.85, 0.80, 0.75), 1.4); m("stoff_blau", "stoff", Color(0.06, 0.13, 0.26), 0.2); m("schnee", "schnee", Color(0.93, 0.96, 1.0), 1.5, 1, 0, 2)
-	var so := m("schnee_draussen", "schnee", Color(0.93, 0.96, 1.0), 2.5, 1, 0, 2); so.emission_enabled = true; so.emission = Color(0.50, 0.58, 0.68); so.emission_energy_multiplier = 0.42; ResourceSaver.save(so, "res://materialien/schnee_draussen.tres")
+	var so := ShaderMaterial.new(); so.shader = load("res://materialien/schnee.gdshader"); so.set_shader_parameter("farbe", load("res://texturen/schnee_farbe.png")); so.set_shader_parameter("normale", load("res://texturen/schnee_normal.png")); ResourceSaver.save(so, "res://materialien/schnee_draussen.tres")
 	var dp := m("deckenplatte", "decke", Color(0.8, 0.8, 0.8), 0.6, 1, 0, 1); dp.uv1_offset = Vector3.ONE * 0.5; ResourceSaver.save(dp, "res://materialien/deckenplatte.tres")
 	m("papier", "", Color(0.68, 0.66, 0.60), 1, 0.8); m("verpackung", "kunststoff", Color(0.55, 0.22, 0.04), 0.25, 0.7, 0, 0, 0.4); m("klebeband", "metall", Color(0.36, 0.37, 0.39), 0.4, 1.2, 0, 0, 0.3); m("bildschirm", "", Color(0.008, 0.009, 0.011), 1, 0.12)
 	var re := m("reif", "", Color(1.0, 1.0, 1.0), 1, 0.45); re.albedo_texture = t("reif"); re.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; ResourceSaver.save(re, "res://materialien/reif.tres")

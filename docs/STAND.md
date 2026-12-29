@@ -1,13 +1,15 @@
 # Aktueller Stand
 
-Zuletzt geändert: 28. Dezember 2026, von Claude. **Diese Datei am Ende jeder Sitzung aktualisieren.**
+Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Online:** v10. Überarbeitete Bedienung nach dem ersten gemeinsamen Testspiel: Rucksack und Kisten als Kacheln, zehn Schnellplätze, Lobby, Minimap, Bauen und Herstellen getrennt.
-- **Angefangen:** die nächste große Version im Zweig `version-9`. Unfertig, Tests nicht gelaufen. Die Nummern vergibt GitHub fortlaufend, sie erscheint also als v11 oder höher. Der Zweig beruht noch auf Version 8, vorher `main` hineinholen.
-- **Status:** Der Projektinhaber hat am 25. Dezember 2026 beim Weiterbau eine Pause verlangt. Am 28. Dezember kamen der Beitritt per Code (v9) und eine Liste aus dem Testspiel (v10), beides ist erledigt. Der Zweig `version-9` bleibt liegen, bis er es sagt.
+- **Stand auf main:** Auf v10 folgen Beutezüge, Schnee und verbesserte Sprünge. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
-## Was im Spiel ist (Version 10)
+## Was im Spiel ist
+- **Beutezüge:** Frühestens am zweiten Tag kann zwischen 10 und 15 Uhr eine Wache Vorräte aus einem anderen Lager stehlen. Marit meldet Ziel und Rückweg. Der Dieb trägt die Beute bis zur Ablieferung bei sich. Aufmerksame Wachen in Kistennähe können ihn vertreiben.
+- **Bewegung:** Ein Sprung kurz vor der Landung oder direkt hinter einer Kante gelingt noch. Landungen haben ein gedämpftes Geräusch und eine kurze Bewegung, abhängig von der Einstellung für Kamerawackeln.
+- **Winter:** Windrippeln und Schneefahnen, verwehende Fuß- und Pfotenspuren, Schritte auf Schnee und Metall.
 - **Welt:** Gepäckausgabe, Abflughalle, Sicherheitszentrale, Ladenzeile, Frachthalle, Gates, Hangar, Vorfeld, Dienstgang und Funkraum, Winterdienst, Tower, Gepäckkeller, Flugzeugkabine, Lounge. Bereiche frieren nach und nach zu.
 - **Überleben:** Hunger, Wärme, Gesundheit, Ausdauer. Am brennenden Feuer immer mindestens 20 Grad, ein Holz brennt acht Spielstunden (vier Minuten). Tag und Nacht, Stromausfall um 20 Uhr, Schlafen, Sturm.
 - **Runden:** 3, 5, 10 oder 30 Tage. Schwierigkeit, Beute, Tageslänge und neun besondere Umstände. Jede Runde liegt die Beute anders.
@@ -25,17 +27,9 @@ Zuletzt geändert: 28. Dezember 2026, von Claude. **Diese Datei am Ende jeder Si
 
 Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg), [Lobby](bilder/v10_lobby.jpg), [Anzeige](bilder/v10_spiel.jpg), [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
 
-## Angefangen: Zweig `version-9`
-Fertig geschrieben, **nicht getestet**:
-- `materialien/schnee.gdshader`: Schnee mit Windrippeln, Glitzern und ziehenden Schneefahnen. Auf drei Bildern vom Vorfeld angesehen.
-- `skripte/fussspuren.gd` mit `materialien/fussspur.gdshader`: Abdrücke von Figuren, Gegnern und Hund, die der Sturm zuweht. **Noch auf keinem Bild geprüft.**
-- Schritte klingen im Schnee und auf Blech anders (`skripte/ton.gd`, Funktion `schritt`).
-
-Noch zu bauen: siehe „Version 9“ in [IDEEN.md](IDEEN.md). Vor dem Zusammenführen mit `main`: alle Tests, Bilder vom Vorfeld bei Tag und Nacht, ein Testprogramm für die neuen Teile.
-
-## Nächste Schritte, sobald es weitergeht
-1. Rückmeldung einholen: Läuft es auf Windows flüssig, klappt der Koop übers Internet, stimmen Schwierigkeit und Tageslänge?
-2. Version 9 fertig bauen, prüfen, veröffentlichen.
+## Nächste Schritte
+1. Zu zweit auf Windows ab Tag 2 prüfen, ob Marits Hinweise verständlich sind und ob die Beutezüge auffallen. Bildrate und Wandflimmern auf dem Vorfeld prüfen.
+2. Nach Rückmeldung weitere Begegnungen zwischen Fraktionen planen. Die Wachen vertreiben Diebe aktuell durch Nähe. Ein Kampf zwischen Fraktionen ist noch offen.
 
 ## Nicht geprüft oder bekannt offen
 - **Noch nie von einer KI auf echtem Windows oder mit echter Grafikkarte getestet**, weder Spiel noch Starter. Bilder und Tests entstanden unter Linux ohne Grafikkarte.

@@ -2,9 +2,7 @@
 
 Erledigtes hier löschen und in [FORTSCHRITT.md](FORTSCHRITT.md) eintragen. Alles hier sind Vorschläge einer KI. Der Projektinhaber hat die Richtung vorgegeben (siehe [ENTSCHEIDUNGEN.md](ENTSCHEIDUNGEN.md)), nicht die einzelnen Ideen.
 
-## Version 9: „Augen und Ohren“ (angefangen, Zweig `version-9`)
-- [x] Schnee mit Windrippeln, Glitzern und Schneefahnen (ungetestet)
-- [x] Fußspuren im Schnee, Schritte klingen je nach Boden anders (ungetestet)
+## Augen und Ohren – weitere Vorschläge
 - [ ] **Überwachungskameras** am Pult der Sicherheitszentrale: durch die vorhandenen Kameras im Flughafen schalten, braucht Strom oder Batterien. Kamera-Orte stehen in `werkzeuge/2_raum.gd` (Suche nach `"kamera"`).
 - [ ] **Alte Aufzeichnungen** auf den Kameras, jeden Tag eine mehr, die erzählen, was vor der Runde geschah.
 - [ ] **Durchsage-Mikrofon** am Check-in: Bereich wählen, ahnungslose Gegner laufen dorthin. Danach einige Spielstunden Pause.

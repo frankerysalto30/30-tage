@@ -8,6 +8,8 @@ func halte(k: Key, s: float) -> void: taste(k, true); await warte(s); taste(k, f
 ## Rechnet einen Tag ohne Grafik durch. plan: Stunde -> Aktion
 func rechne(name_: String, ort: Vector3, an: Array, essen: Dictionary, feuer: Array, wind := 0, bett := false, ab := 20.0, dicht := false) -> Dictionary:
 	var a := await neu(); var sp = a[0]; var w = a[1]; w.set_process(false)
+	# Beim schnellen Szenenwechsel darf die Wegberechnung der alten Runde nicht mehr laufen.
+	while not current_scene.netz_fertig: await process_frame
 	sp.zustand.an.assign([])
 	for i in wind: var b = load("res://skripte/bauwerk.gd").neu(&"windschutz"); b.position = ort + [Vector3(1.0, 0, 0), Vector3(0, 0, -1.2)][i]; b.rotation.y = [PI / 2, 0.0][i]; current_scene.add_child(b)
 	var f = null
@@ -60,6 +62,7 @@ func _initialize() -> void:
 	await warte(1.4); ok(sp.bedienbar and not sp.schlaeft, "Danach geht es von selbst weiter")
 	var netz := root.get_node("Netz"); var st: Dictionary = netz.spielstand(); ok(st.size() > 0 and st.stand["Welt"].stunde > 31.0, "Am Morgen wurde gespeichert")
 	netz.neu(5, st); await process_frame; for i in 20: await physics_frame
+	while not current_scene.netz_fertig: await process_frame
 	sp = current_scene.get_node("Spieler"); w = sp.welt; hud = sp.hud; ok(w.tag() == 2 and get_nodes_in_group("feuer").size() == 1 and get_nodes_in_group("schlafplatz").size() == 1 and current_scene.get_node("KaputteScheibe").dicht, "Weiterspielen: Tag, Feuer, Bett und Scheibe sind wieder da"); ok(sp.zustand.kleidung() == 7.0 and koffer().size() == 17, "Jacke noch an, zerlegter Koffer bleibt weg")
 	sp.zustand.waerme = 0; sp.zustand.gesundheit = 0.01; await warte(0.3); ok(not sp.lebt and hud._ende.visible, "Tod zeigt das Ende (%s)" % sp.zustand.grund); ok(netz.spielstand().is_empty(), "Nach dem Tod ist der Spielstand weg")
 	print("Schwierigkeit (ab 17 Uhr am genannten Ort):")
