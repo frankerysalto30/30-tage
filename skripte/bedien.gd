@@ -57,6 +57,7 @@ static func _spiel(v: Control) -> void:
 static func _bild(v: Control) -> void:
 	var e := Einstellungen
 	auswahl(v, "Grafik", e.STUFEN, e.stufe, func(i: int) -> void: e.stufe = i; e.anwenden())
+	schalter(v, "Ruhiges Bild (gegen Flackern)", e.ruhiges_bild, func(w: bool) -> void: e.ruhiges_bild = w; e.anwenden())
 	schalter(v, "Vollbild", e.vollbild, func(w: bool) -> void: e.vollbild = w; e.anwenden())
 	regler(v, "Helligkeit", 0.6, 1.8, e.hell, func(w: float) -> void: e.hell = w; e.anwenden())
 	regler(v, "Sichtfeld", 55, 100, e.sichtfeld, func(w: float) -> void: e.sichtfeld = w)

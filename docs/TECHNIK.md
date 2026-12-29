@@ -85,3 +85,8 @@ Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar
 - `raum.gd` wählt die Wache und beendet das Duell. `gegner.gd` führt beim Host den Zustand DUELL mit eigenem Rivalen. Die Angriffe nutzen die bestehenden Netzmeldungen für Schüsse, Hiebe und Treffer. Bei Tod durch einen Rivalen unterdrückt die Kennung -1 die Gutschrift für Aufträge und Erfolge.
 - Die Verletzung wird im vorhandenen Zahlenfeld übertragen, Bit 256 bei Gegnern und Bit 64 bei Spielern. Beim Lesen des Argwohns nur die vier Bits ab Bit 16 berücksichtigen.
 - `Ton.raumklang` legt Effektkanäle einmalig nach Bedarf an. Der Strahl zur Kamera verwendet Ebenen 1 und 32. Die KI hört weiterhin gemäß ihren eigenen Regeln.
+
+## Aufhelfen, Kisten und Grafik
+- Für den Host selbst existiert auf seiner Seite kein Mitspieler-Knoten. Die Bitte zum Aufhelfen geht an den Raum. Dort werden beide IDs aufgelöst und Zustand und Entfernung geprüft.
+- Behaelter.inhalt zählt bei Munition Packungen. Das optionale Feld rest speichert die Schusszahl der letzten angebrochenen Packung jeder Sorte. Ohne dieses Feld sind alle Packungen voll. Für Anzeige und Einzelübertragung schusszahl verwenden. Bei Alles nehmen den Rest separat gutschreiben.
+- Raum trennt beim Start die sichtbaren Bodenplatten und Wandabschlüsse. Bei neuer Hallengeometrie die Kante z = 9,15 nachmessen. Ruhiges Bild schaltet unter anderem Verdeckung, Nachschärfung, Bildschirmraum-Effekte und Schatten der Notlampen aus. Das kann die Bildrate verändern.

@@ -4,7 +4,7 @@ extends RefCounted
 
 signal geaendert
 
-const MAX_KG := 12.0
+const MAX_KG := 18.0
 var max_kg := MAX_KG         # mit Trekkingrucksack mehr
 var inhalt: Array[StringName] = []
 

@@ -6,6 +6,7 @@ const STUFEN := ["Niedrig", "Mittel", "Hoch"]
 var maus := 1.0
 var laut := 0.8
 var stufe := 1
+var ruhiges_bild := true
 var vollbild := true
 var sichtfeld := 72.0
 var hell := 1.0               # Helligkeit
@@ -19,7 +20,7 @@ var hilfe := true             # Tastenhilfe unten
 var minimap := true
 var anzeige := 1.0            # Groesse der Bildschirmanzeige
 var tasten := {}              # Aktion -> eigene Taste
-const WERTE := ["maus", "laut", "stufe", "vollbild", "name_", "sichtfeld", "hell", "wackeln", "musik", "umgekehrt", "ducken_schalten", "bilder", "schaerfe", "hilfe", "minimap", "anzeige", "tasten"]
+const WERTE := ["ruhiges_bild", "maus", "laut", "stufe", "vollbild", "name_", "sichtfeld", "hell", "wackeln", "musik", "umgekehrt", "ducken_schalten", "bilder", "schaerfe", "hilfe", "minimap", "anzeige", "tasten"]
 const BILDER := [0, 60, 90, 144, -1]
 ## Was sich umlegen laesst, in dieser Reihenfolge
 const AKTIONEN := [["vor", "Vorwärts"], ["zurueck", "Rückwärts"], ["links", "Links"], ["rechts", "Rechts"], ["springen", "Springen"], ["rennen", "Rennen"], ["ducken", "Ducken"], ["benutzen", "Benutzen"], ["zerlegen", "Zerlegen"], ["bauen", "Bauen"], ["rucksack", "Rucksack"], ["lampe", "Taschenlampe"], ["alles", "Nachladen, alles nehmen"], ["plan", "Lageplan"], ["auftraege", "Aufträge"], ["wahl", "Stärke wählen"], ["fernglas", "Fernglas"], ["einlagern", "In Kisten einlagern"], ["herstellen", "Herstellen"], ["weglegen", "Auf den Boden legen"], ["haende_frei", "Hände frei"], ["platz1", "Schnellplatz 1"], ["platz2", "Schnellplatz 2"], ["platz3", "Schnellplatz 3"], ["platz4", "Schnellplatz 4"], ["platz5", "Schnellplatz 5"], ["platz6", "Schnellplatz 6"], ["platz7", "Schnellplatz 7"], ["platz8", "Schnellplatz 8"], ["platz9", "Schnellplatz 9"], ["platz10", "Schnellplatz 10"]]
@@ -85,13 +86,20 @@ func anwenden() -> void:
 			DisplayServer.window_set_mode(modus)
 			if not vollbild: DisplayServer.window_set_size(Vector2i(1600, 900))
 	var vp := get_viewport()
-	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if stufe == 0 or schaerfe < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	# Verdeckte Objekte nicht abrupt ausblenden. Bei reduzierter Auflösung nicht nachschärfen.
+	vp.use_occlusion_culling = not ruhiges_bild
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if not ruhiges_bild and (stufe == 0 or schaerfe < 0.99) else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = (0.7 if stufe == 0 else 1.0) * schaerfe
 	vp.msaa_3d = [Viewport.MSAA_DISABLED, Viewport.MSAA_2X, Viewport.MSAA_4X][stufe]
-	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if stufe == 0 else Viewport.SCREEN_SPACE_AA_SMAA
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if ruhiges_bild or stufe == 0 else Viewport.SCREEN_SPACE_AA_SMAA
 	var we := get_tree().get_first_node_in_group("umgebung") as WorldEnvironment
 	if we:
 		var e := we.environment; e.adjustment_brightness = hell
-		e.ssao_enabled = stufe >= 1; e.ssil_enabled = stufe >= 2; e.ssr_enabled = stufe >= 2;   # Spiegelungen am Bildrand flimmern, deshalb nur auf Hoch
+		e.ssao_enabled = stufe >= 1 and not ruhiges_bild
+		e.ssil_enabled = stufe >= 2 and not ruhiges_bild
+		e.ssr_enabled = stufe >= 2 and not ruhiges_bild
 		e.volumetric_fog_enabled = stufe >= 1
 	for l: Light3D in get_tree().get_nodes_in_group("fensterlicht"): l.shadow_enabled = stufe >= 1
+	for l: Light3D in get_tree().get_nodes_in_group("flackern"):
+		if not l.has_meta("ursprung_schatten"): l.set_meta("ursprung_schatten", l.shadow_enabled)
+		l.shadow_enabled = not ruhiges_bild and l.get_meta("ursprung_schatten")

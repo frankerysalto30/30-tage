@@ -33,9 +33,17 @@ func _host() -> void:
 	var f: Node = get_nodes_in_group("feuer")[0]; ok(await bis(func() -> bool: return f.vorrat > 1), "Gast hat Holz nachgelegt")
 	# Gegner: Gast trifft ihn
 	var g: Node = n.erzeuge("gegner", &"gestrandete", Vector3(2, 0, 3.0), 0.0, {"waffe": &"faust"}); g.set_physics_process(false); zeichen("gegner"); ok(await bis(func() -> bool: return not is_instance_valid(g) or g.is_queued_for_deletion()), "Gast hat den Gegner besiegt"); ok(get_nodes_in_group("leiche").size() == 1, "Besiegter laesst sich durchsuchen")
+	sp.global_position = Vector3(1, 0.05, 7.6)
+	await warte(0.3)
 	# Umfallen und Aufhelfen
 	await warte(0.6); n.an(m.id, "schaden", [500.0, Vector3.ZERO]); var gl: bool = await bis(func() -> bool: return m.liegt); ok(gl, "Gast liegt am Boden"); ok(not r.vorbei, "Runde laeuft weiter"); m.benutzen(sp); ok(await bis(func() -> bool: return not m.liegt), "Host hat aufgeholfen")
 	ok(await bis(func() -> bool: return m._g.verletzt and not m.liegt), "Host sieht den verletzten Mitspieler nach dem Aufhelfen")
+	sp.umfallen()
+	ok(sp.liegt, "Host liegt am Boden")
+	ok(await bis(func() -> bool: return not sp.liegt and sp.lebt and sp.zustand.gesundheit > 0, 15), "Gast hat Host aufgeholfen")
+	ok(await bis(func() -> bool: return k.schusszahl(&"patronen_jagd") == 3), "Host sieht exakt drei eingelagerte Jagdpatronen")
+	zeichen("munition_ok")
+	ok(await auf("zurueck") and k.schusszahl(&"patronen_jagd") == 0, "Gast hat die drei Patronen wieder entnommen")
 	# Gemeinsam schlafen. Erst wenn der Zeitsprung beim Gast angekommen ist, brennt das Feuer: Sonst holt er zehn Stunden nach und es ist aus.
 	r.get_node("Welt").stunde = 22.0; ok(await bis(func() -> bool: r.get_node("Welt")._takt = 0.0; return FileAccess.file_exists("user://koop_abend")), "Gast hat die neue Uhrzeit")
 	sp.zustand.waerme = 100; sp.zustand.an.assign([&"jacke", &"pullover"]); f.vorrat = 9; f.an = true; n.stand(f); sp.global_position = Vector3(2, 0.05, 7.0); sp.schlafen(null); await warte(0.6); ok(not r.get_node("Welt").schnell, "Nacht wartet auf den Zweiten"); zeichen("schlafen"); ok(await bis(func() -> bool: return r.get_node("Welt").schnell), "Beide schlafen, die Zeit laeuft schnell"); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 25), "Tag 2 erreicht (%s, Host %d Gast %s)" % [r.get_node("Welt").uhrzeit(), sp.zustand.waerme, str([sp.schlaeft, m.schlaeft, m.liegt])])
@@ -61,6 +69,21 @@ func _gast() -> void:
 	sp.zustand.waerme = 100; sp.zustand.an.assign([&"jacke", &"pullover"]); await auf("gegner"); ok(await bis(func() -> bool: return get_nodes_in_group("gegner").size() == 1), "  Gast: sieht den Gegner"); await warte(0.4); sp.netz_bekommen([&"pistole", &"munition"]); sp.nimm_waffe(&"pistole"); sp.magazin[&"pistole"] = 12; await schau(sp, Vector3(2, 0.05, 7.6), Vector3(2, 1.2, 3.0)); var d: Dictionary = load("res://skripte/waffen.gd").ARTEN[&"pistole"]
 	for i in 8: if get_nodes_in_group("gegner").size(): sp.schiesse(&"pistole", d); sp._blick.y = -0.1; await warte(0.05)
 	ok(await bis(func() -> bool: return sp.liegt), "  Gast: am Boden"); ok(await bis(func() -> bool: return not sp.liegt and sp.lebt), "  Gast: wieder auf den Beinen (%s)" % sp.zustand.gesundheit)
+	var gastziel: Node = n.figuren[1]
+	ok(await bis(func() -> bool: return gastziel.liegt), "  Gast: sieht Host am Boden")
+	await schau(sp, Vector3(2, 0.05, 7.6), Vector3(1, 0.3, 7.6))
+	ok(await bis(func() -> bool: return sp._ziel == gastziel, 2), "  Gast: Host im Blick")
+	taste(KEY_E, true)
+	ok(await bis(func() -> bool: return not gastziel.liegt, 8), "  Gast: E halten hilft dem Host auf")
+	taste(KEY_E, false)
+	sp.patronen[&"patronen_jagd"] = 3
+	sp.zeige_koffer(k)
+	sp.hud._rucksack.raus(&"patronen_jagd", 3)
+	ok(await auf("munition_ok") and sp.patronen[&"patronen_jagd"] == 0, "  Gast: Jagdpatronen abgelegt")
+	sp.hud._rucksack.rein(&"patronen_jagd", 3)
+	ok(await bis(func() -> bool: return sp.patronen[&"patronen_jagd"] == 3), "  Gast: exakte Restmenge zurück")
+	sp.hud.schliesse()
+	zeichen("zurueck")
 	ok(await bis(func() -> bool: return r.get_node("Welt").stunde > 21.9), "  Gast: Es ist Abend"); zeichen("abend")
 	await auf("schlafen"); await warte(1.2); sp.zustand.waerme = 100; sp.zustand.gesundheit = 60; sp.schlafen(null); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 30), "  Gast: Tag 2"); await warte(0.5); ok(not sp.schlaeft and sp.lebt, "  Gast: aufgewacht, Waerme %d" % sp.zustand.waerme)
 	sp.inventar.leeren(); sp.inventar.hinzu(&"molotow"); sp.nimm_waffe(&"molotow"); sp._blick = Vector2(0, -0.3); await process_frame; sp._wirf(&"molotow"); ok(await bis(func() -> bool: return get_node_count_in_group("brand") == 1), "  Gast: Brandflasche brennt"); zeichen("brand")

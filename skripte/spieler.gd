@@ -262,8 +262,8 @@ func abbauen(a: StringName) -> void:
 func _aufsaetze_pruefen() -> void:
 	for a: StringName in aufsaetze.keys(): if not inventar.hat(a): abbauen(a)
 # ---- Kacheln im Rucksack und die zehn Schnellplaetze ----
-const SPALTEN := 5
-const KACHELN := 25
+const SPALTEN := 6
+const KACHELN := 36
 ## Alles, was eine Kachel braucht: Gegenstand -> Menge. Munition zaehlt in Schuss
 func bestand() -> Dictionary:
 	var z := {}
@@ -352,11 +352,29 @@ func einlagern() -> int:
 	if kisten.is_empty(): meldung("Keine Lagerkiste in der Nähe."); return 0
 	for k: Kiste in kisten: n += einlagern_in(k)
 	meldung("%d Dinge eingelagert" % n if n else "In den Kisten liegt nichts Gleiches."); return n
+func schuss_ablegen(k: Behaelter, art: StringName, anzahl: int) -> int:
+	var n := mini(anzahl, int(patronen.get(art, 0)))
+	if n <= 0: return 0
+	patronen[art] -= n
+	inventar.geaendert.emit()
+	Netz.bitte(k, "schuss_legen", [art, n])
+	return n
+
+func netz_schuss_zurueck(art: StringName, n: int) -> void:
+	if n <= 0 or not patronen.has(art): return
+	patronen[art] += n
+	inventar.geaendert.emit()
+
 func einlagern_in(k: Behaelter, gruppe := -1) -> int:
 	var l := inventar.inhalt.filter(func(a: StringName) -> bool: return not a in gesperrt and not a in guertel and (a in k.inhalt if gruppe < 0 else Beute.gruppe(a) == gruppe))
-	if l.is_empty(): return 0
+	var schuss := 0
+	if gruppe < 0:
+		for art: StringName in patronen:
+			if art in k.inhalt and art not in gesperrt:
+				schuss += schuss_ablegen(k, art, patronen[art])
+	if l.is_empty(): return schuss
 	for a: StringName in l: inventar.inhalt.erase(a)
-	inventar.geaendert.emit(); Netz.bitte(k, "einlagern", [l]); ton("nehmen"); return l.size()
+	inventar.geaendert.emit(); Netz.bitte(k, "einlagern", [l]); ton("nehmen"); return l.size() + schuss
 func zielt() -> bool: return bedienbar and not liegt and Waffen.ist_schuss(waffe) and _laden < 0 and Input.is_action_pressed("zielen")
 func nimm_waffe(a: StringName) -> void:
 	if a != &"" and not inventar.hat(a): a = &""

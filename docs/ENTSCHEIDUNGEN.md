@@ -20,7 +20,7 @@ Was der **Projektinhaber selbst** gesagt hat, getrennt von Annahmen einer KI. Ne
 - Der Beitritt muss **ohne zusätzliches Programm** funktionieren, auf keiner Seite (28. Dezember 2026).
 - **Lobby** (28. Dezember 2026): Code schon dort kopierbar, alle sehen die Einstellungen und starten gemeinsam. Nach dem Tod bleiben alle drin, kein neuer Code.
 ### Bedienung (28. Dezember 2026, nach dem ersten gemeinsamen Testspiel)
-- Rucksack und Kisten als klassische Kacheln (5x5) wie in Valheim oder Minecraft, **keine** Listen wie in PUBG. Kisten mit Sortieren, Gleiches ablegen, Baumaterial ablegen, Alles nehmen. Einzelnes für andere auf den Boden legen.
+- Rucksack und Kisten als klassische Kacheln (anfangs 5x5) wie in Valheim oder Minecraft, **keine** Listen wie in PUBG. Kisten mit Sortieren, Gleiches ablegen, Baumaterial ablegen, Alles nehmen. Einzelnes für andere auf den Boden legen.
 - Zehn Schnellplätze, Mausrad, jeder Platz frei wählbar. Eine Zahlentaste nimmt **nur in die Hand** und verbraucht nichts.
 - Kleidung zieht sich selbst an, wenn der Platz frei ist, sonst Vergleich mit dem Getragenen.
 - Koffer und Rucksäcke öffnen durch Antippen, nicht durch Halten.
@@ -34,6 +34,7 @@ Was der **Projektinhaber selbst** gesagt hat, getrennt von Annahmen einer KI. Ne
 - Repository öffentlich, alles in einem. Ein Starter holt bei jedem Start die neueste Version, es soll nicht jedes Mal neu heruntergeladen werden müssen.
 - Freie Scans von Poly Haven dürfen benutzt werden.
 ### Wie es weitergehen soll
+- 29. Dezember 2026: Größeres Startinventar, sichtbarer Lampenakku und alle Munitionsarten in Kisten. Gäste sollen den Host wiederbeleben können. Grafik flackert weiterhin.
 - 29. Dezember: Nach v11 an den drei Schwerpunkten weiterarbeiten und dieses Update nach erfolgreichen Tests auf main veröffentlichen.
 - 29. Dezember: Weiterentwicklung mit den Schwerpunkten Spielgefühl, Atmosphäre und dynamische Fraktionen starten. Dieses Update nach bestandenen Tests auf main veröffentlichen.
 - 24. Dezember, nach dem Starter: Geschichte, Grafik und Funktionen ausbauen, mehr Waffen, „mehr alles“.
@@ -52,7 +53,7 @@ Eingebaut, aber jederzeit änderbar. Der Projektinhaber hat sie nicht ausdrückl
 - Auge des Sturms am letzten Tag als einziges Startfenster (8 bis 16 Uhr). Wer es verpasst, bekommt später ein zweites, und es wird kälter.
 - Ein Tag dauert 12 Minuten (wählbar: 8, 12, 18).
 - Flugziel 420 km, vier Flugzeugteile, Kerosin zählt nur für den Flug.
-- Ich-Perspektive. Rucksackgrenze 12 kg. Kein Durst-Wert. Notlicht fällt um 20 Uhr aus.
+- Ich-Perspektive. Rucksackgrenze 18 kg und 6×6 Felder als erster Versuch für den größeren Rucksack. Kein Durst-Wert. Notlicht fällt um 20 Uhr aus.
 - Die Gruppen heißen Security, Frachtarbeiter und Gestrandete. Die Figuren Marit (Funk, Hövik), Ove, Karin, Jonas, Nils, Rolf, Falk und der Hund Bamse sind erfunden.
 - Wer im Koop stirbt, kommt am nächsten Morgen geschwächt zurück.
 - Die Schneeraupe als zweiter Fluchtweg gibt weniger Punkte als das Flugzeug.

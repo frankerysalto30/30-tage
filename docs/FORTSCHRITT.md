@@ -14,6 +14,13 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · Koop, Inventar und Flackern
+- Auftrag: Gäste können dem Host nicht aufhelfen, Rucksack zu klein, Akku unsichtbar, Munition nicht einlagerbar und weiterhin Flackern.
+- Gemacht: Aufhelfen über Raum und Spieler-ID, 18 kg und 36 Felder, Akku in Anzeige und Rucksack, genaue Schusszahlen auch bei angebrochenen Packungen in Behaelter. Überlappungen an Boden und Wandabschlüssen entfernt und „Ruhiges Bild“ eingebaut.
+- Geprüft: Alle zwölf Testprogramme mit Godot 4.7.2 unter Linux ohne Bildausgabe bestanden. Gast hilft Host mit E und lagert drei Jagdpatronen ein und aus. Alle fünf Sorten, alte Kiste, Akkuwechsel, Bodenkante und Grafikschalter geprüft. Keine neuen Bilder.
+- Veröffentlichung: Für v13 auf main nach 3b999a1 vorgesehen. GitHub baut und veröffentlicht nach erneuter Prüfung.
+- Offen: Flackern und Bildrate auf Windows mit beiden Grafikeinstellungen vergleichen.
+
 ## 2026-12-29 · Codex · Kämpfe am Lager, Bewegung und Raumklang
 - Auftrag: Die nächsten Verbesserungen nach v11.
 - Umsetzung: Wache gegen Dieb mit Sichtprüfung, Nahkampf und Schusswaffen. Marit meldet den Kampf. Körperbewegungen beim Beschleunigen, Ausweichen, bei Rückstoß und Verletzungen. Hall in vier großen Räumen, gedämpfte Geräusche hinter Hindernissen.

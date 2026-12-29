@@ -3,7 +3,7 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Auf v11 folgen Kämpfe um Vorräte, neue Körperbewegungen und Raumklang. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Nach v12 folgen Korrekturen für Koop, Inventar und Grafik. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
@@ -17,14 +17,14 @@ Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sit
 - **Runden:** 3, 5, 10 oder 30 Tage. Schwierigkeit, Beute, Tageslänge und neun besondere Umstände. Jede Runde liegt die Beute anders.
 - **Gegner:** Security, Frachtarbeiter und Gestrandete mit eigenem Lager, dazu fünf besondere Gegner. Sie sehen, hören, suchen, brechen Türen auf und kommen als Überfall. Schleichen, Beklauen, Tauschhandel und Waffenruhe mit Karins Leuten.
 - **Security am Rolltor:** warnt vier Sekunden lang, bevor sie schießt. An Tag 1 und 2 stehen die Posten hinten in der Halle.
-- **Bedienung:** 25 Kacheln im Rucksack, Kisten genauso, mit Sortieren. Zehn frei belegbare Schnellplätze (1 bis 0, Mausrad): nehmen nur in die Hand, Linksklick benutzt, G legt ab. Kleidung zieht sich an, wenn die Stelle frei ist, sonst mit Vergleich. B Bauen, N Herstellen, M Karte mit vier Marken für alle, Minimap, Tageszeit als Leiste.
+- **Bedienung:** 36 Kacheln je Ansicht für Rucksack und Kiste. Anfangs 18 kg Tragkraft, mit Trekkingrucksack 24 kg. Alle fünf Munitionsarten lassen sich schussweise oder zusammen einlagern. Akkustand im Spiel und im Rucksack, Warnfarbe ab 20 Prozent. Zehn frei belegbare Schnellplätze (1 bis 0, Mausrad): nehmen nur in die Hand, Linksklick benutzt, G legt ab. Kleidung zieht sich an, wenn die Stelle frei ist, sonst mit Vergleich. B Bauen, N Herstellen, M Karte mit vier Marken für alle, Minimap, Tageszeit als Leiste.
 - **Waffen:** improvisierte Nahkampfwaffen, Schusswaffen, Aufsätze, Brandflaschen, Fallen. Der verschlossene Waffencontainer ist der „heilige Gral“.
 - **Lager:** 16 Bauteile, Werkbank, Lagerkisten, Kochstelle mit sieben Gerichten, Gemütlichkeit (Radio, Lichterkette, Teppich, Sessel, Darts).
 - **Hund Bamse:** lässt sich anfreunden, warnt, beißt, sucht Flugzeugteile, kann mitfliehen.
 - **Flucht:** Flugzeug (vier Teile und genug Kerosin, nur im Auge des Sturms) oder Schneeraupe (früher möglich, weniger Punkte).
 - **Geschichte:** Notizen, Funksprüche von Marit, 14 Aufträge, Tagesereignisse (Händler, Verirrte, Winker, Polarlicht und mehr).
 - **Langzeit:** acht Figuren mit Vor- und Nachteilen, 20 Stärken, Erfahrung, Erfolge, Logbuch.
-- **Koop:** bis vier Spieler über einen achtstelligen Code oder WLAN. Lobby mit kopierbarem Code und gemeinsamen Einstellungen, nach dem Tod geht es mit denselben Leuten und demselben Code weiter. Speichern jeden Morgen.
+- **Koop:** bis vier Spieler über einen achtstelligen Code oder WLAN. Auch Gäste können dem Host aufhelfen (vier Sekunden E halten). Lobby mit kopierbarem Code und gemeinsamen Einstellungen, nach dem Tod geht es mit denselben Leuten und demselben Code weiter. Speichern jeden Morgen.
 - **Starter:** lädt bei jedem Spielstart die neueste Version.
 
 Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg), [Lobby](bilder/v10_lobby.jpg), [Anzeige](bilder/v10_spiel.jpg), [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
@@ -35,7 +35,7 @@ Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg
 
 ## Nicht geprüft oder bekannt offen
 - **Noch nie von einer KI auf echtem Windows oder mit echter Grafikkarte getestet**, weder Spiel noch Starter. Bilder und Tests entstanden unter Linux ohne Grafikkarte.
-- **Flackern:** Die flackernden Lampen waren nachweisbar die Hauptursache und sind behoben. Gegen flimmernde Wände wurden Schattenspeicher, Verdecker und Spiegelungen umgestellt, ohne dass sich das Flimmern hier nachstellen ließ. Rückmeldung nötig.
+- **Flackern:** Auch nach v12 gemeldet. Überlappende Böden und Wandabschlüsse getrennt. Unter Bild ist „Ruhiges Bild“ standardmäßig an. Auf Windows an derselben Stelle mit und ohne diese Option vergleichen und Bildrate prüfen. Ob das gemeldete Flackern verschwunden ist, bleibt offen.
 - **Leistung unbekannt.** In der Gepäckausgabe rund 5800 Zeichenaufrufe je Bild, im ganzen Flughafen 33 Lichter mit Schatten. Ruckelt es, dort ansetzen.
 - Koop übers Internet wurde mit zwei nachgebauten Routern und mit den echten Vermittlungsdiensten geprüft, aber nicht zwischen zwei echten Haushalten.
 - Bei manchen Anschlüssen (jedes Ziel bekommt einen eigenen Port, etwa Mobilfunk) kann der Beitritt scheitern. Das Spiel sagt es dann. Abhilfe: der andere eröffnet das Spiel.

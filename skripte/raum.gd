@@ -15,7 +15,29 @@ var zufall := RandomNumberGenerator.new()
 var auftraege: Auftraege
 var ereignisse: Ereignisse
 
+# Nur sichtbare Flächen trennen. Kollision, Wegnetz und alte Speicherorte bleiben gleich.
+func _flaechen_trennen() -> void:
+	var boden: MeshInstance3D = $Gebaeude/Boden
+	var platte := boden.mesh.duplicate() as PlaneMesh
+	# Der Nachbarboden beginnt bei z=9,15. Die Außenkante bei -9,60 bleibt stehen.
+	platte.size.y = 18.75
+	platte.center_offset.z = -0.225
+	boden.mesh = platte
+	for m in $Waende.get_children():
+		if not m is MeshInstance3D or not m.mesh is BoxMesh: continue
+		var zugabe := 0.0
+		if m.name.begins_with("Blech"): zugabe = 0.012
+		elif m.name.begins_with("Sockel"): zugabe = 0.024
+		elif m.name.begins_with("Leiste"): zugabe = 0.036
+		else: continue
+		# Die Stirnflächen an Türöffnungen lagen exakt in der Wandfläche.
+		var teil := m.mesh.duplicate() as BoxMesh
+		if teil.size.x > teil.size.z: teil.size.x += zugabe
+		else: teil.size.z += zugabe
+		m.mesh = teil
+
 func _ready() -> void:
+	_flaechen_trennen()
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
@@ -133,7 +155,7 @@ const VORRAT := [&"holz", &"stoff", &"metall", &"suppe", &"tee", &"verband", &"m
 
 func _vorrat(k: Kiste) -> StringName:
 	for a in k.inhalt:
-		if a in VORRAT: return a
+		if a in VORRAT and (a not in k.angebrochen or k.inhalt.count(a) > 1): return a
 	return &""
 
 var _wache: Gegner
@@ -303,6 +325,16 @@ func dyn(typ: String, art: StringName, extra: Dictionary) -> Node3D:
 		"leiche": var l := Leiche.new(); l.einrichten(art, extra); return l
 		"gegner": var g := Gegner.new(); g.einrichten(art, extra); return g
 	return Node3D.new()
+# Der Host hat für sich selbst keinen Mitspieler-Knoten. Beide Seiten nutzen die Spieler-ID.
+func host_aufhelfen(von: int, ziel_id: int) -> void:
+	if von == ziel_id or vorbei: return
+	var helfer: Node3D = Netz.ich if von == Netz.id() else Netz.figuren.get(von)
+	var ziel: Node3D = Netz.ich if ziel_id == Netz.id() else Netz.figuren.get(ziel_id)
+	if not is_instance_valid(helfer) or not is_instance_valid(ziel): return
+	if not helfer.lebt or helfer.liegt or not ziel.lebt or not ziel.liegt: return
+	if helfer.global_position.distance_to(ziel.global_position) > 2.8: return
+	Netz.an(ziel_id, "aufhelfen", [Netz.namen.get(von, "")])
+
 func host_fallen(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("ding", art, ort, randf() * TAU, {"v": v})
 func host_bauen(_id: int, art: StringName, ort: Vector3, dreh: float) -> void: Netz.erzeuge("bau", art, ort, dreh); auftraege.ereignis("baue", art, _id, ort)
 func host_wirf(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("wurf", art, ort, 0.0, {"v": v})

@@ -60,10 +60,49 @@ func host_oeffne(_id: int, leise := false) -> void:
 	if offen: return
 	offen = true; durchsucht = true; _aufgehen(true); Netz.stand(self)
 	if schloss == &"brechstange" and not leise: Netz.runde.laerm(global_position, 14.0)
+# Der Inhalt zählt Packungen wie in alten Spielständen. Höchstens eine je Sorte ist angebrochen.
+var angebrochen := {}
+
+func schusszahl(a: StringName) -> int:
+	var packungen := inhalt.count(a)
+	if packungen == 0: return 0
+	var groesse: int = Beute.daten(a).patronen
+	return (packungen - 1) * groesse + int(angebrochen.get(a, groesse))
+
+func _setze_schuss(a: StringName, n: int) -> void:
+	var groesse: int = Beute.daten(a).patronen
+	var neu := ceili(float(n) / groesse)
+	var diff := neu - inhalt.count(a)
+	for i in maxi(diff, 0): inhalt.append(a)
+	for i in maxi(-diff, 0): inhalt.erase(a)
+	if n % groesse: angebrochen[a] = n % groesse
+	else: angebrochen.erase(a)
+	_auslegen()
+	geaendert.emit()
+	Netz.stand(self)
+
+func host_schuss_legen(_id: int, a: StringName, n: int) -> void:
+	if n <= 0 or not Beute.ARTEN.has(a) or not Beute.daten(a).has("patronen"): return
+	_setze_schuss(a, schusszahl(a) + n)
+
+func host_schuss_nehmen(id: int, a: StringName, n: int) -> void:
+	if n <= 0 or a not in inhalt or not Beute.daten(a).has("patronen"): return
+	var da := schusszahl(a)
+	var menge := mini(da, n)
+	if self is Kiste and self.lager == Tausch.FREMD: Netz.runde.bruch()
+	_setze_schuss(a, da - menge)
+	Netz.an(id, "schuss_zurueck", [a, menge])
+
 func host_nimm(id: int, was: Array) -> void:
 	var da: Array[StringName] = []
-	for a: StringName in was: if a in inhalt: inhalt.erase(a); da.append(a)
-	if da.is_empty(): return
+	for a: StringName in was:
+		if a not in inhalt: continue
+		inhalt.erase(a)
+		if a in angebrochen and a not in inhalt:
+			Netz.an(id, "schuss_zurueck", [a, angebrochen[a]])
+			angebrochen.erase(a)
+		else: da.append(a)
+	if was.is_empty(): return
 	_auslegen(); geaendert.emit(); Netz.stand(self); Netz.an(id, "bekommen", [da])
 func host_lege(_id: int, a: StringName) -> void:
 	inhalt.append(a); _auslegen(); geaendert.emit(); Netz.stand(self)
@@ -75,11 +114,14 @@ func host_ordne(_id: int, r: Array) -> void:
 	raster = Spieler.ordne(r, Rucksackfenster.zaehle(inhalt).keys()); geaendert.emit(); Netz.stand(self)
 ## Bauen mit Material aus der Kiste. Was inzwischen fehlt, bleibt geschenkt
 func host_verbrauche(_id: int, l: Array) -> void:
-	for a: StringName in l: inhalt.erase(a)
+	for a: StringName in l:
+		inhalt.erase(a)
+		if a not in inhalt: angebrochen.erase(a)
 	_auslegen(); geaendert.emit(); Netz.stand(self)
 
-func merken() -> Dictionary: return {"i": inhalt, "o": offen, "r": raster}
+func merken() -> Dictionary: return {"i": inhalt, "o": offen, "r": raster, "rest": angebrochen}
 func erinnern(d: Dictionary) -> void:
+	angebrochen = d.get("rest", {}).duplicate()
 	inhalt.assign(d.i); raster = d.get("r", []); durchsucht = d.o
 	if d.o and not offen: offen = true; _aufgehen(is_inside_tree() and Netz.runde != null and Netz.runde.laeuft)
 	_auslegen(); geaendert.emit()

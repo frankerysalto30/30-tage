@@ -6,7 +6,7 @@ extends ColorRect
 
 const GRUEN := Color(0.50, 0.80, 0.50)
 const ROT := Color(0.92, 0.46, 0.36)
-const KANTE := 88.0
+const KANTE := 82.0
 
 var sp: Spieler
 var hud: CanvasLayer
@@ -62,7 +62,7 @@ func einrichten(s: Spieler, h: CanvasLayer) -> void:
 func _klein(v: Control, t: String, k: Callable) -> Button:
 	var b := Button.new(); b.text = t; b.focus_mode = Control.FOCUS_NONE; b.add_theme_font_size_override("font_size", 18); b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.pressed.connect(k); v.add_child(b); return b
 func _gitter(v: Container) -> GridContainer:
-	var s := ScrollContainer.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.custom_minimum_size = Vector2(KANTE * 5 + 6 * 4 + 12, KANTE * 5 + 24); v.add_child(s)
+	var s := ScrollContainer.new(); s.size_flags_vertical = Control.SIZE_EXPAND_FILL; s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; s.custom_minimum_size = Vector2((KANTE + 6) * Spieler.SPALTEN + 12, KANTE * 6 + 30); v.add_child(s)
 	var l := GridContainer.new(); l.columns = Spieler.SPALTEN; l.add_theme_constant_override("h_separation", 6); l.add_theme_constant_override("v_separation", 6); s.add_child(l); return l
 static func bild(art: StringName, gr: float) -> TextureRect:
 	var i := TextureRect.new(); i.texture = Beute.symbol(art); i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.custom_minimum_size = Vector2(gr, gr); i.size = Vector2(gr, gr); i.mouse_filter = Control.MOUSE_FILTER_IGNORE; return i
@@ -102,7 +102,7 @@ func fuelle() -> void:
 	_rechts_kasten.visible = kiste != null
 	if kiste:
 		_rtitel.text = kiste.titel; var drin := zaehle(kiste.inhalt); var r := Spieler.ordne(kiste.raster, drin.keys()); _kacheln(_rechts, &"kiste", r.size())
-		for i in r.size(): var k: Kachel = _rechts.get_child(i); k.pfeil = urteil(r[i]) if r[i] != &"" else 0; k.setze(r[i], drin.get(r[i], 0))
+		for i in r.size(): var k: Kachel = _rechts.get_child(i); k.pfeil = urteil(r[i]) if r[i] != &"" else 0; k.setze(r[i], kiste.schusszahl(r[i]) if r[i] != &"" and Beute.daten(r[i]).has("patronen") else drin.get(r[i], 0))
 		_knopf_alles.disabled = drin.is_empty(); var lager := kiste.is_in_group("lagerkiste"); _knopf_lager.visible = lager; _knopf_material.visible = lager
 	if _hier and is_instance_valid(_hier) and _hier.art != &"" and not _hier.matt: _zeige(_hier.art)
 	elif _blatt.get_child_count() == 0 or _hier: _hinweise()
@@ -158,10 +158,11 @@ func auswahl(k: Kachel) -> void:
 	match k.bereich:
 		&"rucksack":
 			if d.has("nutzen") or a in [&"lampe", &"fernglas"]: _menue.add_item(d.get("nutzen", "In die Hand nehmen"), 1)
-			if is_instance_valid(kiste) and not d.has("patronen"): _menue.add_item("Eins in die Kiste", 2); if k.zahl > 1: _menue.add_item("Alle in die Kiste", 3)
+			if is_instance_valid(kiste): _menue.add_item("Eins in die Kiste", 2); if k.zahl > 1: _menue.add_item("Alle in die Kiste", 3)
 			_menue.add_item("Auf den Boden legen" if k.zahl == 1 or d.has("patronen") else "Eins auf den Boden legen", 4); if k.zahl > 1 and not d.has("patronen"): _menue.add_item("Alle auf den Boden legen", 5)
+			_menue.add_item("Nicht mehr merken" if a in sp.gesperrt else "Merken: bleibt beim Einlagern bei dir", 6)
 			if not d.has("patronen"):
-				_menue.add_item("Nicht mehr merken" if a in sp.gesperrt else "Merken: bleibt beim Einlagern bei dir", 6); _menue.add_separator("Auf Schnellplatz")
+				_menue.add_separator("Auf Schnellplatz")
 				for i in 10: _menue.add_item("%d   %s" % [(i + 1) % 10, "frei" if sp.leiste[i] == &"" else Beute.daten(sp.leiste[i]).name], 20 + i); if sp.leiste[i] == a: _menue.set_item_disabled(-1, true)
 		&"kiste": _menue.add_item("Eins nehmen", 7); if k.zahl > 1: _menue.add_item("Alle nehmen", 8)
 		&"tracht": _menue.add_item("Ausziehen", 9)
@@ -189,7 +190,7 @@ func darf(d: Dictionary, z: Kachel) -> bool:
 	var a: StringName = d.art; var schuss: bool = Beute.daten(a).has("patronen")
 	match z.bereich:
 		&"rucksack": return true
-		&"kiste": return d.von in [&"kiste", &"rucksack", &"tracht"] and not schuss
+		&"kiste": return d.von in [&"kiste", &"rucksack", &"tracht"]
 		&"tracht": return Zustand.ORT.get(a, &"") == Zustand.STELLEN.keys()[z.index] and d.von in [&"rucksack", &"kiste", &"leiste"]
 		&"leiste": return not schuss and d.von != &"tracht"
 	return false
@@ -229,6 +230,8 @@ func _hinweise() -> void: _leere_blatt(); _blatt.add_child(Bedien.text("Halte di
 func _zeige(art: StringName) -> void:
 	_leere_blatt(); var d := Beute.daten(art); var st := Beute.stufe(art)
 	_blatt.add_child(bild(art, 170)); _blatt.add_child(Bedien.text(d.name, 27)); _blatt.add_child(Bedien.text(["Gewöhnlich", "Brauchbar", "Selten", "Sehr selten"][st], 17, Beute.STUFENFARBE[st].lightened(0.15)))
+	if art in [&"lampe", &"batterien"] and sp.inventar.hat(&"lampe"):
+		_blatt.add_child(Bedien.text("Taschenlampe   %d %%" % ceili(sp.zustand.lampe), 21, ROT if sp.zustand.lampe <= 20 else Bedien.GELB))
 	var i := Bedien.text(d.info, 18, Bedien.MATT); i.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _blatt.add_child(i)
 	if Waffen.ist_waffe(art) and not Waffen.ist_wurf(art):
 		var w := sp.werte(art) if sp.inventar.hat(art) else Waffen.werte(art); var alt: StringName = sp.guertel[Waffen.platz(art)]; var gleich := alt == art or alt == &"" or not sp.inventar.hat(alt); var v := {} if gleich else sp.werte(alt)
@@ -266,13 +269,19 @@ func _wert(n: String, w: float, v: float, gut: int, form: String) -> void:
 # ---------- Hin und her ----------
 func rein(a: StringName, n := 1) -> void:
 	if not is_instance_valid(kiste): return
+	if Beute.daten(a).has("patronen"):
+		Netz.bitte(kiste, "schuss_nehmen", [a, n])
+		sp.ton("nehmen")
+		return
 	var frei := sp.inventar.max_kg - sp.inventar.gewicht(); var kg: float = Beute.daten(a).kg; var geht := n if kg <= 0 else mini(n, int((frei + 0.001) / kg))
 	if sp._kleid_frei(a): geht = maxi(geht, 1)
 	if geht <= 0: hud.meldung("Zu schwer. Leg erst etwas ab."); return
 	var l := []; for i in geht: l.append(a)
 	Netz.bitte(kiste, "nimm", [l]); sp.ton("nehmen")
 func raus(a: StringName, n := 1) -> void:
-	if is_instance_valid(kiste) and not Beute.daten(a).has("patronen"):
+	if is_instance_valid(kiste) and Beute.daten(a).has("patronen"):
+		if sp.schuss_ablegen(kiste, a, n) > 0: sp.ton("nehmen")
+	elif is_instance_valid(kiste):
 		var l := []; for i in n: if sp.inventar.weg(a): l.append(a)
 		if l: Netz.bitte(kiste, "einlagern", [l]); sp.ton("nehmen")
 	else: zu_boden(a, n)

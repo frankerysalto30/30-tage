@@ -62,6 +62,4 @@ func dauer() -> float: return 4.0
 func beginnt() -> void: pass
 func zweit(_sp: Node) -> String: return ""
 func benutzen(sp: Node) -> void:
-	if liegt: Netz.bitte(self, "aufhelfen"); sp.ton("nehmen")
-func host_aufhelfen(von: int) -> void:
-	if liegt: Netz.an(id, "aufhelfen", [Netz.namen.get(von, "")])
+	if liegt: Netz.bitte(Netz.runde, "aufhelfen", [id]); sp.ton("nehmen")

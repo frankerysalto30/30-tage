@@ -56,8 +56,8 @@ func _initialize() -> void:
 	# Waffencontainer
 	var c: Node = get_nodes_in_group("behaelter").filter(func(k: Node) -> bool: return k.tabelle == "waffen")[0]; ok(c.hinweis(sp).begins_with("!") and c.inhalt.has(&"sturmgewehr"), "Container 7 ist zu und gut gefuellt"); sp.inventar.hinzu(&"karte"); ok(not c.hinweis(sp).begins_with("!"), "Mit der Zugangskarte geht er auf")
 	# Rucksack
-	sp.inventar.leeren(); sp.inventar.hinzu(&"rucksack"); sp.nutze(&"rucksack"); ok(sp.inventar.max_kg == 18.0, "Trekkingrucksack traegt 6 kg mehr"); for i in 3: sp.inventar.hinzu(&"kanister")
-	sp.ausziehen(&"rucksack"); ok(&"rucksack" in sp.zustand.an, "Voll beladen laesst er sich nicht ablegen"); sp.inventar.leeren(); sp.ausziehen(&"rucksack"); ok(sp.inventar.max_kg == 12.0, "Leer schon"); sp.inventar.leeren()
+	sp.inventar.leeren(); sp.inventar.hinzu(&"rucksack"); sp.nutze(&"rucksack"); ok(sp.inventar.max_kg == 24.0, "Trekkingrucksack traegt 6 kg mehr"); for i in 4: sp.inventar.hinzu(&"kanister")
+	sp.ausziehen(&"rucksack"); ok(&"rucksack" in sp.zustand.an, "Voll beladen laesst er sich nicht ablegen"); sp.inventar.leeren(); sp.ausziehen(&"rucksack"); ok(sp.inventar.max_kg == 18.0, "Leer schon"); sp.inventar.leeren()
 	# Teile und Kerosin
 	for seed_ in 8:
 		sp = await neu([3, 5, 10, 30][seed_ % 4]); var z := {}; for k in get_nodes_in_group("behaelter"): for a in k.inhalt: z[a] = z.get(a, 0) + 1

@@ -249,9 +249,11 @@ func oeffne_kochen(k: Kochstelle) -> void:
 	_bauliste.add_child(_text("E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
 
 # ---------- Werte und Ziele ----------
+var _akku: Label
 var _wertekasten: Control
 func _baue_werte() -> void:
 	var v := VBoxContainer.new(); _wertekasten = v; v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); v.grow_vertical = Control.GROW_DIRECTION_BEGIN; v.offset_left = 48; v.offset_bottom = -44; v.offset_top = -44; v.add_theme_constant_override("separation", 7); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(v)
+	_akku = _text("", 18); _schatten(_akku); v.add_child(_akku)
 	_grad = _text("", 20); _schatten(_grad); v.add_child(_grad)
 	for w: Array in [["waerme", "Wärme", Color(0.93, 0.55, 0.20)], ["satt", "Sättigung", Color(0.80, 0.74, 0.46)], ["gesundheit", "Gesundheit", Color(0.80, 0.27, 0.23)], ["ausdauer", "Ausdauer", Color(0.62, 0.70, 0.74)]]:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h)
@@ -410,6 +412,10 @@ func _process(dt: float) -> void:
 	if sp.wohl and not offen() and sp.lebt: _wahlhinweis.text = "\n".join(sp.wohl.keys().map(func(g: StringName) -> String: return "%s  noch %d Std." % [Kochstelle.GERICHTE[g][0], ceili(sp.wohl[g] - sp.welt.stunde)]) + ([_wahlhinweis.text] if _wahlhinweis.text else []))
 	var an_: float = Einstellungen.anzeige; if not is_equal_approx(_wurzel.scale.x, an_) or an_ != 1.0 and _wurzel.size != _wurzel.get_viewport_rect().size / an_: _wurzel.set_anchors_preset(Control.PRESET_TOP_LEFT); _wurzel.scale = Vector2.ONE * an_; _wurzel.position = Vector2.ZERO; _wurzel.size = _wurzel.get_viewport_rect().size / an_
 	var z := sp.zustand
+	_akku.visible = sp.inventar.hat(&"lampe")
+	if _akku.visible:
+		_akku.text = "Taschenlampe   %d %%   ·   %s" % [ceili(z.lampe), "Leer" if z.lampe <= 0 else ("An" if sp.lampe.visible else "Aus")]
+		_akku.modulate = Color(1, 0.48, 0.3) if z.lampe <= 20 else Color.WHITE
 	for k: String in _werte:
 		if k == "ausdauer": continue
 		var w: float = z.get(k); _werte[k][0].value = w

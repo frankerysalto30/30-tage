@@ -20,7 +20,7 @@ func _initialize() -> void:
 		ok(sp.hud._blatt.visible, "  Vorgeschichte wird gezeigt"); if h == &"durchreise": await bild("anfang7")
 		sp.hud.schliesse()
 	# Staerken
-	var sp = await runde(5, {}, &"durchreise"); sp.hud.schliesse(); var w = sp.welt; var r := current_scene; var kg: float = sp.inventar.max_kg; ok(is_equal_approx(kg, 14.0), "Auf der Durchreise traegt 14 kg"); sp.offene_wahl = 9
+	var sp = await runde(5, {}, &"durchreise"); sp.hud.schliesse(); var w = sp.welt; var r := current_scene; var kg: float = sp.inventar.max_kg; ok(is_equal_approx(kg, 20.0), "Auf der Durchreise traegt 20 kg"); sp.offene_wahl = 9
 	sp.lerne(&"ruecken"); ok(is_equal_approx(sp.inventar.max_kg, kg + 3), "Starker Ruecken"); sp.lerne(&"ruecken"); sp.lerne(&"ruecken"); ok(sp.staerken.count(&"ruecken") == 2, "Hoechstens zweimal"); var kalt: float = sp.zustand.kleidung(); sp.lerne(&"fell"); ok(is_equal_approx(sp.zustand.kleidung(), kalt + 2.5), "Dickes Fell waermt")
 	sp.lerne(&"baumeister"); ok(sp.bauen.preis({&"holz": 4, &"metall": 1}) == {&"holz": 3, &"metall": 1}, "Baumeister spart Material"); sp.lerne(&"narben"); sp.netz_schaden(50, Vector3.ZERO); ok(is_equal_approx(sp.zustand.gesundheit, 56.0), "Narbenhaut (%.0f)" % sp.zustand.gesundheit)
 	sp.lerne(&"heute"); sp.netz_schaden(200, Vector3.ZERO); ok(sp.lebt and sp.zustand.gesundheit > 20 and &"heute" in pr.erfolge, "Nicht heute: ueberlebt"); sp.offene_wahl = 1; await warte(0.1)
@@ -28,7 +28,7 @@ func _initialize() -> void:
 	# Andenken
 	var kiste: Node = get_nodes_in_group("behaelter").filter(func(b: Node) -> bool: return &"a_postkarte" in b.inhalt)[0]; ok(w.ort(kiste.global_position)[0] in ["Gepäckausgabe", "Abflughalle"], "Andenken liegt in der richtigen Gegend"); kiste.host_nimm(1, [&"a_postkarte"]); await warte(0.2); ok(&"andenken" in pr.erfolge and sp.offene_wahl == 2 and sp.hud._blatt.visible, "Andenken gefunden: Text und Staerke"); sp.hud.schliesse()
 	# Speichern
-	n.sichern(); var stand: Dictionary = n.spielstand(); sp = await neu(5, stand); w = sp.welt; r = current_scene; ruhe(); ok(sp.herkunft == &"durchreise" and sp.staerken.size() == 6 and sp.offene_wahl == 2 and is_equal_approx(sp.inventar.max_kg, 20.0), "Figur und Staerken nach dem Laden")
+	n.sichern(); var stand: Dictionary = n.spielstand(); sp = await neu(5, stand); w = sp.welt; r = current_scene; ruhe(); ok(sp.herkunft == &"durchreise" and sp.staerken.size() == 6 and sp.offene_wahl == 2 and is_equal_approx(sp.inventar.max_kg, 26.0), "Figur und Staerken nach dem Laden")
 	# Ereignisse: jedes startet, zeigt sich und endet sauber
 	var e: Node = r.ereignisse; sp.inventar.max_kg = 300
 	for k: StringName in E.LISTE: e.start(k); await warte(0.5); ok(E.LISTE[k][4] == 0 or e.laeuft(k), "Ereignis " + k); if E.LISTE[k][4] > 0 and not k in [&"haendler", &"verirrt", &"winker", &"telefon"]: e.beende(k)

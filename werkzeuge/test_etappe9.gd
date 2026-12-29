@@ -5,6 +5,19 @@ func _initialize() -> void:
 	await process_frame
 	OS.set_environment("SPIEL_TEST", "1"); n = root.get_node("Netz"); root.get_node("Einstellungen").vollbild = false; var db := root.get_node("Beute"); var S: GDScript = load("res://skripte/spieler.gd"); var B: GDScript = load("res://skripte/bauwerk.gd")
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
+	var opt = root.get_node("Einstellungen")
+	var alt_bild: bool = opt.ruhiges_bild
+	opt.ruhiges_bild = true
+	opt.anwenden()
+	ok(not root.use_occlusion_culling and not w._umgebung.ssr_enabled and not w._umgebung.ssil_enabled, "Ruhiges Bild aktiv")
+	var boden = r.get_node("Gebaeude/Boden")
+	var grenze: float = boden.mesh.center_offset.z + boden.mesh.size.y / 2
+	ok(is_equal_approx(grenze, 9.15), "Boden endet an der Abflughalle ohne Überlappung")
+	opt.ruhiges_bild = false
+	opt.anwenden()
+	ok(root.use_occlusion_culling, "Grafikmodus umschaltbar")
+	opt.ruhiges_bild = alt_bild
+	opt.anwenden()
 	# Landung, Spuren, Beutezug. Alle Orte liegen auf der echten Flughafenkarte.
 	var ton: GDScript = load("res://skripte/ton.gd")
 	var feld := Vector3(0, 0, -52)
@@ -96,7 +109,7 @@ func _initialize() -> void:
 	var hud = sp.hud; var f = hud._rucksack; sp.zustand.an.clear(); sp.inventar.leeren(); for a in sp.patronen: sp.patronen[a] = 0
 	sp._raster_pruefen(); for i in 10: sp.leiste[i] = &""
 	# Kacheln
-	gib(sp, [&"holz", &"holz", &"suppe", &"messer", &"pistole", &"munition"]); await tippe(KEY_TAB); ok(f.visible and f._links.get_child_count() == 25, "Rucksack: 25 Kacheln"); ok(sp.raster.count(&"holz") == 1 and sp.bestand()[&"holz"] == 2, "Gleiches liegt auf einer Kachel")
+	gib(sp, [&"holz", &"holz", &"suppe", &"messer", &"pistole", &"munition"]); await tippe(KEY_TAB); ok(f.visible and f._links.get_child_count() == 36, "Rucksack: 36 Kacheln"); ok(sp.raster.count(&"holz") == 1 and sp.bestand()[&"holz"] == 2, "Gleiches liegt auf einer Kachel")
 	sp.raster_lege(&"holz", 24); f.fuelle(); ok(sp.raster[24] == &"holz" and f._links.get_child(24).art == &"holz", "Frei verschiebbar"); sp.raster_lege(&"messer", 24); ok(sp.raster[24] == &"messer" and &"holz" in sp.raster, "Belegte Kacheln tauschen"); f.sortiere_rucksack(); ok(sp.raster[0] != &"" and sp.raster[4] != &"" and sp.raster[6] == &"", "Sortieren rueckt zusammen")
 	# Schnellplaetze: frei belegen, nur in die Hand nehmen, dann entscheiden
 	sp.leiste_lege(6, &"suppe"); sp.leiste_lege(0, &"pistole"); ok(sp.leiste[6] == &"suppe" and sp.leiste.count(&"suppe") == 1, "Suppe auf Platz 7 gelegt"); f._hier = f._links.get_child(sp.raster.find(&"messer")); await tippe(KEY_9); ok(sp.leiste[8] == &"messer", "Zahlentaste ueber einer Kachel belegt den Platz"); await tippe(KEY_TAB); ok(not f.visible, "Rucksack zu")
@@ -108,6 +121,33 @@ func _initialize() -> void:
 	# Kiste
 	await schau(sp, Vector3(-6, 0.02, 19), Vector3(-6, 0, 22)); var k: Node = n.erzeuge("bau", &"lagerkiste", Vector3(-6, 0, 21.4), 0.0); k.inhalt.assign([&"holz", &"suppe", &"holz", &"metall"]); hud.oeffne_rucksack(k); await warte(0.1); ok(f._rechts.get_child_count() >= 25, "Kiste: Kacheln"); f.sortiere_kiste(); await warte(0.1); ok(k.raster.slice(0, 3).all(func(a: StringName) -> bool: return a != &"") and k.raster.count(&"holz") == 1, "Kiste sortiert sich")
 	var von: Dictionary = {"von": &"kiste", "art": &"metall", "n": 1, "i": 0}; f.lege(von, f._links.get_child(17)); await warte(0.1); ok(sp.raster[17] == &"metall" and not &"metall" in k.inhalt, "Aus der Kiste auf eine bestimmte Kachel gezogen (%d)" % sp.raster.find(&"metall")); f.lege({"von": &"rucksack", "art": &"metall", "n": 1, "i": 17}, f._rechts.get_child(12)); await warte(0.1); ok(k.raster[12] == &"metall" and &"metall" in k.inhalt, "Und zurueck in die Kiste"); f.zu_boden(&"holz", 1); ok(sp.inventar.anzahl(&"holz") == 1, "Ein Stueck auf den Boden"); await bild("kiste"); hud.schliesse()
+	hud.oeffne_rucksack(k)
+	for art: StringName in sp.patronen:
+		var pack: int = db.daten(art).patronen
+		sp.patronen[art] = pack + 1
+		var zug := {"von": &"rucksack", "art": art, "n": pack + 1, "i": 0}
+		ok(f.darf(zug, f._rechts.get_child(3)), "Ziehen in Kiste: %s" % art)
+		f.lege(zug, f._rechts.get_child(3))
+		var speicher: Dictionary = k.merken().duplicate(true)
+		k.angebrochen.clear()
+		k.erinnern(speicher)
+		ok(k.schusszahl(art) == pack + 1 and sp.patronen[art] == 0, "Restmenge gespeichert: %s" % art)
+		f.rein(art, 1)
+		ok(k.schusszahl(art) == pack and sp.patronen[art] == 1, "Einzeln entnommen: %s" % art)
+		sp.einlagern_in(k)
+		ok(k.schusszahl(art) == pack + 1 and sp.patronen[art] == 0, "Gleiches ablegen: %s" % art)
+	f.nimm_alles()
+	for art: StringName in sp.patronen:
+		ok(k.schusszahl(art) == 0 and sp.patronen[art] == db.daten(art).patronen + 1, "Alle zurück: %s" % art)
+	k.erinnern({"i":[&"patronen_jagd"],"o":true})
+	ok(k.schusszahl(&"patronen_jagd") == 5, "Alte Kiste mit voller Packung")
+	gib(sp, [&"lampe", &"batterien"])
+	sp.zustand.lampe = 16
+	await warte(0.2)
+	ok(hud._akku.visible and hud._akku.text.contains("16 %"), "Ladung sichtbar")
+	sp.nutze(&"batterien")
+	await warte(0.2)
+	ok(hud._akku.text.contains("100 %"), "Batteriewechsel sichtbar")
 	# Speichern
 	var d: Dictionary = sp.merken(); var l: Array = sp.leiste.duplicate(); for i in 10: sp.leiste[i] = &""
 	sp.erinnern(d); ok(sp.leiste == l, "Schnellplaetze ueberstehen das Laden")
