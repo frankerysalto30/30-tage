@@ -62,13 +62,15 @@ static func faerbe(sk: Skeleton3D, modell_: String, variante_: int, eigen_ := {}
 			if f.has(n): var b: StandardMaterial3D = a.duplicate(); b.albedo_color = f[n]; mi.set_surface_override_material(i, b)
 
 ## Finger zur Faust schliessen (staerke 0..1)
-static func greifen(sk: Skeleton3D, k: Dictionary, ruhe: Array[Transform3D], s: String, staerke: float) -> void:
+static func greifen(sk: Skeleton3D, k: Dictionary, ruhe: Array[Transform3D], s: String, staerke: float, abzug := false) -> void:
 	var a0 := (ruhe[k["finger21." + s]].origin - ruhe[k["finger51." + s]].origin).normalized(); var achse := a0 * (1.0 if s == "R" else -1.0)
 	var vor := (ruhe[k["finger31." + s]].origin - ruhe[k["hand." + s]].origin).normalized(); var innen := vor.cross(a0).normalized() * (-1.0 if s == "R" else 1.0)
 	for n in range(2, 6):
+		var winkel := [58.0, 82.0, 48.0]
+		if abzug and n == 2: winkel = [19.0, 53.0, 35.0]
 		for j in range(1, 4):
 			var b: int = k["finger%d%d.%s" % [n, j, s]]
-			sk.set_bone_pose_rotation(b, sk.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion((ruhe[b].basis.orthonormalized().inverse() * achse).normalized(), deg_to_rad([58.0, 82.0, 48.0][j - 1]) * staerke))
+			sk.set_bone_pose_rotation(b, sk.get_bone_rest(b).basis.get_rotation_quaternion() * Quaternion((ruhe[b].basis.orthonormalized().inverse() * achse).normalized(), deg_to_rad(winkel[j - 1]) * staerke))
 	# Der Daumen legt sich quer vor die geschlossenen Finger
 	var eltern := ruhe[k["hand." + s]].basis.orthonormalized()
 	var wege: Array[Vector3] = [vor * 0.75 + innen * 0.62 + a0 * 0.25, vor * 0.55 + innen * 0.55 - a0 * 0.45, vor * 0.15 + innen * 0.25 - a0 * 0.95]

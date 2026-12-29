@@ -90,3 +90,8 @@ Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar
 - Für den Host selbst existiert auf seiner Seite kein Mitspieler-Knoten. Die Bitte zum Aufhelfen geht an den Raum. Dort werden beide IDs aufgelöst und Zustand und Entfernung geprüft.
 - Behaelter.inhalt zählt bei Munition Packungen. Das optionale Feld rest speichert die Schusszahl der letzten angebrochenen Packung jeder Sorte. Ohne dieses Feld sind alle Packungen voll. Für Anzeige und Einzelübertragung schusszahl verwenden. Bei Alles nehmen den Rest separat gutschreiben.
 - Raum trennt beim Start die sichtbaren Bodenplatten und Wandabschlüsse. Bei neuer Hallengeometrie die Kante z = 9,15 nachmessen. Ruhiges Bild schaltet unter anderem Verdeckung, Nachschärfung, Bildschirmraum-Effekte und Schatten der Notlampen aus. Das kann die Bildrate verändern.
+
+## Anzeige und Handhaltung
+- Die Minikarte nutzt die oberen 228 von 264 Einheiten für den Lageplan. Für die Spielerposition und die Richtung zum Kartenrand immer Karte._mitte() verwenden. Auf der großen Karte bleiben Projektion und Klickposition unverändert.
+- HUD._pruefe_ziele prüft alle Ziele, zeigt aber nur die ersten beiden offenen. Die komplette Liste entsteht in _lies_auftraege. Rucksack und Bauansicht begrenzen die Vergrößerung für die breiten Fenster auf 100 Prozent.
+- Haende.ding misst die Teilmodelle relativ zum Objekt. _halten leitet den Mittelpunkt nach der Armberechnung aus dem Handgelenk ab. Die Lampe liegt längs zur Blickrichtung. Dünne Etuis und runde Dosen brauchen verschiedene Abstände zu den Fingern. Beim Wechsel die Fingerpose zurücksetzen.

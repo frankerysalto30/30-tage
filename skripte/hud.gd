@@ -1,10 +1,10 @@
 extends CanvasLayer
 ## Bildschirmanzeige: Fadenkreuz, Hinweise, Rucksack und Pausenmenue.
 
-const HELL := Color(0.91, 0.91, 0.88)
-const MATT := Color(0.60, 0.63, 0.65)
-const GELB := Color(0.93, 0.72, 0.16)
-const GRUND := Color(0.035, 0.042, 0.05, 0.93)
+const HELL := Bedien.HELL
+const MATT := Bedien.MATT
+const GELB := Bedien.GELB
+const GRUND := Bedien.GRUND
 
 var sp: Spieler
 var _punkt: Control
@@ -20,7 +20,7 @@ var _pause: Control
 var _wurzel: Control
 var _zeile2: Control
 var _hinweis2: Label
-var _werte := {}
+var _letzte_werte := []
 var _uhr: Uhrfeld
 var _codezeile: Label
 var _mini: Karte
@@ -45,6 +45,8 @@ var _auge: Control
 var _sicht := 0.0
 var _boden: Label
 var _zielkasten: VBoxContainer
+var _zielrahmen: PanelContainer
+var _zielkopf: Label
 var _zielstufe := 0
 var _ort := ""
 var _ort_takt := 1.0
@@ -72,7 +74,7 @@ func einrichten(s: Spieler) -> void:
 	_meldung = _text("", 24); _schatten(_meldung); _meldung.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -240; _meldung.offset_bottom = -196; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
 	_hilfe = _text("", 19, HELL); _hilfetext(); _schatten(_hilfe)
-	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 440; _hilfe.offset_right = -120; _hilfe.offset_top = -172; _hilfe.offset_bottom = -142; _wurzel.add_child(_hilfe)
+	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 0; _hilfe.offset_right = 0; _hilfe.offset_top = -172; _hilfe.offset_bottom = -142; _wurzel.add_child(_hilfe)
 	create_tween().tween_property(_hilfe, "modulate:a", 0.0, 2.0).set_delay(14.0)
 	_baue_wahl(); _baue_werte(); _baue_kampf(); _baue_leiste(); _baue_ziele(); _baue_text(); _baue_rucksack(); _baue_baumenue(); _baue_schwarz(); _baue_ende(); _baue_pause()
 	sp.inventar.geaendert.connect(_rucksack.fuelle)
@@ -100,9 +102,9 @@ func _zeichne_punkt() -> void:
 
 func _hinweiszeile(t: String) -> Array:
 	var h := HBoxContainer.new(); h.alignment = BoxContainer.ALIGNMENT_CENTER; h.add_theme_constant_override("separation", 12); h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var k := _text(t, 22, Color(0.05, 0.05, 0.05)); var tb := StyleBoxFlat.new(); tb.bg_color = HELL; tb.set_corner_radius_all(3); tb.content_margin_left = 10; tb.content_margin_right = 10
+	var k := _text(t, 22, GRUND); var tb := StyleBoxFlat.new(); tb.bg_color = GELB; tb.set_corner_radius_all(3); tb.content_margin_left = 10; tb.content_margin_right = 10
 	k.add_theme_stylebox_override("normal", tb); h.add_child(k)
-	var l := _text("", 24); _schatten(l); h.add_child(l)
+	var l := _text("", 21); l.add_theme_stylebox_override("normal", Bedien.tafel(6)); h.add_child(l)
 	return [h, k, l]
 
 ## Ein "!" am Anfang heisst: geht gerade nicht (Taste ausgeblendet, Text matt)
@@ -129,9 +131,9 @@ var _glas: Control
 var _glas_text: Label
 var _glas_takt := 0.0
 func _baue_leiste() -> void:
-	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BEGIN; h.offset_bottom = -34; h.add_theme_constant_override("separation", 8); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(h)
+	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BEGIN; h.offset_bottom = -34; h.add_theme_constant_override("separation", 6); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(h)
 	for t: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]:
-		var p := Panel.new(); p.custom_minimum_size = Vector2(70, 70); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var st := StyleBoxFlat.new(); st.bg_color = Color(0.03, 0.036, 0.043, 0.62); st.set_corner_radius_all(4); st.border_color = GELB; p.add_theme_stylebox_override("panel", st); h.add_child(p)
+		var p := Panel.new(); p.custom_minimum_size = Vector2(62, 62); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var st := Bedien.tafel(0); st.shadow_size = 2; p.add_theme_stylebox_override("panel", st); h.add_child(p)
 		var i := TextureRect.new(); i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(i)
 		var k := _text(t, 15, MATT); k.position = Vector2(6, 2); p.add_child(k)
 		var z := _text("", 16); _schatten(z); z.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); z.grow_horizontal = Control.GROW_DIRECTION_BEGIN; z.grow_vertical = Control.GROW_DIRECTION_BEGIN; z.offset_right = -6; z.offset_bottom = -3; p.add_child(z); _leiste6.append([p, i, z, st])
@@ -144,12 +146,15 @@ func _fuelle_leiste() -> void:
 	for n in 10:
 		var a: StringName = sp.leiste[n]; var hat := a != &"" and sp.inventar.hat(a); var q: Array = _leiste6[n]
 		q[1].texture = Beute.symbol(a) if a != &"" else null; q[1].modulate = Color.WHITE if hat else Color(0.5, 0.55, 0.6, 0.35); q[0].modulate.a = 1.0 if hat or n == sp.platz else 0.55
-		q[2].text = str(da[a]) if hat and da[a] > 1 else ""; (q[3] as StyleBoxFlat).set_border_width_all(3 if n == sp.platz else 0)
-	_leistenkasten.visible = not _rucksack.visible; var a := sp.in_hand; var was := ""
+		q[2].text = str(da[a]) if hat and da[a] > 1 else ""; var st: StyleBoxFlat = q[3]
+		st.border_color = GELB if n == sp.platz else Color(Bedien.MATT, 0.35)
+		st.bg_color = Color("49351ae8") if n == sp.platz else Color("091722df")
+		st.border_width_bottom = 4 if n == sp.platz else 1
+	_leistenkasten.visible = not offen(); var a := sp.in_hand; var was := ""
 	if a != &"":
 		var d := Beute.daten(a); was = "%s     " % d.name + ("Linksklick  %s     " % {&"lampe": "Ein und aus", &"fernglas": "Durchsehen"}.get(a, d.get("nutzen", "")) if d.has("nutzen") or a in [&"lampe", &"fernglas"] else "")
 	elif sp.waffe != &"" and Time.get_ticks_msec() < _leiste_bis: was = Beute.daten(sp.waffe).name + "     "
-	_leistentext.text = was + "%s  Auf den Boden legen" % Einstellungen.taste("weglegen") if was and sp.bedienbar and not sp.liegt else ""
+	_leistentext.text = was + "%s  Auf den Boden legen" % Einstellungen.taste("weglegen") if was and not offen() and sp.bedienbar and not sp.liegt else ""
 var _leistenkasten: Control
 var _leistentext: Label
 var _leiste_bis := 0
@@ -172,13 +177,15 @@ func _zeige_auftraege() -> void:
 	if _auftragsbox == null or Netz.runde == null or Netz.runde.auftraege == null: return
 	for k in _auftragsbox.get_children(): _auftragsbox.remove_child(k); k.queue_free()
 	var l := Netz.runde.auftraege.laufende() as Array; if l.is_empty(): return
-	var t := _text("Aufträge  (%s)" % Einstellungen.taste("auftraege"), 18, GELB); _schatten(t); _auftragsbox.add_child(t)
-	for a: StringName in l.slice(0, 5): var z := _text(Netz.runde.auftraege.zeile(a), 17); _schatten(z); _auftragsbox.add_child(z)
+	var t := _text("FUNK    /    %d aktiv" % l.size(), 15, Bedien.EIS); _schatten(t); _auftragsbox.add_child(t)
+	for a: StringName in l.slice(0, 1): var z := _text(Netz.runde.auftraege.zeile(a), 17); z.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _auftragsbox.add_child(z)
 func _lies_auftraege() -> void:
 	var au: Auftraege = Netz.runde.auftraege; var t := ""
 	for a: StringName in au.laufende(): var d: Dictionary = Auftraege.LISTE[a]; t += "%s (%d von %d), für %s\n%s\n\n" % [d.titel, au.zahl(a), d.zahl, d.von, d.text]
 	if t == "": t = "Gerade nichts. Marit fragt über Funk nach Hilfe, Karin an ihrem Tisch in der Ladenzeile."
-	zeige_text("Aufträge", t.strip_edges(), "%d von %d erledigt" % [au.fertig.size(), Auftraege.LISTE.size()])
+	var ziele := PackedStringArray()
+	for q: Array in _ziele: ziele.append(("✓  " if q[2] else "–  ") + q[3] + (q[4].call() if q[4].is_valid() else ""))
+	zeige_text("Ziele und Aufträge", "\n".join(ziele) + "\n\n" + t.strip_edges(), "%d von %d erledigt" % [au.fertig.size(), Auftraege.LISTE.size()])
 func erledigt(titel: String, lohn: String) -> void:
 	_ortl.text = titel; _ortu.text = "Erledigt.  " + lohn; sp.ton("funk", -16)
 	if _ort_tween: _ort_tween.kill()
@@ -191,8 +198,8 @@ var _wahlhinweis: Label
 var _toast: VBoxContainer
 var _danach: Array[Callable] = []
 func _hilfetext() -> void:
-	var l := [["benutzen", "Benutzen"], ["bauen", "Bauen"], ["herstellen", "Herstellen"], ["rucksack", "Rucksack"], ["plan", "Karte"], ["auftraege", "Aufträge"], ["wahl", "Figur"]]
-	_hilfe.text = "     ".join(l.map(func(q: Array) -> String: return Einstellungen.taste(q[0]) + "  " + q[1])) + "     1 bis 0, Mausrad  Schnellplätze     Esc  Alle Tasten"
+	var l := [["benutzen", "Benutzen"], ["rucksack", "Rucksack"], ["bauen", "Bauen"], ["plan", "Karte"]]
+	_hilfe.text = "      ".join(l.map(func(q: Array) -> String: return Einstellungen.taste(q[0]) + "  " + q[1])) + "      Esc  Alle Tasten"
 ## Fuehrt etwas aus, sobald kein Fenster mehr offen ist
 func nachher(k: Callable) -> void: _danach.append(k)
 func _baue_wahl() -> void:
@@ -252,17 +259,58 @@ func oeffne_kochen(k: Kochstelle) -> void:
 var _akku: Label
 var _wertekasten: Control
 func _baue_werte() -> void:
-	var v := VBoxContainer.new(); _wertekasten = v; v.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT); v.grow_vertical = Control.GROW_DIRECTION_BEGIN; v.offset_left = 48; v.offset_bottom = -44; v.offset_top = -44; v.add_theme_constant_override("separation", 7); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(v)
-	_akku = _text("", 18); _schatten(_akku); v.add_child(_akku)
-	_grad = _text("", 20); _schatten(_grad); v.add_child(_grad)
-	for w: Array in [["waerme", "Wärme", Color(0.93, 0.55, 0.20)], ["satt", "Sättigung", Color(0.80, 0.74, 0.46)], ["gesundheit", "Gesundheit", Color(0.80, 0.27, 0.23)], ["ausdauer", "Ausdauer", Color(0.62, 0.70, 0.74)]]:
-		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", 14); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; v.add_child(h)
-		var l := _text(w[1], 18); l.custom_minimum_size.x = 104; _schatten(l); h.add_child(l)
-		var b := _leiste(w[2], 100); b.custom_minimum_size = Vector2(230, 8); b.size_flags_vertical = Control.SIZE_SHRINK_CENTER; h.add_child(b); _werte[w[0]] = [b, l]
-	_uhr = Uhrfeld.new(sp); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.offset_left = -48 - Uhrfeld.BREITE; _uhr.offset_right = -48; _uhr.offset_top = 26; _uhr.offset_bottom = 144; _wurzel.add_child(_uhr)
-	_mini = Karte.new(sp, true); _mini.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _mini.offset_left = -48 - 300; _mini.offset_right = -48; _mini.offset_top = 146; _mini.offset_bottom = 386; _wurzel.add_child(_mini)
+	_wertekasten = Control.new()
+	_wertekasten.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_wertekasten.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_wertekasten.offset_left = 30
+	_wertekasten.offset_top = -184
+	_wertekasten.size = Vector2(352, 154)
+	_wertekasten.draw.connect(_instrumente)
+	_wurzel.add_child(_wertekasten)
+	_grad = _text("", 16)
+	_grad.position = Vector2(14, 8)
+	_wertekasten.add_child(_grad)
+	_akku = _text("", 16, Bedien.EIS)
+	_akku.position = Vector2(14, -29)
+	_schatten(_akku)
+	_wertekasten.add_child(_akku)
+	_uhr = Uhrfeld.new(sp); _uhr.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _uhr.offset_left = -48 - Uhrfeld.BREITE; _uhr.offset_right = -48; _uhr.offset_top = 26; _uhr.offset_bottom = 114; _wurzel.add_child(_uhr)
+	_mini = Karte.new(sp, true); _mini.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _mini.offset_left = -48 - Uhrfeld.BREITE; _mini.offset_right = -48; _mini.offset_top = 120; _mini.offset_bottom = 384; _wurzel.add_child(_mini)
 	_codezeile = _text("", 18); _schatten(_codezeile); _codezeile.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT); _codezeile.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _codezeile.offset_right = -48; _codezeile.offset_top = 394; _codezeile.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _wurzel.add_child(_codezeile)
 	_weiser = Control.new(); _weiser.set_anchors_preset(Control.PRESET_FULL_RECT); _weiser.mouse_filter = Control.MOUSE_FILTER_IGNORE; _weiser.draw.connect(_zeichne_weiser); _wurzel.add_child(_weiser)
+var _glasrand := Bedien.tafel(0)
+const VITAL := ["Leben", "Wärme", "Sättigung", "Ausdauer"]
+const FARBEN := [Color("ff8073"), Color("ffc05c"), Color("a6df9e"), Bedien.EIS]
+
+func _instrumente() -> void:
+	var c := _wertekasten
+	c.draw_style_box(_glasrand, Rect2(Vector2.ZERO, c.size))
+	c.draw_line(Vector2(14, 36), Vector2(338, 36), Color(HELL, 0.16))
+	if _letzte_werte.is_empty(): return
+	for i in 4:
+		var p := Vector2(50 + i * 84, 84)
+		var wert: int = _letzte_werte[i]
+		var farbe: Color = Color("ff6051") if wert < 25 else FARBEN[i]
+		var start := PI * 0.78
+		c.draw_arc(p, 32, start, start + PI * 1.44, 48, Color(HELL, 0.17), 5, true)
+		if wert > 0: c.draw_arc(p, 32, start, start + PI * 1.44 * wert / 100, 48, farbe, 5, true)
+		c.draw_string(Bedien.FETT, p + Vector2(-36, 21), str(wert), HORIZONTAL_ALIGNMENT_CENTER, 72, 19, HELL if wert >= 25 else farbe)
+		c.draw_string(c.get_theme_default_font(), p + Vector2(-42, 52), VITAL[i], HORIZONTAL_ALIGNMENT_CENTER, 84, 15, MATT if wert >= 25 else farbe)
+		var o := p - Vector2(0, 10)
+		match i:
+			0:
+				c.draw_rect(Rect2(o - Vector2(3, 9), Vector2(6, 18)), farbe)
+				c.draw_rect(Rect2(o - Vector2(9, 3), Vector2(18, 6)), farbe)
+			1:
+				c.draw_arc(o - Vector2(0, 6), 3, PI, TAU, 12, farbe, 2, true)
+				for x in [-3, 3]: c.draw_line(o + Vector2(x, -6), o + Vector2(x, 3), farbe, 2, true)
+				c.draw_circle(o + Vector2(0, 5), 5, farbe, true, -1, true)
+			2:
+				c.draw_arc(o, 9, 0, PI, 24, farbe, 3, true)
+				c.draw_line(o - Vector2(11, 0), o + Vector2(11, 0), farbe, 2)
+				for x in [-5, 0, 5]: c.draw_line(o + Vector2(x, -4), o + Vector2(x + 1, -9), farbe, 2, true)
+			3: c.draw_colored_polygon([o + Vector2(3,-11), o + Vector2(-8,2), o + Vector2(-1,2), o + Vector2(-3,11), o + Vector2(8,-2), o + Vector2(1,-2)], farbe)
+
 ## Marken vom Lageplan und Mitspieler im Bild: wo es hingeht und wie weit noch
 var _weiser: Control
 func _zeichne_weiser() -> void:
@@ -270,11 +318,19 @@ func _zeichne_weiser() -> void:
 	var s := _wurzel.theme.default_font; var l := []
 	for k: StringName in sp.welt.marken: l.append([sp.welt.marken[k][0] + Vector3(0, 1.0, 0), Karte.MARKEN[k][0], Karte.MARKEN[k][1], true])
 	for f in Netz.alle_figuren(): if f != sp and f.lebt and f.global_position.distance_to(sp.global_position) > 12: l.append([f.global_position + Vector3(0, 2.1, 0), f.bezeichnung, Karte.FREUND, false])
+	var felder: Array[Rect2] = []
 	for q: Array in l:
 		var d: float = sp.global_position.distance_to(q[0]); if q[3] and d < 3.0 or sp.kamera.is_position_behind(q[0]): continue
 		var p := sp.kamera.unproject_position(q[0]) / _wurzel.scale.x; if not Rect2(Vector2(60, 60), _weiser.size - Vector2(120, 260)).has_point(p): continue
 		var f: Color = Color(q[2], 0.85); _weiser.draw_colored_polygon([p, p + Vector2(-6, -11), p + Vector2(0, -18), p + Vector2(6, -11)], f); var t := "%s  %d m" % [q[1], d]
-		_weiser.draw_string_outline(s, p + Vector2(-100, -26), t, HORIZONTAL_ALIGNMENT_CENTER, 200, 16, 6, Color(0, 0, 0, 0.7)); _weiser.draw_string(s, p + Vector2(-100, -26), t, HORIZONTAL_ALIGNMENT_CENTER, 200, 16, f)
+		var breite := s.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
+		var feld := Rect2(clampf(p.x - breite / 2, 8, _weiser.size.x - breite - 8), p.y - 44, breite, 23)
+		while felder.any(func(r: Rect2) -> bool: return r.intersects(feld)):
+			feld.position.y -= 25
+		if feld.position.y < 0: continue
+		felder.append(feld)
+		_weiser.draw_rect(feld, Color("07131dd9"))
+		_weiser.draw_string(s, feld.position + Vector2(0, 17), t, HORIZONTAL_ALIGNMENT_CENTER, breite, 16, q[2])
 
 ## Blick durchs Zielfernrohr
 func _zeichne_fern() -> void:
@@ -286,7 +342,7 @@ func _zeichne_fern() -> void:
 	for i in range(1, 4): _fern.draw_line(m + Vector2(-7, i * r * 0.09), m + Vector2(7, i * r * 0.09), Color(0, 0, 0, 0.9), 1.6)
 func _baue_kampf() -> void:
 	_fern = Control.new(); _fern.set_anchors_preset(Control.PRESET_FULL_RECT); _fern.mouse_filter = Control.MOUSE_FILTER_IGNORE; _fern.visible = false; _fern.draw.connect(_zeichne_fern); _wurzel.add_child(_fern); _wurzel.move_child(_fern, 0)
-	_muni = _text("", 34); _schatten(_muni); _muni.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); _muni.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _muni.grow_vertical = Control.GROW_DIRECTION_BEGIN; _muni.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _muni.offset_right = -48; _muni.offset_bottom = -92; _wurzel.add_child(_muni)
+	_muni = _text("", 34); _muni.add_theme_stylebox_override("normal", Bedien.tafel(10)); _schatten(_muni); _muni.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); _muni.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _muni.grow_vertical = Control.GROW_DIRECTION_BEGIN; _muni.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _muni.offset_right = -48; _muni.offset_bottom = -92; _wurzel.add_child(_muni)
 	_auge = Control.new(); _auge.set_anchors_preset(Control.PRESET_CENTER_TOP); _auge.offset_top = 46; _auge.mouse_filter = Control.MOUSE_FILTER_IGNORE; _auge.draw.connect(_zeichne_auge); _wurzel.add_child(_auge)
 	_tagl = _text("", 72); _tagu = _text("", 26, MATT)
 	for l: Label in [_tagl, _tagu]: _schatten(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.grow_horizontal = Control.GROW_DIRECTION_BOTH; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0; _wurzel.add_child(l)
@@ -303,8 +359,8 @@ func _kampfanzeige(dt: float) -> void:
 	if Waffen.ist_schuss(sp.waffe): _muni.text = "%d / %d" % [sp.magazin.get(sp.waffe, 0), sp.vorrat()]
 	elif Waffen.ist_wurf(sp.waffe): _muni.text = "%d ×" % sp.inventar.anzahl(sp.waffe)
 	else: _muni.text = ""
+	_muni.visible = not offen() and not _muni.text.is_empty()
 	if _fern.visible != sp.haende.fernrohr(): _fern.visible = not _fern.visible; _punkt.visible = not _fern.visible
-	_werte["ausdauer"][0].value = sp.ausdauer; _werte["ausdauer"][0].get_parent().modulate.a = move_toward(_werte["ausdauer"][0].get_parent().modulate.a, 0.0 if sp.ausdauer >= 99.5 else 1.0, dt * 2)
 	var s := 0.0
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.global_position.distance_to(sp.global_position) < 32: s = maxf(s, 1.0 if not g.ahnungslos() and g.argwohn >= 1 else g.argwohn * 0.95)
 	if absf(s - _sicht) > 0.01 or s > 0: _sicht = s; _auge.queue_redraw()
@@ -334,7 +390,21 @@ func _leiste(f: Color, voll: float) -> ProgressBar:
 	var g := StyleBoxFlat.new(); g.bg_color = Color(0, 0, 0, 0.55); var b := StyleBoxFlat.new(); b.bg_color = f; p.add_theme_stylebox_override("background", g); p.add_theme_stylebox_override("fill", b); return p
 
 func _baue_ziele() -> void:
-	_zielkasten = VBoxContainer.new(); var v := _zielkasten; v.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT); v.offset_left = 48; v.offset_top = 36; v.add_theme_constant_override("separation", 5); v.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(v)
+	_zielrahmen = PanelContainer.new()
+	_zielrahmen.position = Vector2(36, 26)
+	_zielrahmen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var stil := Bedien.tafel()
+	stil.border_width_left = 4
+	stil.border_color = GELB
+	stil.border_width_right = 0
+	stil.border_width_top = 0
+	stil.border_width_bottom = 0
+	_zielrahmen.add_theme_stylebox_override("panel", stil)
+	_wurzel.add_child(_zielrahmen)
+	_zielkasten = VBoxContainer.new()
+	_zielkasten.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_zielkasten.add_theme_constant_override("separation", 6)
+	_zielrahmen.add_child(_zielkasten)
 	_zeige_ziele(0)
 ## Erst ueberleben lernen, dann die Flucht
 func _zeige_ziele(stufe: int) -> void:
@@ -354,15 +424,32 @@ func _zeige_ziele(stufe: int) -> void:
 		var ra: Schneeraupe = baum.get_first_node_in_group("raupe")
 		if ra and sp.zaehler.get("raupe", 0) > 0: liste.append(["Oder über das Eis: Schneeraupe", func() -> bool: return ra.fertig(), func() -> String: return "   (%d %%, ab Tag %d)" % [roundi(ra.anteil() * 100), Schneeraupe.ab_tag()]])
 		liste.append(["Im Auge des Sturms starten", func() -> bool: return false, func() -> String: return "   (Tag %d, 8 bis 16 Uhr)" % sp.welt.fenster_tag()])
-	var t := _text("Überlebe den Sturm" if stufe == 0 else "Entkomme mit dem Flugzeug", 22, GELB); _schatten(t); _zielkasten.add_child(t)
-	for z: Array in liste: var l := _text(z[0], 18); _schatten(l); _zielkasten.add_child(l); _ziele.append([l, z[1], false, z[0], z[2] if z.size() > 2 else Callable()])
-	var luft := Control.new(); luft.custom_minimum_size.y = 8; _zielkasten.add_child(luft); _auftragsbox = VBoxContainer.new(); _auftragsbox.add_theme_constant_override("separation", 5); _auftragsbox.mouse_filter = Control.MOUSE_FILTER_IGNORE; _zielkasten.add_child(_auftragsbox); _zeige_auftraege()
+	_zielkopf = _text(_zieltext(liste.size(), 0), 16, GELB)
+	_zielkopf.add_theme_font_override("font", Bedien.FETT)
+	_zielkasten.add_child(_zielkopf)
+	for z: Array in liste:
+		var l := _text(z[0], 18)
+		l.visible = _ziele.size() < 2
+		l.custom_minimum_size.x = 374
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_zielkasten.add_child(l)
+		_ziele.append([l, z[1], false, z[0], z[2] if z.size() > 2 else Callable()])
+	_auftragsbox = VBoxContainer.new(); _auftragsbox.add_theme_constant_override("separation", 5); _auftragsbox.mouse_filter = Control.MOUSE_FILTER_IGNORE; _zielkasten.add_child(_auftragsbox); _zeige_auftraege()
+func _zieltext(gesamt: int, erledigte: int) -> String:
+	return "%s    %d / %d    ·    %s" % ["STURM ÜBERLEBEN" if _zielstufe == 0 else "FLUCHT", erledigte, gesamt, Einstellungen.taste("auftraege")]
+
 func _pruefe_ziele() -> void:
+	var offen_ := 0
 	for q: Array in _ziele:
 		var merk := "ziel_%d_%s" % [_zielstufe, _ziele.find(q) if _zielstufe == 0 else (q[3] as String).left(12)]   # einmal geschafft bleibt geschafft
 		var ja: bool = sp.zaehler.has(merk) or q[1].call(); if ja: sp.zaehler[merk] = 1
 		if ja != q[2]: q[2] = ja; create_tween().tween_property(q[0], "modulate:a", 0.45 if ja else 1.0, 1.0)
 		q[0].text = ("✓ " if ja else "") + q[3] + (q[4].call() if q[4].is_valid() else "")
+		if not ja: offen_ += 1
+		q[0].visible = not ja and offen_ <= 2
+		q[0].add_theme_color_override("font_color", HELL if offen_ == 1 else MATT)
+	_zielkopf.text = _zieltext(_ziele.size(), _ziele.size() - offen_)
+	_zielrahmen.reset_size()
 	if _zielstufe == 0 and (_ziele.all(func(q: Array) -> bool: return q[2]) or sp.zaehler.get("hangar", 0) > 0 or sp.welt.tag() > 1 and _ziele[4][2]): _zeige_ziele(1)
 
 # ---------- Wo bin ich ----------
@@ -401,7 +488,15 @@ func _baue_text() -> void:
 func zeige_text(titel: String, text: String, unten := "") -> void:
 	if offen(): return
 	for k in _blatt_v.get_children(): _blatt_v.remove_child(k); k.queue_free()
-	_blatt_v.add_child(_text(titel, 30, GELB)); var l := _text(text, 24); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.add_theme_constant_override("line_spacing", 7); _blatt_v.add_child(l)
+	_blatt_v.add_child(_text(titel, 30, GELB)); var l := _text(text, 24); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.add_theme_constant_override("line_spacing", 7)
+	if l.get_minimum_size().y > 600 or text.length() > 520 or text.count("\n") > 10:
+		var rolle := ScrollContainer.new()
+		rolle.custom_minimum_size.y = 560
+		rolle.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_blatt_v.add_child(rolle)
+		rolle.add_child(l)
+	else: _blatt_v.add_child(l)
 	if unten: _blatt_v.add_child(_text(unten, 18, MATT))
 	_blatt_v.add_child(_text("E oder Esc  Schließen", 18, MATT)); _blatt.visible = true; _maus_frei()
 
@@ -410,21 +505,27 @@ func _process(dt: float) -> void:
 	if _danach and not offen() and sp.bedienbar and Netz.runde.laeuft: (_danach.pop_front() as Callable).call()
 	_hilfe.visible = Einstellungen.hilfe and not offen() and not Netz.runde.vorbei; _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
 	if sp.wohl and not offen() and sp.lebt: _wahlhinweis.text = "\n".join(sp.wohl.keys().map(func(g: StringName) -> String: return "%s  noch %d Std." % [Kochstelle.GERICHTE[g][0], ceili(sp.wohl[g] - sp.welt.stunde)]) + ([_wahlhinweis.text] if _wahlhinweis.text else []))
-	var an_: float = Einstellungen.anzeige; if not is_equal_approx(_wurzel.scale.x, an_) or an_ != 1.0 and _wurzel.size != _wurzel.get_viewport_rect().size / an_: _wurzel.set_anchors_preset(Control.PRESET_TOP_LEFT); _wurzel.scale = Vector2.ONE * an_; _wurzel.position = Vector2.ZERO; _wurzel.size = _wurzel.get_viewport_rect().size / an_
+	var an_ := minf(Einstellungen.anzeige, 1.0 if _rucksack.visible or _bau.visible else 1.3)
+	var zielgroesse := _wurzel.get_viewport_rect().size / an_
+	if not is_equal_approx(_wurzel.scale.x, an_) or not _wurzel.size.is_equal_approx(zielgroesse):
+		_wurzel.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		_wurzel.scale = Vector2.ONE * an_
+		_wurzel.position = Vector2.ZERO
+		_wurzel.size = zielgroesse
 	var z := sp.zustand
 	_akku.visible = sp.inventar.hat(&"lampe")
 	if _akku.visible:
 		_akku.text = "Taschenlampe   %d %%   ·   %s" % [ceili(z.lampe), "Leer" if z.lampe <= 0 else ("An" if sp.lampe.visible else "Aus")]
 		_akku.modulate = Color(1, 0.48, 0.3) if z.lampe <= 20 else Color.WHITE
-	for k: String in _werte:
-		if k == "ausdauer": continue
-		var w: float = z.get(k); _werte[k][0].value = w
-		_werte[k][1].modulate = Color(1, 0.45, 0.38) if w < 25 and fmod(Time.get_ticks_msec() / 600.0, 2.0) < 1.0 else Color.WHITE
+	var neu := [roundi(z.gesundheit), roundi(z.waerme), roundi(z.satt), roundi(sp.ausdauer)]
+	if neu != _letzte_werte:
+		_letzte_werte = neu
+		_wertekasten.queue_redraw()
 	var pfeil := "steigt" if z.trend > 1 and z.waerme < 100 else ("fällt schnell" if z.trend < -9 else ("fällt" if z.trend < -1 else "hält sich"))
-	_grad.text = "Gefühlt %d °C, Wärme %s" % [roundi(z.gefuehlt), pfeil]
+	_grad.text = "Gefühlt %d °C     /     Wärme %s" % [roundi(z.gefuehlt), pfeil]
 	_ortsanzeige(dt); if Engine.get_process_frames() % 2 == 0: _weiser.queue_redraw()
-	_zielkasten.visible = not _rucksack.visible and not _bau.visible; _wertekasten.visible = not _bau.visible
-	_uhr.visible = not offen() or _plan.visible == false and not _rucksack.visible and not _bau.visible; _mini.visible = _uhr.visible and sp.lebt and Einstellungen.minimap
+	_zielrahmen.visible = not offen(); _wertekasten.visible = not offen()
+	_uhr.visible = not offen(); _mini.visible = _uhr.visible and sp.lebt and Einstellungen.minimap
 	# Solange noch niemand dazugekommen ist, steht der Code immer im Bild
 	var allein := Netz.code_raum != "" and Netz.namen.size() < 2; _wahlhinweis.offset_top = 422 if allein else 394
 	_codezeile.text = "Code für Mitspieler:  %s   (kopieren: Esc)" % Netz.code_lesbar() if allein and _uhr.visible else ""

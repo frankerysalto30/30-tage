@@ -3,10 +3,12 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Nach v12 folgen Korrekturen für Koop, Inventar und Grafik. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Nach v13 folgen ein neues HUD, eine überarbeitete Minikarte und neue Griffe in der Ich-Perspektive. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Anzeige:** Vier Ringe mit Symbol, Zahl und Beschriftung. Links oben zwei offene Hauptziele und der erste Funkauftrag. J öffnet alle Ziele und Aufträge. Die Minikarte bleibt nach Norden ausgerichtet, zeigt Blickrichtung, Kurs, 5-Meter-Raster und Entfernungen zu fernen Marken. Menüflächen und Schnellplätze in Dunkelblau mit gelben Akzenten.
+- **Hände:** In der Ich-Perspektive hängen Gegenstände am erreichbaren Handgelenk. Die Finger öffnen sich je nach Form, die Taschenlampe liegt quer in der Hand. Schusswaffen mit eigener Haltung für Zeigefinger und Stützhand.
 - **Beutezüge:** Frühestens am zweiten Tag kann zwischen 10 und 15 Uhr eine Wache Vorräte aus einem anderen Lager stehlen. Marit meldet Ziel und Rückweg. Der Dieb trägt die Beute bis zur Ablieferung bei sich. Eine freie Wache kann bei Sichtkontakt den Dieb stellen. Der Kampf dauert maximal rund 18 Sekunden. Fällt die Wache, kann der Dieb weiter plündern. Wer selbst eingreift, kann die Aufmerksamkeit auf sich ziehen.
 - **Figuren:** Sichtbare Gewichtsverlagerung beim Anlaufen, Bremsen und seitlichen Ausweichen. Verletzte Gegner und Mitspieler unter 40 Prozent Gesundheit hinken. Das verändert die Geschwindigkeit nicht zusätzlich.
 - **Ton:** Gepäckausgabe, Abflughalle, Frachthalle und Hangar haben Hall. Wände und geschlossene Türen dämpfen räumliche Geräusche beim Abspielen.
@@ -27,10 +29,12 @@ Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sit
 - **Koop:** bis vier Spieler über einen achtstelligen Code oder WLAN. Auch Gäste können dem Host aufhelfen (vier Sekunden E halten). Lobby mit kopierbarem Code und gemeinsamen Einstellungen, nach dem Tod geht es mit denselben Leuten und demselben Code weiter. Speichern jeden Morgen.
 - **Starter:** lädt bei jedem Spielstart die neueste Version.
 
-Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg), [Lobby](bilder/v10_lobby.jpg), [Anzeige](bilder/v10_spiel.jpg), [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
+[Anzeige und Griff in der Gepäckausgabe](bilder/v14_spiel.jpg) (Linux, OpenGL, ohne Schatten und volumetrischen Nebel).
+
+Frühere Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg), [Lobby](bilder/v10_lobby.jpg), [Anzeige](bilder/v10_spiel.jpg), [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
 
 ## Nächste Schritte
-1. Zu zweit auf Windows ab Tag 2 prüfen, ob Marits Hinweise verständlich sind und ob die Beutezüge auffallen. Bildrate und Wandflimmern auf dem Vorfeld prüfen.
+1. Auf Windows Griffe, Lesbarkeit und Hilferufe auf der Minikarte bei großen Anzeigen prüfen. Zu zweit ab Tag 2 prüfen, ob Marits Hinweise verständlich sind und ob die Beutezüge auffallen. Bildrate und Wandflimmern auf dem Vorfeld prüfen.
 2. Prüfen, ob die Duelle oft genug vorkommen und ob die Lautstärke mit Kopfhörern passt. Fraktionskämpfe sind bisher auf eine Wache gegen einen Dieb pro Beutezug beschränkt.
 
 ## Nicht geprüft oder bekannt offen

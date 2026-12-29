@@ -148,6 +148,25 @@ func _initialize() -> void:
 	sp.nutze(&"batterien")
 	await warte(0.2)
 	ok(hud._akku.text.contains("100 %"), "Batteriewechsel sichtbar")
+	# Die eigene Position bleibt im Kartenfeld zentriert, der Fußstreifen bleibt frei.
+	var mini = hud._mini
+	ok(mini.auf(sp.global_position.x, sp.global_position.z).is_equal_approx(mini._mitte()), "Minikarte zentriert")
+	for richtung in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var rand: Array = mini._rand(mini._mitte() + richtung * 1000)
+		ok(rand[1] and Rect2(0, 0, mini.size.x, mini.size.y - 36).has_point(rand[0]), "Fernziel bleibt im Kartenfeld")
+	hud._pruefe_ziele()
+	ok(hud._ziele.filter(func(q: Array) -> bool: return q[0].visible).size() <= 2, "Kompakte Ziele")
+	hud._lies_auftraege()
+	ok(hud._blatt.visible, "Vollständige Liste erreichbar")
+	hud.schliesse()
+	for art in [&"suppe", &"lampe", &"verband", &"wasser"]:
+		sp.haende.ding(art)
+		await warte(0.1)
+		var griff = sp.haende
+		var mitte: Vector3 = griff._ding.position + griff._ding.basis.orthonormalized() * griff._ding_mitte
+		var knoechel: Vector3 = griff._sk.get_bone_global_pose(griff._k["finger31.R"]).origin
+		ok(mitte.distance_to(knoechel) < 0.105, "%s liegt am Griff" % art)
+	sp.haende.ding(&"")
 	# Speichern
 	var d: Dictionary = sp.merken(); var l: Array = sp.leiste.duplicate(); for i in 10: sp.leiste[i] = &""
 	sp.erinnern(d); ok(sp.leiste == l, "Schnellplaetze ueberstehen das Laden")

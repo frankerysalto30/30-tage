@@ -14,6 +14,13 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · Anzeige, Orientierung und Hände
+- Auftrag: Survival-Spiele anhand von Bildern und Videos vergleichen, HUD und Gestaltung verbessern, Minikarte lesbarer machen und Handhaltung korrigieren.
+- Gemacht: Bildmaterial und Ausschnitte aus Trailern von Sons of the Forest, Green Hell und The Long Dark zur Orientierung ausgewertet. Eigene Symbole, Anzeigen, Kurzliste und Menüstil in hud.gd, uhrfeld.gd und bedien.gd. Karte mit Raster, Nordmarke, Richtung, Maßstab und gestaffelten Texten. Griff in haende.gd und gestalt.gd abhängig von Abmessungen, Handgelenk und Waffenart.
+- Geprüft: Alle zwölf Testprogramme unter Linux mit Godot 4.7.2. Zusatzprüfungen für Ziele, Kartenränder und vier Griffpositionen. Ansichten mit Software-OpenGL für Inventar, große Anzeige, Ziele, Lampe, Dose, Verband, Wasser, Messer, Pistole und Gewehr. Bild docs/bilder/v14_spiel.jpg ohne Schatten und volumetrischen Nebel.
+- Veröffentlichung: Für v14 auf main nach f3c555a. GitHub baut und veröffentlicht nach erneuter Prüfung.
+- Offen: Auf Windows im Koop die Lesbarkeit bei mehreren Spielern am Kartenrand und die Hand bei sehr breiten Gegenständen beurteilen. Einzelne Finger können je nach Modell noch ins Material ragen.
+
 ## 2026-12-29 · Codex · Koop, Inventar und Flackern
 - Auftrag: Gäste können dem Host nicht aufhelfen, Rucksack zu klein, Akku unsichtbar, Munition nicht einlagerbar und weiterhin Flackern.
 - Gemacht: Aufhelfen über Raum und Spieler-ID, 18 kg und 36 Felder, Akku in Anzeige und Rucksack, genaue Schusszahlen auch bei angebrochenen Packungen in Behaelter. Überlappungen an Boden und Wandabschlüssen entfernt und „Ruhiges Bild“ eingebaut.

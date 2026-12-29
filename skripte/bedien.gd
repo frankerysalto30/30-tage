@@ -2,25 +2,44 @@ class_name Bedien
 extends RefCounted
 ## Bausteine fuer Menue und Anzeige: Schrift, Knoepfe, Regler.
 
-const HELL := Color(0.91, 0.91, 0.88)
-const MATT := Color(0.60, 0.63, 0.65)
-const GELB := Color(0.93, 0.72, 0.16)
-const GRUND := Color(0.035, 0.042, 0.05, 0.93)
+const HELL := Color("f1f7fa")
+const MATT := Color("acbfcc")
+const GELB := Color("ffc44c")
+const GRUND := Color("0c1925f5")
+const EIS := Color("72dedf")
+const FETT := preload("res://schriften/Inter-Bold.otf")
+
+static func tafel(rand := 14) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = Color("091722df")
+	b.set_content_margin_all(rand)
+	b.set_corner_radius_all(8)
+	b.set_border_width_all(1)
+	b.border_color = Color("badff434")
+	b.shadow_color = Color(0, 0, 0, 0.3)
+	b.shadow_size = 5
+	return b
 
 static func thema() -> Theme:
 	var t := Theme.new()
 	t.default_font = load("res://schriften/Inter-Medium.otf"); t.default_font_size = 22
 	for z: Array in [["normal", Color(1, 1, 1, 0.045)], ["hover", Color(1, 1, 1, 0.13)], ["pressed", Color(1, 1, 1, 0.2)], ["disabled", Color(1, 1, 1, 0.02)], ["focus", Color(1, 1, 1, 0)]]:
-		var b := StyleBoxFlat.new(); b.bg_color = z[1]; b.set_corner_radius_all(3); b.content_margin_left = 16; b.content_margin_right = 16; b.content_margin_top = 10; b.content_margin_bottom = 10
+		var b := StyleBoxFlat.new(); b.bg_color = z[1]; b.set_corner_radius_all(6); b.content_margin_left = 16; b.content_margin_right = 16; b.content_margin_top = 10; b.content_margin_bottom = 10
+		if z[0] in ["hover", "pressed"]:
+			b.bg_color = Color(EIS, 0.16 if z[0] == "hover" else 0.23)
+			b.border_color = EIS
+			b.border_width_left = 3
 		if z[0] == "focus": b.set_border_width_all(1); b.border_color = GELB; b.draw_center = false
 		t.set_stylebox(z[0], "Button", b)
 	t.set_color("font_color", "Button", HELL); t.set_color("font_hover_color", "Button", Color.WHITE); t.set_color("font_disabled_color", "Button", Color(MATT, 0.5))
 	return t
 
 static func text(s: String, g := 22, f := HELL) -> Label:
-	var l := Label.new(); l.text = s; l.add_theme_font_size_override("font_size", g); l.add_theme_color_override("font_color", f); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
+	var l := Label.new(); l.text = s;
+	if g >= 28: l.add_theme_font_override("font", FETT)
+	l.add_theme_font_size_override("font_size", g); l.add_theme_color_override("font_color", f); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 static func kasten(breite: float) -> Array:
-	var p := PanelContainer.new(); var b := StyleBoxFlat.new(); b.bg_color = GRUND; b.set_corner_radius_all(4); b.set_content_margin_all(26); p.add_theme_stylebox_override("panel", b); p.custom_minimum_size = Vector2(breite, 720)
+	var p := PanelContainer.new(); var b := tafel(26); b.bg_color = GRUND; p.add_theme_stylebox_override("panel", b); p.custom_minimum_size = Vector2(breite, 720)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); p.add_child(v)
 	return [p, v]
 static func knopf(v: Control, t: String, k: Callable) -> Button:

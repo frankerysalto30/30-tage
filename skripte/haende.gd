@@ -24,6 +24,8 @@ func _ready() -> void:
 
 func waffe(art: StringName) -> void:
 	if art == _waffe_art: return
+	greifen(_sk, _k, _ruhe, "R", 0.92 if Waffen.ist_schuss(art) else 1.0, Waffen.ist_schuss(art))
+	greifen(_sk, _k, _ruhe, "L", 0.71 if Waffen.ist_schuss(art) else 1.0)
 	super(art); _hoch = 0.0; laden = -1.0
 	if _waffe: _eigene(_waffe); _anbauen(get_parent().owner.aufsaetze.get(art, []) if get_parent().owner is Spieler else [])
 
@@ -58,14 +60,55 @@ func _process(dt: float) -> void:
 ## Etwas anderes als eine Waffe in der rechten Hand: Dose, Verband, Lampe
 var _ding: Node3D
 var _ding_mitte := Vector3.ZERO
+var _ausrichtung := Basis.IDENTITY
+var _auflage := Vector3.ZERO
+var _lampe := false
 func ding(art: StringName) -> void:
 	if _ding: _ding.queue_free(); _ding = null
-	if art == &"": return
+	if art == &"":
+		greifen(_sk, _k, _ruhe, "R", 1.0)
+		return
 	_ding = Beute.modell(art); _sk.add_child(_ding); _eigene(_ding); _hoch = 0.0
 	var b := AABB(); var erst := true
-	for m: MeshInstance3D in _ding.find_children("*", "MeshInstance3D", true, false): var q := m.get_aabb(); b = q if erst else b.merge(q); erst = false
-	var l := [b.size.x, b.size.y, b.size.z]; l.sort()   # Dosen kleiner als lange, schmale Dinge
-	_ding.scale = Vector3.ONE * minf(1.0, minf(0.22 / maxf(l[2], 0.01), 0.085 / maxf(l[1], 0.01))); _ding_mitte = b.get_center() * _ding.scale.x
+	for m: MeshInstance3D in _ding.find_children("*", "MeshInstance3D", true, false):
+		var q := (_ding.global_transform.affine_inverse() * m.global_transform) * m.get_aabb()
+		b = q if erst else b.merge(q)
+		erst = false
+	# Lange Seite aufrecht, bei flachen Etuis die breite Fläche zum Spieler.
+	_lampe = art == &"lampe"
+	_ausrichtung = Basis.IDENTITY
+	if not _lampe:
+		if b.size.max_axis_index() == Vector3.AXIS_X: _ausrichtung = Basis(Vector3.BACK, PI / 2)
+		elif b.size.max_axis_index() == Vector3.AXIS_Z: _ausrichtung = Basis(Vector3.RIGHT, -PI / 2)
+	var mass := (_ausrichtung * b.size).abs()
+	if not _lampe and mass.z > mass.x * 1.25:
+		_ausrichtung = Basis(Vector3.UP, PI / 2) * _ausrichtung
+		mass = (_ausrichtung * b.size).abs()
+	var faktor := minf(1.0, minf(0.235 / maxf(mass.y, 0.01), 0.082 / maxf(mass.x, 0.01)))
+	mass *= faktor
+	_ding.scale = Vector3.ONE * faktor
+	_ding_mitte = b.get_center() * faktor
+	_auflage = Vector3(0.5 * mass.x - 0.017, mass.y * 0.18, 0.007 if mass.z > 0.05 else 0.022)
+	if _lampe:
+		_ausrichtung = Basis(Vector3.UP, PI)
+		_auflage = Vector3(0, mass.y * 0.35, mass.z * 0.22)
+	greifen(_sk, _k, _ruhe, "R", clampf(1.0 - mass.z * 6.7, 0.5, 0.93))
+
+func _halten(o: Vector3) -> void:
+	var p := o + Vector3(-0.19, -0.174 - 0.065 * _renn, 0.395)
+	var winkel := Basis(Vector3.UP, 0.10) * Basis(Vector3.BACK, -0.12)
+	var hd := winkel.z
+	var achse := winkel.y
+	if _lampe:
+		winkel = Basis(Vector3.UP, 0.09)
+		hd = winkel.x
+		achse = winkel.z
+		p.y -= 0.018
+	_hand("R", p, hd, achse, Vector3(-0.65, -1, -0.25))
+	# Bei gestrecktem Arm folgt der Gegenstand dem tatsächlich erreichbaren Handgelenk.
+	var mitte: Vector3 = _g["hand.R"].origin + hd * 0.085 - hd.cross(achse) * 0.028
+	var basis := winkel * _ausrichtung
+	_ding.transform = Transform3D(basis.scaled(_ding.scale), mitte + winkel * _auflage - basis * _ding_mitte)
 
 func _zeichne() -> void:
 	var d: Dictionary = Waffen.ARTEN.get(_waffe_art, {}); var halt: String = d.get("halt", "leer"); var t := Time.get_ticks_msec() / 1000.0
@@ -82,16 +125,16 @@ func _zeichne() -> void:
 			var p := o + Vector3(vz * 0.20, -0.52 + 0.20 * _renn + sin(ph) * 0.05 * _renn, 0.22 + 0.08 * sin(ph) * _renn); var hd := Vector3(-vz * 0.2, 0.2, 1)
 			if _schlag >= 0: var k := sin(_schlag * PI) if s == "R" else 0.0; p = p.lerp(o + Vector3(vz * 0.10, -0.12 - (0.06 if s == "L" else 0.0), 0.30 + 0.30 * k), sin(minf(_schlag * 3, 1) * PI / 2) * (1 - smoothstep(0.75, 1, _schlag)))
 			if s == "R" and _ding:
-				p = o + Vector3(-0.17, -0.25 - 0.06 * _renn, 0.40); hd = Vector3(0.15, 0.25, 1)
-				_ding.transform = Transform3D(Basis(Vector3.UP, 2.6) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO).scaled_local(_ding.scale); _ding.position = p + Vector3(0.035, 0.07, 0.07) - _ding.basis.orthonormalized() * _ding_mitte
+				_halten(o)
+				continue
 			_hand(s, p, hd.normalized(), Vector3(-vz * 0.8, 0.6, 0).normalized(), Vector3(vz * 0.5, -1, -0.3))
 		_anwenden(); return
 	var lage: Transform3D
 	if halt == "gewehr":
 		var hoch := visier()
-		lage = Transform3D(Basis(Vector3.UP, 0.03), Vector3(-0.115, -0.155, 0.27)).interpolate_with(Transform3D(Basis(), Vector3(0, -hoch, 0.15)), z)
+		lage = Transform3D(Basis(Vector3.UP, 0.095), Vector3(-0.135, -0.16, 0.28)).interpolate_with(Transform3D(Basis(), Vector3(0, -hoch, 0.15)), z)
 	elif halt == "pistole":
-		lage = Transform3D(Basis(Vector3.UP, 0.04), Vector3(-0.09, -0.155, 0.42)).interpolate_with(Transform3D(Basis(), Vector3(0, -visier(), 0.44)), z)
+		lage = Transform3D(Basis(Vector3.UP, 0.12), Vector3(-0.125, -0.16, 0.415)).interpolate_with(Transform3D(Basis(), Vector3(0, -visier(), 0.44)), z)
 	else:
 		var lang: bool = d.has("links")
 		lage = Transform3D(Basis(Vector3.BACK, 0.30 if lang else -0.05) * Basis(Vector3.RIGHT, 0.25 if lang else 0.75), Vector3(-0.21, -0.28 if lang else -0.20, 0.40))
