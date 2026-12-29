@@ -7,6 +7,8 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	ok(w.ort(Vector3(4, -3.35, -31))[0] == "Tiefgarage P2" and w.ort(Vector3(4, -3.35, -17))[0] == "Wartungstunnel", "Neue Kellerbereiche")
+	ok(r.get_node("Nebenbereiche/apotheke").inhalt.has(&"antibiotika") and r.get_node("Nebenbereiche/tresor").schloss == &"karte", "Spezialbeute und Zugangskarte")
 	sp.leiden = {"Blutung": 0.5, "Verstauchung": 1.0}
 	sp.verlauf(0.6)
 	ok(sp.leiden.has("Infektion") and not sp.leiden.has("Blutung"), "Unbehandelte Blutung infiziert sich")

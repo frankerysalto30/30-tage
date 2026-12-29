@@ -90,6 +90,14 @@ const ARTEN := {
 
 ## Tabelle -> Gegenstand -> Gewichtung (hoeher = haeufiger). "_zahl" = von bis wie viele Stuecke, "_fest" = immer dabei
 const TABELLEN := {
+	"p2": {"_zahl": [1, 2], "_fest": [&"multitool"], &"metall": 3, &"gas": 1},
+	"technikfach": {"_zahl": [1, 2], "_fest": [&"batterien"], &"klebeband": 4, &"metall": 2},
+	"tresor": {"_zahl": [1, 2], "_fest": [&"weste"], &"munition": 3, &"verband": 2},
+	"wehr": {"_zahl": [1, 2], "_fest": [&"feueraxt"], &"verband": 3, &"handschuhe": 2},
+	"apotheke": {"_zahl": [2, 3], "_fest": [&"antibiotika"], &"tabletten": 3, &"verband": 3},
+	"polizei": {"_zahl": [1, 2], "_fest": [&"pistole"], &"munition": 3, &"weste": 1},
+	"vip": {"_zahl": [1, 2], "_fest": [&"schokolade"], &"whisky": 2, &"powerbank": 1},
+	"wrack": {"_zahl": [1, 2], "_fest": [&"leuchtpunkt"], &"metall": 2, &"batterien": 1},
 	"koffer_gross": {"_zahl": [1, 4], &"jacke": 4, &"windjacke": 4, &"parka": 1, &"pullover": 5, &"kapuzenpulli": 4, &"fellmuetze": 1, &"whisky": 3, &"decke": 3, &"suppe": 4, &"buch": 4, &"klebeband": 3, &"verband": 3, &"kekse": 4, &"wasser": 3, &"messer": 1, &"skistock": 1, &"hockeyschlaeger": 1, &"muetze": 3, &"handschuhe": 2, &"stiefel": 2, &"baseballschlaeger": 1, &"fernglas": 1, &"tee": 1},
 	"koffer_kabine": {"_zahl": [1, 4], &"powerbank": 5, &"riegel": 6, &"tabletten": 5, &"buch": 4, &"wasser": 5, &"batterien": 4, &"pullover": 3, &"kapuzenpulli": 3, &"feuerzeug": 2, &"muetze": 3, &"handschuhe": 2, &"tee": 2, &"schokolade": 2},
 	"koffer_stoff": {"_zahl": [1, 4], &"multitool": 3, &"klebeband": 4, &"batterien": 4, &"feuerzeug": 4, &"suppe": 4, &"riegel": 5, &"decke": 4, &"verband": 3, &"jacke": 2, &"windjacke": 2, &"faeustlinge": 1, &"wasser": 4, &"messer": 2, &"golfschlaeger": 1, &"skistock": 2, &"muetze": 2, &"handschuhe": 3, &"fernglas": 2, &"machete": 1, &"baseballschlaeger": 1, &"tee": 2},

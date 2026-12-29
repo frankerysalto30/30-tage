@@ -188,6 +188,9 @@ func windschutz(pos: Vector3) -> float:
 
 ## Bereiche: Name, Kasten, Schutz in Grad gegen draussen, wem er gehoert
 const ORTE := [
+	["Tiefgarage P2", AABB(Vector3(-6.5, -4.1, -39.5), Vector3(21, 3.3, 17)), 11.0, &""],
+	["Wartungstunnel", AABB(Vector3(2.4, -4.1, -22.5), Vector3(3.2, 3.3, 13.4)), 10.0, &""],
+	["Feuerwache", AABB(Vector3(30.5, 0, -26.5), Vector3(11, 4.4, 9)), 6.0, &""],
 	["Gepäckkeller", AABB(Vector3(-25.4, -4.2, -8.4), Vector3(47, 3.55, 41.6)), 13.0, &""],
 	["Tower", AABB(Vector3(14.6, 0, -29.9), Vector3(8.8, 14, 8.8)), 1.0, &""],
 	["Lounge", AABB(Vector3(8, 3.4, 24), Vector3(12.2, 4, 9.5)), 13.0, &""],
@@ -222,7 +225,7 @@ const LAGE := {
 }
 
 ## Fuer den Lageplan: Raeume des Kellers und Treppen
-const KELLERPLAN := [[-12, -8, 12, 8], [-19.9, -3.9, -18.4, 1.0], [-19.9, 1.0, -12, 2.6], [-25.2, 9.7, -18.4, 11.2], [-19.9, 2.6, -18.4, 9.7], [12, 6, 21, 7.5], [-6.9, 31.3, -2.0, 32.8], [-2.4, 8, -0.2, 32.8]]
+const KELLERPLAN := [[-6.5, -39.5, 14.5, -22.5], [2.4, -22.5, 5.6, -8.0], [-12, -8, 12, 8], [-19.9, -3.9, -18.4, 1.0], [-19.9, 1.0, -12, 2.6], [-25.2, 9.7, -18.4, 11.2], [-19.9, 2.6, -18.4, 9.7], [12, 6, 21, 7.5], [-6.9, 31.3, -2.0, 32.8], [-2.4, 8, -0.2, 32.8]]
 const TREPPEN := [[-19.2, -4.2, "K"], [-25.6, 10.4, "K"], [21.4, 6.8, "K"], [-7.3, 32.0, "K"], [7.1, 23.4, "L"], [-13.6, -23.4, "F"]]
 ## Bodenradar: laeuft mit Strom, solange jemand oben in der Kanzel ist
 func radar() -> bool: return strom and Netz.alle_figuren().any(func(f: Node3D) -> bool: return f.lebt and f.global_position.y > 8.0 and ort(f.global_position)[0] == "Tower")

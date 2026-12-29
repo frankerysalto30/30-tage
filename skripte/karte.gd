@@ -104,7 +104,7 @@ func _draw() -> void:
 	else: _schrift(Vector2(60, 66), "Lageplan", 34, hell)
 	draw_rect(Rect2(auf(-60, -60), Vector2(110, 51) * m), Color(0.55, 0.68, 0.8, 0.08))
 	if not klein: draw_string(s, auf(-14, -52), "Vorfeld", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, matt)
-	var eben := Welt.ORTE.filter(func(o: Array) -> bool: return not o[0] in ["Gepäckkeller", "Lounge"])
+	var eben := Welt.ORTE.filter(func(o: Array) -> bool: return not o[0] in ["Gepäckkeller", "Lounge", "Tiefgarage P2", "Wartungstunnel"])
 	for i in range(eben.size() - 1, -1, -1):
 		var o: Array = eben[i]; var b: AABB = o[1]; var q := Rect2(auf(b.position.x, b.position.z), Vector2(b.size.x, b.size.z) * m).grow(-2); var fremd: bool = o[3] != &"" and Netz.runde.revier_lebt(o[3])
 		draw_rect(q, Color("422a2e") if fremd else Color("203b4b"))
@@ -112,7 +112,7 @@ func _draw() -> void:
 		if sp.welt.frost(o[0]): draw_rect(q, Color(0.55, 0.78, 1.0, 0.22)); if not klein: draw_string(s, q.position + Vector2(6, q.size.y - 8), "zugefroren", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.65, 0.85, 1.0))
 	# Keller, Lounge und Kabine liegen darunter oder darueber
 	var hier: String = sp.welt.ort(sp.global_position)[0]; var tief := Color(0.45, 0.75, 1.0)
-	for r: Array in Welt.KELLERPLAN: draw_rect(Rect2(auf(r[0], r[1]), Vector2(r[2] - r[0], r[3] - r[1]) * m), Color(tief, 0.30 if hier == "Gepäckkeller" else (0.0 if klein else 0.07)))
+	for r: Array in Welt.KELLERPLAN: draw_rect(Rect2(auf(r[0], r[1]), Vector2(r[2] - r[0], r[3] - r[1]) * m), Color(tief, 0.30 if hier in ["Gepäckkeller", "Tiefgarage P2", "Wartungstunnel"] else (0.0 if klein else 0.07)))
 	for r: Array in Welt.TREPPEN: var p := auf(r[0], r[1]); draw_rect(Rect2(p - Vector2(9, 9), Vector2(18, 18)), Color(0.08, 0.16, 0.24)); draw_string(s, p + Vector2(-9, 6), r[2], HORIZONTAL_ALIGNMENT_CENTER, 18, 15, tief)
 	if not klein: draw_string(s, Vector2(60, 94), "K  Treppe in den Gepäckkeller     L  Treppe zur Lounge     F  Flugzeugkabine", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, tief)
 	for t: Tuer in get_tree().get_nodes_in_group("tuer"):

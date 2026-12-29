@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 23 – Wartungstunnel, Tiefgarage und neue Fundorte
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Nebenbereiche verbinden den Gepäckkeller mit P2. Feuerwache, Rumpfteil, Apotheke, VIP-Gepäck, Tresor und Polizeivorrat enthalten eigene Beute. Das erste Wegenetz entsteht beim Laden, spätere Umbauten bleiben asynchron.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 22 – Verletzungen behandeln und im Team helfen
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Blutung, Verstauchung, Bruch, Erfrierung und Infektion haben eigene Folgen. Rennen und Benutzen zieht Verletzte oder reicht dem Partner den gehaltenen Gegenstand, ein Verband heilt ihn. Mittelklick markiert Ziele. Gemeinsames Tragen wirkt als Nähebonus für Kanister und Batterie. Kleidung verändert die Farben der Mitspieler.

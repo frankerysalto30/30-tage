@@ -41,6 +41,9 @@ func _ready() -> void:
 	var terminal := preload("res://skripte/terminal.gd").new()
 	terminal.name = "Terminalspuren"
 	add_child(terminal)
+	var anbau := preload("res://skripte/nebenbereiche.gd").new()
+	anbau.name = "Nebenbereiche"
+	add_child(anbau)
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
@@ -374,6 +377,14 @@ func _backen() -> void:
 		for punkt in [Vector3(-0.25, 0, -0.25), Vector3(0.25, 0, -0.25), Vector3(0.25, 0, 0.25), Vector3(-0.25, 0, 0.25)]:
 			ecken.append(stuhl.to_global(punkt))
 		q.add_projected_obstruction(ecken, 0.0, 1.4, false)
+	# Das erste Netz gehört zum Laden. Beim schnellen Rundenwechsel darf kein
+	# Hintergrundauftrag aus der alten Szene noch auf diese zugreifen.
+	if not netz_fertig:
+		NavigationServer3D.bake_from_source_geometry_data(n, q)
+		$Wege.navigation_mesh = n
+		_backt = false
+		netz_fertig = true
+		return
 	NavigationServer3D.bake_from_source_geometry_data_async(n, q, func() -> void:
 		_backt = false; if is_inside_tree(): $Wege.navigation_mesh = n; netz_fertig = true)
 
