@@ -108,12 +108,12 @@ func _sieht(f: Node3D) -> float:
 	return clampf(1.25 - d / weite, 0.15, 1.0)
 func hoert(ort: Vector3, weite: float) -> void:
 	var d := global_position.distance_to(ort)
-	if zustand == Z.DUELL or d > weite or friedlich() or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
+	if aufgegeben or zustand == Z.DUELL or d > weite or friedlich() or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
 	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 33)): return
 	argwohn = maxf(argwohn, 0.5); suche(ort, weite > 25)
 ## Zieht fuer ein paar Stunden woanders hin (Ereignis "auszug")
 func frei_fuer_zug() -> bool:
-	return revier and rang != &"anfuehrer" and _heim.is_empty() and zustand in [Z.WACHT, Z.STREIFT] and not is_queued_for_deletion()
+	return not aufgegeben and not ruht and revier and rang != &"anfuehrer" and _heim.is_empty() and zustand in [Z.WACHT, Z.STREIFT] and not is_queued_for_deletion()
 
 func zum_lager(ort: Vector3, bis: float) -> void:
 	ausflug(ort, bis)
@@ -132,12 +132,17 @@ func ausflug(ziel: Vector3, bis: float) -> void:
 	if _heim.is_empty(): _heim = posten
 	posten = [ziel, ziel + Vector3(3, 0, 2), ziel - Vector3(3, 0, 1)]; _heim_ab = bis; zustand = Z.STREIFT; _warte = 0; _unterwegs = false
 func suche(ort: Vector3, schnell := false) -> void:
+	if aufgegeben: return
 	if zustand != Z.SUCHT and ahnungslos(): Netz.zeige("ruf", [str(name), 3])
 	zustand = Z.SUCHT; _letzter = ort; _warte = randf_range(5, 9); _unterwegs = schnell; _nav.target_position = ort
 
 func _wahrnehmen(dt: float) -> void:
 	_sicht_da = false; var beste := 0.0
-	if friedlich(): argwohn = 0; return
+	if aufgegeben or friedlich(): argwohn = 0; return
+	if ruht and ahnungslos():
+		for f in Netz.alle_figuren():
+			if f.global_position.distance_to(global_position) < 2 or f.laut > global_position.distance_to(f.global_position): ruht = false
+		if ruht: return
 	for f in Netz.alle_figuren():
 		if not f.lebt or f.liegt: continue
 		var s := _sieht(f)
@@ -154,8 +159,8 @@ var _warnung := 0.0
 var _gewarnt := false
 func _warne(zeit: float) -> void: _gewarnt = true; _warnung = zeit; zustand = Z.KAEMPFT; _pause = randf_range(0.3, 0.9)
 func _alarm() -> void:
-	if friedlich(): return
-	var warnen: bool = gruppe == &"security" and revier and not _gewarnt and leben >= GRUPPEN[gruppe].leben * _r.get("leben", 1.0) - 0.1 and _ziel != null and is_instance_valid(_ziel) and global_position.distance_to(_ziel.global_position) > 3.5
+	if aufgegeben or friedlich(): return
+	var warnen: bool = gruppe == &"security" and revier and not verrat and not _gewarnt and leben >= GRUPPEN[gruppe].leben * _r.get("leben", 1.0) - 0.1 and _ziel != null and is_instance_valid(_ziel) and global_position.distance_to(_ziel.global_position) > 3.5
 	zustand = Z.KAEMPFT; _pause = randf_range(0.3, 0.7); Netz.zeige("ruf", [str(name), 1 + variante % 2])
 	if warnen:
 		_warne(WARNZEIT); Netz.melde("Security: „Halt! Hier ist Schluss. Umdrehen, sofort!“")
@@ -167,38 +172,55 @@ func _alarm() -> void:
 func _physics_process(dt: float) -> void:
 	if not Netz.host(): _folge(dt); return
 	if not Netz.runde.laeuft or not Netz.runde.netz_fertig or Netz.runde.vorbei: return
+	plan_in -= dt
+	rast -= dt
+	ausweichzeit -= dt
+	if plan_in <= 0:
+		plan_in = randf_range(1.7, 2.4)
+		dienst(Netz.runde.get_node("Welt").stunde)
+		if zustand == Z.KAEMPFT and ist_schuetze() and is_instance_valid(_ziel) and _warnung <= 0 and _sicht_da and _ziel.global_position.distance_to(global_position) > 6:
+			deckung(_ziel.global_position - global_position)
 	_denk -= dt
 	if _denk <= 0: _denk = 0.15; _wahrnehmen(0.15); if _heim and Netz.runde.get_node("Welt").stunde > _heim_ab: zurueck()
 	var tempo := 0.0; var schau := Vector3.ZERO; _pause -= dt; geduckt = false
-	match zustand:
-		Z.WACHT:
-			if _warte > 0: _warte -= dt
-			else: _warte = randf_range(4, 9); rotation.y += randf_range(-0.9, 0.9)
-		Z.STREIFT:
-			if _warte > 0: _warte -= dt
-			elif _nav.is_navigation_finished() or not _unterwegs:
-				if _unterwegs: _warte = randf_range(3, 10); _unterwegs = false
-				else: _nav.target_position = posten[randi() % posten.size()] + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)); _unterwegs = true
+	if aufgegeben:
+		geduckt = true
+	elif zustand in [Z.WACHT, Z.STREIFT] and (ruht or rast > 0 or is_instance_valid(dienstziel)):
+		if rast > 0: geduckt = true
+		elif not ruht:
+			_nav.target_position = dienstziel.global_position
+			if global_position.distance_to(dienstziel.global_position) < 1.8: versorge(Netz.runde.get_node("Welt").stunde)
 			else: tempo = GEHT
-		Z.SUCHT:
-			if _nav.is_navigation_finished() or global_position.distance_to(_letzter) < 1.2:
-				_warte -= dt; schau = -global_basis.z.rotated(Vector3.UP, sin(_warte * 1.3) * 0.05); _unterwegs = false
-				if _warte <= 0:
-					if revier: zustand = Z.STREIFT; argwohn = 0.2; _unterwegs = false; _gewarnt = false
-					else: _weiter()
-			else: tempo = LAEUFT * 0.8 if _unterwegs else GEHT * 1.5
-		Z.DUELL:
-			var aktion := _duell(dt)
-			tempo = aktion[0]
-			schau = aktion[1]
-		Z.KAEMPFT: var a := _kampf(dt); tempo = a[0]; schau = a[1]
-		Z.FLIEHT:
-			tempo = LAEUFT * 1.05
-			if _nav.is_navigation_finished() or _warte < 0: zustand = Z.WACHT; leben = maxf(leben, 30); argwohn = 0; _warte = 8; if not revier: Netz.entferne(self); return
-			_warte -= dt
-		Z.BETAEUBT:
-			_lahm -= dt
-			if _lahm <= 0: zustand = Z.SUCHT; argwohn = 0.8; suche(_letzter, true)
+	else:
+		match zustand:
+			Z.WACHT:
+				if _warte > 0: _warte -= dt
+				else: _warte = randf_range(4, 9); rotation.y += randf_range(-0.9, 0.9)
+			Z.STREIFT:
+				if _warte > 0: _warte -= dt
+				elif _nav.is_navigation_finished() or not _unterwegs:
+					if _unterwegs: _warte = randf_range(3, 10); _unterwegs = false
+					else: _nav.target_position = posten[randi() % posten.size()] + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)); _unterwegs = true
+				else: tempo = GEHT
+			Z.SUCHT:
+				if _nav.is_navigation_finished() or global_position.distance_to(_letzter) < 1.2:
+					_warte -= dt; schau = -global_basis.z.rotated(Vector3.UP, sin(_warte * 1.3) * 0.05); _unterwegs = false
+					if _warte <= 0:
+						if revier: zustand = Z.STREIFT; argwohn = 0.2; _unterwegs = false; _gewarnt = false
+						else: _weiter()
+				else: tempo = LAEUFT * 0.8 if _unterwegs else GEHT * 1.5
+			Z.DUELL:
+				var aktion := _duell(dt)
+				tempo = aktion[0]
+				schau = aktion[1]
+			Z.KAEMPFT: var a := _kampf(dt); tempo = a[0]; schau = a[1]
+			Z.FLIEHT:
+				tempo = LAEUFT * 1.05
+				if _nav.is_navigation_finished() or _warte < 0: zustand = Z.WACHT; leben = maxf(leben, 30); argwohn = 0; _warte = 8; if not revier: Netz.entferne(self); return
+				_warte -= dt
+			Z.BETAEUBT:
+				_lahm -= dt
+				if _lahm <= 0: zustand = Z.SUCHT; argwohn = 0.8; suche(_letzter, true)
 	tempo *= _r.get("tempo", 1.0); _hindernis(dt)
 	var ziel := Vector3.ZERO
 	if tempo > 0 and not _nav.is_navigation_finished():
@@ -336,6 +358,9 @@ func _kampf(dt: float) -> Array:
 		if _sicht_da and _pause <= 0:
 			_pause = w.dauer * randf_range(1.6, 2.6) if _salve > 0 else randf_range(1.0, 2.1); _salve = _salve - 1 if _salve > 0 else (randi_range(1, 3) if not w.get("auto", false) else randi_range(3, 6))
 			if d < w.weite: _feuere(w, d)
+		if ausweichzeit > 0:
+			_nav.target_position = zielpunkt
+			return [LAEUFT if global_position.distance_to(zielpunkt) > 0.6 else 0.0, zu]
 		if waffe == &"taser" and d > 5.5 or d > 15 or not _sicht_da: _nav.target_position = _letzter; return [LAEUFT if d > 9 else GEHT * 1.6, zu if _sicht_da else Vector3.ZERO]
 		if d < 4.5 and waffe != &"taser": _nav.target_position = global_position - zu.normalized() * 3; return [GEHT * 1.7, zu]
 		_nav.target_position = global_position + zu.normalized().cross(Vector3.UP) * _seite * 2.5
@@ -370,12 +395,21 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 	if not kopf: schaden *= _r.get("panzer", 0.72 if gruppe == &"security" else 1.0)
 	if rang in [&"brecher", &"anfuehrer"] and lahm < 6: lahm *= 0.4   # so leicht bringt die nichts aus dem Tritt
 	if id > 0 and gruppe == Tausch.FREMD and revier: Netz.runde.bruch()
+	if id > 0: verrat = true
+	ruht = false
+	aufgegeben = false
 	_gewarnt = true; _warnung = 0; for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.gruppe == gruppe: g._warnung = 0
 	leben -= schaden; velocity += Vector3(richtung.x, 0, richtung.z).normalized() * (2.6 if nah else 1.0); _g.treffer(); _hieb = -1 if lahm > 0.3 else _hieb; _pause = maxf(_pause, lahm)
 	if leben <= 0: _stirbt(id); return
 	Netz.zeige("ruf", [str(name), 0]); argwohn = 1; _letzter = global_position - richtung * 4
 	for f in Netz.alle_figuren(): if (f.id if f is Mitspieler else 1) == id: _ziel = f; _letzter = f.global_position
 	if lahm > 1: zustand = Z.BETAEUBT; _lahm = lahm; _g.schlaeft = lahm > 3; return
+	if id > 0 and gruppe == &"gestrandete" and rang == &"" and leben < 13 and randf() < 0.45:
+		aufgegeben = true
+		zustand = Z.WACHT
+		argwohn = 0
+		Netz.melde("Gestrandeter: „Ich gebe auf!“")
+		return
 	if rang != &"anfuehrer" and leben < GRUPPEN[gruppe].leben * 0.35 and randf() > GRUPPEN[gruppe].mut: zustand = Z.FLIEHT; _warte = 14; _nav.target_position = _start; return
 	if id == 0: suche(global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))
 	elif zustand != Z.BETAEUBT: _alarm(); _blind = 0
@@ -398,7 +432,7 @@ func _stirbt(id: int) -> void:
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)
 
 # ---------- Zeigen und Netz ----------
-func zeichen() -> int: return (256 if _g.verletzt else 0) | (1 if geduckt else 0) | (2 if zustand in [Z.KAEMPFT, Z.DUELL] and ist_schuetze() else 0) | (4 if zustand == Z.BETAEUBT and _g.schlaeft else 0) | (8 if ahnungslos() else 0) | (roundi(argwohn * 15) << 4)
+func zeichen() -> int: return (256 if _g.verletzt else 0) | (1 if geduckt else 0) | (2 if zustand in [Z.KAEMPFT, Z.DUELL] and ist_schuetze() else 0) | (4 if _g.schlaeft else 0) | (8 if ahnungslos() else 0) | (roundi(argwohn * 15) << 4)
 func lage(e: Array) -> void:
 	if _netzlage.is_empty(): global_position = e[1]
 	_netzlage = e; var f: int = e[3]; geduckt = f & 1; _g.schlaeft = f & 4; zustand = Z.WACHT if f & 8 else Z.KAEMPFT; argwohn = ((f >> 4) & 15) / 15.0; _g.verletzt = (f & 256) != 0; velocity = e[4]
@@ -407,7 +441,7 @@ func _folge(dt: float) -> void:
 	global_position = global_position.lerp(_netzlage[1], 1 - exp(-9 * dt)); rotation.y = lerp_angle(rotation.y, _netzlage[2], 1 - exp(-9 * dt)); _zeigen(dt)
 func _zeigen(dt: float) -> void:
 	if Netz.host(): _g.verletzt = leben < GRUPPEN[gruppe].leben * _r.get("leben", 1.0) * 0.4
-	if Netz.host() and zustand != Z.BETAEUBT: _g.schlaeft = false
+	if Netz.host() and zustand != Z.BETAEUBT: _g.schlaeft = ruht and ahnungslos() and not aufgegeben
 	_g.tempo = Vector3(velocity.x, 0, velocity.z); _g.ducken = move_toward(_g.ducken, 1.0 if geduckt else 0.0, dt * 4); _g.zielen = zustand in [Z.KAEMPFT, Z.DUELL]
 	if _ziel and is_instance_valid(_ziel) and zustand == Z.KAEMPFT: _g.neigung = lerpf(_g.neigung, clampf((_ziel.global_position.y - global_position.y) / maxf(global_position.distance_to(_ziel.global_position), 1), -0.5, 0.5), 0.1)
 	var h := 1.15 if geduckt else 1.8; (_form.shape as CapsuleShape3D).height = h; _form.position.y = h / 2
@@ -418,5 +452,82 @@ func muendung() -> Vector3: return _g.muendung()
 func schlag(d: float) -> void: _g.schlag(d)
 func treffer() -> void: _g.treffer()
 
-func merken() -> Dictionary: return {"leben": leben, "ort": global_position, "start": _start, "mehr": mehr.duplicate()}
-func erinnern(d: Dictionary) -> void: leben = d.leben; global_position = d.ort; _start = d.start; mehr = d.get("mehr", mehr).duplicate()
+func merken() -> Dictionary: return {"verrat": verrat, "aufgabe": aufgegeben, "mahlzeit": mahlzeit, "hilfe_ab": hilfe_ab, "leben": leben, "ort": global_position, "start": _start, "mehr": mehr.duplicate()}
+func erinnern(d: Dictionary) -> void:
+	verrat = d.get("verrat", false)
+	aufgegeben = d.get("aufgabe", false)
+	mahlzeit = d.get("mahlzeit", -1)
+	hilfe_ab = d.get("hilfe_ab", 0.0)
+	leben = d.leben; global_position = d.ort; _start = d.start; mehr = d.get("mehr", mehr).duplicate()
+
+# Dienstplan und Erinnerungen liegen beim Host. Nur sichtbare Posen gehen übers Netz.
+var verrat := false
+var aufgegeben := false
+var ruht := false
+var mahlzeit := -1
+var hilfe_ab := 0.0
+var plan_in := 0.0
+var ausweichzeit := 0.0
+var zielpunkt := Vector3.ZERO
+var dienstziel: Node3D
+var rast := 0.0
+
+func dienst(stunde: float) -> void:
+	ruht = false
+	dienstziel = null
+	if _warte > 0 or not revier or zustand not in [Z.WACHT, Z.STREIFT] or _heim or argwohn > 0.2 or aufgegeben: return
+	var schicht := posmod(hash(str(name)), 3)
+	var u := fmod(stunde, 24)
+	if rang == &"" and u < 6 and int(u / 2) == schicht:
+		ruht = true
+		return
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+		if g == self or g.gruppe != gruppe or g.aufgegeben or g.hilfe_ab > stunde or g.leben > GRUPPEN[gruppe].leben * 0.5: continue
+		if global_position.distance_to(g.global_position) > 10 or not freie_sicht(g): continue
+		dienstziel = g
+		return
+	if u < 11 + schicht or mahlzeit == int(stunde / 24): return
+	for k: Kiste in get_tree().get_nodes_in_group("lager"):
+		if k.lager != gruppe or k.offen or k.inhalt.size() < 2: continue
+		if global_position.distance_to(k.global_position) > 28: continue
+		for a in k.inhalt:
+			if Beute.daten(a).get("wirkung", {}).get("satt", 0) >= 15:
+				dienstziel = k
+				return
+
+func versorge(stunde: float) -> void:
+	if dienstziel is Gegner:
+		var g := dienstziel as Gegner
+		if g.hilfe_ab > stunde or not freie_sicht(g): return
+		g.leben = minf(GRUPPEN[gruppe].leben, g.leben + 16)
+		g.hilfe_ab = stunde + 12
+	elif dienstziel is Kiste:
+		var k := dienstziel as Kiste
+		if k.offen or k.inhalt.size() < 2: return
+		for a in k.inhalt:
+			if Beute.daten(a).get("wirkung", {}).get("satt", 0) < 15: continue
+			k.inhalt.erase(a)
+			k.geaendert.emit()
+			Netz.stand(k)
+			mahlzeit = int(stunde / 24)
+			leben = minf(GRUPPEN[gruppe].leben * _r.get("leben", 1.0), leben + 8)
+			break
+	rast = 2.4
+	dienstziel = null
+
+func deckung(zu: Vector3) -> void:
+	var quer := zu.normalized().cross(Vector3.UP)
+	var auge := _ziel.global_position + Vector3.UP * 1.4
+	for seite: float in [_seite, -_seite]:
+		var punkt := global_position + quer * seite * 3.2
+		var raum := get_world_3d().direct_space_state
+		if raum.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP, punkt + Vector3.UP, 1)): continue
+		if raum.intersect_ray(PhysicsRayQueryParameters3D.create(auge, punkt + Vector3.UP * 0.8, 1)):
+			zielpunkt = punkt
+			ausweichzeit = 1.9
+			return
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+		if g != self and g.gruppe == gruppe and g.zustand == Z.KAEMPFT and g._ziel == _ziel:
+			zielpunkt = global_position + quer * _seite * 4 + zu.normalized() * 1.5
+			ausweichzeit = 1.6
+			return

@@ -7,6 +7,20 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var gast = load("res://skripte/gegner.gd").new()
+	gast.name = "Nachtwache"
+	gast.einrichten(&"arbeiter", {"posten": [Vector3.ZERO]})
+	r.add_child(gast)
+	gast.set_physics_process(false)
+	gast.dienst(posmod(hash(str(gast.name)), 3) * 2.0 + 0.1)
+	ok(gast.ruht and not gast.frei_fuer_zug(), "Nachtwache ruht nur in ihrer Schicht")
+	gast.verrat = true
+	gast.aufgegeben = true
+	var erinnerung = gast.merken()
+	gast.verrat = false
+	gast.erinnern(erinnerung)
+	ok(gast.verrat and gast.aufgegeben and not gast.frei_fuer_zug(), "Erinnerung und Aufgabe bleiben erhalten")
+	gast.free()
 	ok(sp.beine.modell == "mensch_spieler" and not sp.beine.visible, "Eigene Beine nur beim Hinuntersehen")
 	sp.haende.ding(&"wasser")
 	sp.haende.aktion = 1.0
