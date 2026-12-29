@@ -7,6 +7,7 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	ok(r.get_node("Ankunft").status.size() == 2 and not r.get_node("Schilder/SchildKasten").visible, "Gepäckanzeige ersetzt altes Schild")
 	var anzeige26 = r.get_node("Bildzeit")
 	ok(not anzeige26.is_processing(), "Messung ohne F8 inaktiv")
 	anzeige26._process(0.016)

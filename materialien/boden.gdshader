@@ -14,12 +14,22 @@ void fragment() {
 	float fein = texture(rauschen, welt.xz / 1.7).b;
 	vec3 o = texture(orm, uv).rgb;
 	float d = length((welt.xz - loch.xz) * vec2(0.8, 1.0));
-	float fenster = smoothstep(4.5, 0.0, welt.z + 9.0);
-	float sn = smoothstep(0.42, 0.62, r.r * 0.55 + fein * 0.35 + smoothstep(6.0, 0.8, d) * 0.55 + fenster * 0.22 - 0.18);
-	float nass = smoothstep(0.50, 0.62, r.g * 0.8 + fenster * 0.2 + smoothstep(9.0, 2.0, d) * 0.18);
+	float fenster = (1.0 - smoothstep(0.0, 4.5, welt.z + 9.0));
+	float sn = smoothstep(0.42, 0.62, r.r * 0.55 + fein * 0.35 + (1.0 - smoothstep(0.8, 6.0, d)) * 0.55 + fenster * 0.22 - 0.18);
+	float nass = smoothstep(0.50, 0.62, r.g * 0.8 + fenster * 0.2 + (1.0 - smoothstep(2.0, 9.0, d)) * 0.18);
 	float dreck = smoothstep(0.45, 0.75, r.r);
 	vec3 c = texture(farbe, uv).rgb;
 	c *= mix(1.0, 0.72, dreck) * mix(1.0, 0.6, nass);
+	// Eingelassene Markierung um das Gepäckband, ohne zusätzliche Flächen.
+	vec2 lokal = welt.xz - vec2(-0.6, 0.6);
+	float rand = length(vec2(max(abs(lokal.x) - 3.5, 0.0), lokal.y)) - 2.14;
+	float aa = max(fwidth(rand), 0.002);
+	float linie = 1.0 - smoothstep(0.045-aa, 0.045+aa, abs(rand-0.42));
+	float strich = 1.0 - smoothstep(0.013-aa, 0.013+aa, abs(rand-0.57));
+	float halle = 1.0 - step(0.2, abs(welt.y));
+	float abrieb = smoothstep(0.17, 0.56, fein + 0.22*r.r);
+	c *= mix(1.0, 0.42+0.58*smoothstep(-0.04, 0.34, rand), halle);
+	c = mix(c, vec3(0.68,0.34,0.055), max(linie,strich)*abrieb*halle);
 	float rauh = mix(clamp(o.g + dreck * 0.22 + 0.08, 0.0, 1.0), 0.06, nass);
 	ALBEDO = mix(c, texture(schnee, welt.xz / 1.5).rgb, sn);
 	ROUGHNESS = mix(rauh, 0.85, sn);

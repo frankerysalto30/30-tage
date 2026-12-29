@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 27 – Gepäckausgabe mit beleuchtetem Bandschild und Bodenmarkierung
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Band 01 hat ein beidseitiges Leuchtschild, Licht an den Stützen und abgenutzte Sicherheitslinien. Vergleichsbilder stehen unter docs/bilder/v27_vorher.jpg und v27_nachher.jpg.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 26 – Dachflächen trennen und Bildzeiten messen
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - F8 zeigt Bildzeiten, Physik und Zeichenaufrufe. Vier Dachkanten sind entkoppelt, der Materialbedarf wird zwischengespeichert. Späte Berechnungen des Wegenetzes prüfen die aktive Szene.

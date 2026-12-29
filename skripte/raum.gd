@@ -53,6 +53,9 @@ func _ready() -> void:
 	var terminal := preload("res://skripte/terminal.gd").new()
 	terminal.name = "Terminalspuren"
 	add_child(terminal)
+	var ankunft := preload("res://skripte/ankunft.gd").new()
+	ankunft.name = "Ankunft"
+	add_child(ankunft)
 	var anbau := preload("res://skripte/nebenbereiche.gd").new()
 	anbau.name = "Nebenbereiche"
 	add_child(anbau)
