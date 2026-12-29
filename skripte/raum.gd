@@ -486,6 +486,9 @@ func zeige_schuss(wer: Variant, waffe: StringName, enden: Array, leise := false)
 		var f: Node = _figur(wer) if wer is int else get_node_or_null("Dynamik/" + str(wer))
 		if f == null: return
 		f.rueckstoss(); von = f.muendung(); _klang(von, ton, -6.0 if waffe == &"taser" or leise else 4.0, 14.0)
+	if waffe not in [&"armbrust", &"taser"] and not enden.is_empty():
+		var richtung: Vector3 = (enden[0][0] - von).normalized()
+		preload("res://skripte/huelse.gd").auswurf(self, von, richtung, waffe)
 	if leise:
 		_strich(von, enden[0][0], Color(0.6, 0.55, 0.5), 0.06)
 		if enden[0][2]: _wolke(enden[0][0], Vector3.UP, Color(0.20, 0.012, 0.01), 10, 1.2)

@@ -60,6 +60,8 @@ var pflege := false
 var aktion := 0.0
 var wechsel: MeshInstance3D
 
+var pruefen := 0.0
+var kaelte := 0.0
 var griffzeit := 0.0
 var klinke := false
 var anteil := 0.0
@@ -70,6 +72,7 @@ func anfassen(tuer: bool) -> void:
 	griffzeit = 1.0
 
 func _process(dt: float) -> void:
+	pruefen = maxf(0, pruefen - dt / 1.65)
 	griffzeit = maxf(0, griffzeit - dt / (0.54 if klinke else 0.41))
 	var alt := anteil
 	var ziel := 1.0 if verband > 0 else sin(PI * griffzeit)
@@ -154,6 +157,7 @@ func _zeichne() -> void:
 	if fernrohr(): visible = false; return
 	var z := smoothstep(0, 1, _ziel); var ruhig := 1.0 - z * 0.85
 	var schwing := Vector3(sin(_phase) * 0.012, -absf(sin(_phase)) * 0.010, 0) * gehen * ruhig + Vector3(sin(t * 0.9) * 0.0025, sin(t * 1.7) * 0.003, 0) * ruhig
+	schwing += Vector3(sin(41*t), sin(33*t), 0) * kaelte * 0.003 * ruhig
 	schwing.y -= gehen * ruhig * (last * 0.009 * absf(sin(_phase)) + (maxf(sin(_phase), 0) * 0.025 if hinkt else 0.0))
 	var o := AUGE + schwing + Vector3(_traeg.x, _traeg.y, 0) * ruhig + Vector3(0, -0.30 * (1 - smoothstep(0, 1, _hoch)), 0)
 	o.y -= 0.42 * smoothstep(0, 1, _senken)
@@ -183,6 +187,10 @@ func _zeichne() -> void:
 		lage = lage * Transform3D(Basis(Vector3.RIGHT, -_rueck * 0.09 * d.get("stoss", 1.0)), Vector3(0, 0, -_rueck * 0.045))
 		lage = lage.interpolate_with(Transform3D(Basis(Vector3.UP, 0.75) * Basis(Vector3.RIGHT, 0.45), Vector3(-0.10, -0.24, 0.26 if halt == "gewehr" else 0.32)), smoothstep(0, 1, _renn))
 		if eng > 0: lage = lage.interpolate_with(Transform3D(Basis(Vector3.RIGHT, -0.9), Vector3(-0.10, -0.24, 0.12)), eng)
+	if pruefen > 0 and laden < 0:
+		var bogen := smoothstep(0, 0.24, pruefen) * (1 - smoothstep(0.75, 1, pruefen))
+		var dreh := Basis(Vector3.UP, 0.56) * Basis(Vector3.BACK, 0.48 + 0.19 * cos(pruefen * TAU))
+		lage = lage.interpolate_with(Transform3D(dreh, Vector3(-0.14, -0.12, 0.30)), bogen * (1 - eng))
 	var links_weg := 0.0
 	if laden >= 0:
 		var k := smoothstep(0, 0.15, laden) * (1 - smoothstep(0.85, 1, laden)); links_weg = smoothstep(0.12, 0.3, laden) * (1 - smoothstep(0.5, 0.68, laden))

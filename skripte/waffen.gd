@@ -52,3 +52,14 @@ static func werte(a: StringName, dran: Array = []) -> Dictionary:
 		if u.has("zoom"): d["zoom"] = d.get("zoom", 12.0) + u.zoom
 		if u.has("leise"): d["leise"] = true
 	return d
+
+static func ladefaktor(art: StringName, rest: int) -> float:
+	return 0.81 if rest > 0 and art in [&"mp", &"pistole", &"sturmgewehr"] else 1.0
+
+static func impuls(art: StringName, nr: int) -> Vector2:
+	match art:
+		&"mp": return Vector2(sin(nr * 1.3) * 0.46, minf(0.52 + nr * 0.03, 0.8))
+		&"sturmgewehr": return Vector2(0.28 * cos(nr * 0.72) - 0.12, 0.78)
+		&"schrotflinte": return Vector2(0.16, 0.95)
+		&"jagdgewehr": return Vector2(-0.09, 0.89)
+	return Vector2(randf_range(-0.18, 0.18), 0.65)

@@ -38,6 +38,7 @@ var gesperrt: Array = []        # gemerkte Dinge: werden nie mit eingelagert
 var laut := 0.0                 # Hoerweite der eigenen Schritte
 var betaeubt := 0.0
 var _abkling := 0.0
+var _serie := 0
 var _laden := -1.0
 var _treffer_in := -1.0
 var _streu := 0.0
@@ -497,7 +498,7 @@ func nimm_waffe(a: StringName) -> void:
 	if a != &"" and not inventar.hat(a): a = &""
 	in_hand = &""; haende.ding(&""); platz = leiste.find(a) if a != &"" else -1
 	if a == waffe: return
-	waffe = a; _laden = -1; haende.waffe(a); _abkling = 0.35; _treffer_in = -1; ton("nehmen", -16)
+	_serie = 0; haende.pruefen = 0; waffe = a; _laden = -1; haende.waffe(a); _abkling = 0.35; _treffer_in = -1; ton("nehmen", -16)
 	if a != &"": guertel[Waffen.platz(a)] = a
 func _einstecken(a: StringName) -> void:
 	_leiste_neu(a); if not Waffen.ist_waffe(a): return
@@ -517,6 +518,13 @@ func nachladen() -> void:
 	_laden = 0.0; ton("laden", -8)
 
 func _kaempfen(dt: float) -> void:
+	if _abkling < -0.24: _serie = 0
+	haende.kaelte = clampf((25 - zustand.waerme) / 25.0, 0, 1)
+	if not bedienbar or liegt or _rennt or _hilfe > 0 or _laden >= 0 or zielt() or Input.is_action_pressed("angriff") or _halten > 0:
+		haende.pruefen = 0
+	elif Input.is_action_just_pressed("pruefen") and Waffen.ist_schuss(waffe) and _abkling <= 0:
+		haende.pruefen = 1.0
+		ton("stoff", -21)
 	haende.verband = _hilfe
 	haende.hilft = _hilfe > 0 or _blickpause > 0
 	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
@@ -528,8 +536,8 @@ func _kaempfen(dt: float) -> void:
 	haende.eng = move_toward(haende.eng, 1.0 if d.halt == "gewehr" and get_world_3d().direct_space_state.intersect_ray(wand) else 0.0, dt * 6)
 	if _laden >= 0:
 		var vorher := _laden
-		_laden += dt / (d.laden * kr("laden"))
-		if vorher < 0.72 and _laden >= 0.72 and magazin.get(waffe, 0) == 0 and waffe not in [&"armbrust", &"schrotflinte"]:
+		_laden += dt / (d.laden * kr("laden") * Waffen.ladefaktor(waffe, magazin.get(waffe, 0)))
+		if vorher < 0.72 and _laden >= 0.72 and magazin.get(waffe, 0) == 0 and waffe not in [&"armbrust", &"schrotflinte", &"taser"]:
 			ton("verschluss", -13, 0.04)
 		if _laden >= 1:
 			_laden = -1; var n: int = mini(d.magazin - magazin.get(waffe, 0), patronen[d.munition]); patronen[d.munition] -= n; magazin[waffe] = magazin.get(waffe, 0) + n
@@ -601,7 +609,9 @@ func schiesse(a: StringName, d: Dictionary) -> void:
 	for g: Node in schaden: Netz.bitte(g, "treffer", [schaden[g][0], -kamera.global_basis.z, schaden[g][1], d.get("betaeubt", 0.35), false]); hud.treffer(schaden[g][1])
 	Netz.zeige("schuss", [Netz.id(), a, enden, d.has("leise")]); Netz.bitte(Netz.runde, "laerm", [global_position, d.laerm])
 	_streu = minf(_streu + d.stoss * 0.55, 3.0); var st: float = d.stoss * (0.7 if zielt() else 1.0)
-	_blick += Vector2(randf_range(-0.4, 0.4), 0.7) * 0.011 * st; _ruettel += Vector2(randf_range(-0.4, 0.4), 1) * 0.012 * st
+	_blick += Waffen.impuls(a, _serie) * 0.011 * st * (0.82 if geduckt() else 1.0)
+	_serie += 1
+	_ruettel += Vector2(randf_range(-0.4, 0.4), 1) * 0.012 * st
 	if a == &"schrotflinte" and magazin[a] > 0: get_tree().create_timer(0.35).timeout.connect(func() -> void: ton("pumpen", -10))
 
 # ---- Ueberleben ----

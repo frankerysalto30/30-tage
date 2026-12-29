@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 30 – Feuerstöße, Hülsen und Magazinwechsel
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Jede Waffenklasse reagiert anders. K dreht die Waffe zum Prüfen. Teilvolle Wechselmagazine laden schneller nach, Kälte bewegt die Hände. Lokale Hülsen verschwinden nach kurzer Zeit.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 29 – Greifen, Helfen und sichtbares Gepäck
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Die linke Hand greift beim Benutzen vor und drückt Türklinken herunter. Beim Helfen geht der Partner in die Hocke. Der aufgesetzte Rucksack folgt dem Brustkorb.

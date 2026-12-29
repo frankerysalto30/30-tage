@@ -28,7 +28,7 @@ var _werk := {}               # Tasten ab Werk
 var name_ := "Spieler"        # so sehen dich die Mitspieler
 
 func _enter_tree() -> void:
-	for t: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["springen", KEY_SPACE], ["rennen", KEY_SHIFT], ["ducken", KEY_CTRL, KEY_C], ["benutzen", KEY_E], ["lampe", KEY_F], ["rucksack", KEY_TAB, KEY_I], ["pause", KEY_ESCAPE], ["alles", KEY_R], ["zerlegen", KEY_X], ["bauen", KEY_B], ["plan", KEY_M], ["platz1", KEY_1], ["platz2", KEY_2], ["platz3", KEY_3], ["platz4", KEY_4], ["platz5", KEY_5], ["platz6", KEY_6], ["platz7", KEY_7], ["platz8", KEY_8], ["platz9", KEY_9], ["platz10", KEY_0], ["weglegen", KEY_G], ["haende_frei", KEY_H], ["herstellen", KEY_N], ["fernglas", KEY_V], ["einlagern", KEY_Q], ["auftraege", KEY_J], ["wahl", KEY_T]]:
+	for t: Array in [["vor", KEY_W, KEY_UP], ["zurueck", KEY_S, KEY_DOWN], ["links", KEY_A, KEY_LEFT], ["rechts", KEY_D, KEY_RIGHT], ["springen", KEY_SPACE], ["rennen", KEY_SHIFT], ["ducken", KEY_CTRL, KEY_C], ["benutzen", KEY_E], ["lampe", KEY_F], ["rucksack", KEY_TAB, KEY_I], ["pause", KEY_ESCAPE], ["alles", KEY_R], ["zerlegen", KEY_X], ["bauen", KEY_B], ["plan", KEY_M], ["platz1", KEY_1], ["platz2", KEY_2], ["platz3", KEY_3], ["platz4", KEY_4], ["platz5", KEY_5], ["platz6", KEY_6], ["platz7", KEY_7], ["platz8", KEY_8], ["platz9", KEY_9], ["platz10", KEY_0], ["weglegen", KEY_G], ["haende_frei", KEY_H], ["herstellen", KEY_N], ["fernglas", KEY_V], ["einlagern", KEY_Q], ["auftraege", KEY_J], ["wahl", KEY_T], ["pruefen", KEY_K]]:
 		InputMap.add_action(t[0])
 		for i in range(1, t.size()):
 			var e := InputEventKey.new(); e.physical_keycode = t[i]; InputMap.action_add_event(t[0], e)
