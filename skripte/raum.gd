@@ -23,6 +23,15 @@ func _flaechen_trennen() -> void:
 	platte.size.y = 18.75
 	platte.center_offset.z = -0.225
 	boden.mesh = platte
+	# Sich überdeckende Dachkanten sichtbar trennen, ohne Kollisionskörper zu verschieben.
+	var abstand := 0.0
+	for pfad in ["Gates/Dach", "Ladenzeile/Dach", "Frachthalle/Dach", "Dienstgang/Dach"]:
+		var dach := get_node(pfad) as MeshInstance3D
+		if not dach or not dach.mesh is BoxMesh: continue
+		abstand += 0.012
+		var schale := dach.mesh.duplicate() as BoxMesh
+		schale.size += Vector3(abstand, abstand, abstand)
+		dach.mesh = schale
 	for m in $Waende.get_children():
 		if not m is MeshInstance3D or not m.mesh is BoxMesh: continue
 		var zugabe := 0.0
@@ -38,6 +47,9 @@ func _flaechen_trennen() -> void:
 
 func _ready() -> void:
 	_flaechen_trennen()
+	var messung := preload("res://skripte/bildzeit.gd").new()
+	messung.name = "Bildzeit"
+	add_child(messung)
 	var terminal := preload("res://skripte/terminal.gd").new()
 	terminal.name = "Terminalspuren"
 	add_child(terminal)
@@ -428,8 +440,12 @@ func _backen() -> void:
 		_backt = false
 		netz_fertig = true
 		return
-	NavigationServer3D.bake_from_source_geometry_data_async(n, q, func() -> void:
-		_backt = false; if is_inside_tree(): $Wege.navigation_mesh = n; netz_fertig = true)
+	NavigationServer3D.bake_from_source_geometry_data_async(n, q, _wege_fertig.bind(n))
+
+func _wege_fertig(n: NavigationMesh) -> void:
+	_backt = false
+	if not is_inside_tree() or is_queued_for_deletion() or Netz.runde != self: return
+	$Wege.navigation_mesh = n
 
 # ---------- Geraeusche, die Gegner hoeren ----------
 func host_laerm(_id: int, ort: Vector3, weite: float) -> void: laerm(ort, weite)

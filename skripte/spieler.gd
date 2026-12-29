@@ -257,6 +257,9 @@ func _physics_process(dt: float) -> void:
 func _hunger() -> void: zustand.hunger = {10: 0.75, 30: 0.5}.get(Netz.tage, 1.0) * kr("hunger") * float(welt.regel("hunger", 1.0))
 func geduckt() -> bool: return form.shape.height < 1.5
 ## Was die anderen von mir sehen
+var _material_bis := 0
+var _materialtext := ""
+var _materialart := &""
 func lage() -> Array:
 	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0) | (64 if zustand.gesundheit < 40 else 0)
 	if zustand.auf(&"jacke") != &"": f |= 128
@@ -271,7 +274,11 @@ func lage() -> Array:
 		daten.append(roundi(_hilfe * 100))
 	if bauen.vorgemerkt != &"":
 		while daten.size() < 8: daten.append(0)
-		daten.append(bauen.titel() + " · " + bauen.sammelziel())
+		if _materialart != bauen.vorgemerkt or Time.get_ticks_msec() >= _material_bis:
+			_materialart = bauen.vorgemerkt
+			_materialtext = bauen.titel() + " · " + bauen.sammelziel()
+			_material_bis = Time.get_ticks_msec() + 400
+		daten.append(_materialtext)
 	return daten
 
 func _benutzen(dt: float) -> void:

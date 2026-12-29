@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 26 – Dachflächen trennen und Bildzeiten messen
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- F8 zeigt Bildzeiten, Physik und Zeichenaufrufe. Vier Dachkanten sind entkoppelt, der Materialbedarf wird zwischengespeichert. Späte Berechnungen des Wegenetzes prüfen die aktive Szene.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 25 – Ruhigeres HUD, gemeinsames Tragen und Feinschliff
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Ein offenes Ziel im Bild, Details und Gruppenbedarf über J. Schnellleiste und Erfolge verblassen, die Rundeneinstellungen lassen sich aufklappen. Die Powerbank lädt die Lampe. Mit freien Händen über Rennen und Benutzen beim Tragen von Batterie oder Kanister helfen. Die Beine folgen der Blickrichtung, Spuren nutzen wieder nur das gemeinsame System.

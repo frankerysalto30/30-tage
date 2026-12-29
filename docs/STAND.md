@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 25 · Ruhigeres HUD, gemeinsames Tragen und Feinschliff. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 26 · Dachflächen trennen und Bildzeiten messen. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Dachflächen trennen und Bildzeiten messen** – F8 zeigt Bildzeiten, Physik und Zeichenaufrufe. Vier Dachkanten sind entkoppelt, der Materialbedarf wird zwischengespeichert. Späte Berechnungen des Wegenetzes prüfen die aktive Szene.
 - **Ruhigeres HUD, gemeinsames Tragen und Feinschliff** – Ein offenes Ziel im Bild, Details und Gruppenbedarf über J. Schnellleiste und Erfolge verblassen, die Rundeneinstellungen lassen sich aufklappen. Die Powerbank lädt die Lampe. Mit freien Händen über Rennen und Benutzen beim Tragen von Batterie oder Kanister helfen. Die Beine folgen der Blickrichtung, Spuren nutzen wieder nur das gemeinsame System.
 - **Sieben Phasen vom ersten Schutz bis zum Abflug** – Überfälle, Nachschub und Sturmschäden folgen sieben auf die Rundendauer abgestimmten Phasen. Der Funk gibt Orientierung. Der Speicherstand enthält den Zeitplan für Überfälle, Beutezüge und Abwürfe.
 - **Wartungstunnel, Tiefgarage und neue Fundorte** – Nebenbereiche verbinden den Gepäckkeller mit P2. Feuerwache, Rumpfteil, Apotheke, VIP-Gepäck, Tresor und Polizeivorrat enthalten eigene Beute. Das erste Wegenetz entsteht beim Laden, spätere Umbauten bleiben asynchron.

@@ -7,6 +7,12 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var anzeige26 = r.get_node("Bildzeit")
+	ok(not anzeige26.is_processing(), "Messung ohne F8 inaktiv")
+	anzeige26._process(0.016)
+	ok(anzeige26.anzeige.text.contains("FPS"), "Bildzeiten messbar")
+	var dach26 = r.get_node("Gates/Dach")
+	ok(dach26.mesh.size.y > 0.20, "Dachkanten getrennt")
 	sp.zustand.lampe = 22
 	sp.zustand.nutze(&"powerbank", false)
 	ok(is_equal_approx(sp.zustand.lampe, 77.0), "Powerbank liefert Restladung")
