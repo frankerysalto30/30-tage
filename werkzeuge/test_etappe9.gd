@@ -116,6 +116,17 @@ func _initialize() -> void:
 	sp.zustand.satt = 40; await tippe(KEY_7); ok(sp.in_hand == &"suppe" and sp.zustand.satt < 41 and sp.inventar.hat(&"suppe") and sp.waffe == &"", "Taste 7: Suppe in der Hand, nicht gegessen"); await warte(0.5); await bild("h_suppe"); await linksklick(); ok(sp.zustand.satt > 60 and not sp.inventar.hat(&"suppe"), "Linksklick isst")
 	await rad(MOUSE_BUTTON_WHEEL_DOWN); var p1: int = sp.platz; await rad(MOUSE_BUTTON_WHEEL_DOWN); ok(p1 == 8 and sp.waffe == &"pistole" and sp.platz == 0, "Mausrad blaettert durch belegte Plaetze (%d, %d)" % [p1, sp.platz]); await rad(MOUSE_BUTTON_WHEEL_UP); ok(sp.waffe == &"messer", "Und zurueck")
 	await tippe(KEY_G); await warte(0.8); ok(not sp.inventar.hat(&"messer") and r.get_node("Dynamik").get_children().any(func(x: Node) -> bool: return x.get("art") == &"messer"), "G legt es fuer den Mitspieler auf den Boden"); await tippe(KEY_1); ok(sp.waffe == &"pistole", "Taste 1"); await tippe(KEY_1); ok(sp.waffe == &"", "Noch einmal: Haende frei")
+	sp.nimm_waffe(&"pistole")
+	sp.magazin[&"pistole"] = 0
+	sp.patronen[&"munition"] = 7
+	await warte(0.15)
+	ok(hud._munitionstext.text.contains("Nachladen"), "Leeres Magazin erklärt Nachladen")
+	sp.nachladen()
+	await warte(0.3)
+	ok(hud._ladebalken.visible and hud._ladebalken.value > 0, "Ladebalken folgt dem Nachladen")
+	await warte(2.2)
+	ok(not hud._ladebalken.visible and sp.magazin[&"pistole"] == 7, "Nachladen endet mit der richtigen Schusszahl")
+	sp.nimm_waffe(&"")
 	# Kleidung
 	gib(sp, [&"jacke"]); ok(&"jacke" in sp.zustand.an and not sp.inventar.hat(&"jacke"), "Kleidung zieht sich an, wenn die Stelle frei ist"); gib(sp, [&"parka"]); ok(sp.inventar.hat(&"parka") and not &"parka" in sp.zustand.an, "Sonst kommt sie in den Rucksack"); hud.oeffne_rucksack(); f._zeige(&"parka"); ok(f.urteil(&"parka") == 1, "Vergleich: Parka ist waermer"); await bild("vergleich"); sp.nutze(&"parka"); ok(&"parka" in sp.zustand.an and sp.inventar.hat(&"jacke") and not &"jacke" in sp.zustand.an, "Anziehen tauscht"); f.fuelle(); ok(f.urteil(&"jacke") == -1, "Vergleich: Jacke ist jetzt schlechter"); hud.schliesse()
 	# Kiste
@@ -167,6 +178,34 @@ func _initialize() -> void:
 		var knoechel: Vector3 = griff._sk.get_bone_global_pose(griff._k["finger31.R"]).origin
 		ok(mitte.distance_to(knoechel) < 0.105, "%s liegt am Griff" % art)
 	sp.haende.ding(&"")
+	hud.oeffne_bau()
+	hud._baufenster._merke(&"schlafplatz")
+	hud.schliesse()
+	sp.inventar.inhalt.erase(&"stoff")
+	k.inhalt.assign([&"stoff"])
+	hud._pruefe_ziele()
+	ok(hud._material.visible and hud._material.text.contains("Schlafplatz"), "Materialliste im HUD")
+	ok(sp.bauen.vorhanden(&"stoff") == sp.inventar.anzahl(&"stoff") + 1, "Lagerkiste zählt mit")
+	sp.bauen.vormerken(&"verband")
+	k.inhalt.clear()
+	var stand15: Dictionary = sp.merken().duplicate(true)
+	sp.bauen.vormerken(&"")
+	sp.erinnern(stand15)
+	ok(sp.bauen.vorgemerkt == &"verband", "Vormerkung bleibt beim Laden erhalten")
+	var koffer15: Node = get_nodes_in_group("behaelter").filter(func(x: Node) -> bool: return x.get_script() == load("res://skripte/koffer.gd"))[0]
+	koffer15.inhalt.assign([&"suppe", &"stoff", &"stoff", &"stoff", &"whisky"])
+	hud.oeffne_rucksack(koffer15)
+	ok(f._rechts.get_children().any(func(x: Node) -> bool: return x.art == &"stoff" and x.gesucht), "Lupe auf fehlendem Stoff")
+	sp.inventar.max_kg = sp.inventar.gewicht() + 0.75 + db.daten(&"whisky").kg
+	f.nimm_alles()
+	ok(koffer15.inhalt == [&"suppe"] and sp.bauen.fehlend().is_empty(), "R nimmt zuerst die fehlende Menge und lässt Übergewicht liegen")
+	hud.schliesse()
+	sp._traglast()
+	sp.bauen.herstellen(&"verband")
+	ok(sp.bauen.vorgemerkt == &"" and sp.inventar.hat(&"verband"), "Herstellen schließt die Materialsuche ab")
+	stand15.erase("bauziel")
+	sp.erinnern(stand15)
+	ok(sp.bauen.vorgemerkt == &"", "Alter Spielstand ohne Materialliste")
 	# Speichern
 	var d: Dictionary = sp.merken(); var l: Array = sp.leiste.duplicate(); for i in 10: sp.leiste[i] = &""
 	sp.erinnern(d); ok(sp.leiste == l, "Schnellplaetze ueberstehen das Laden")

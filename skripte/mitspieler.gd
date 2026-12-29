@@ -8,6 +8,9 @@ var letzter_stand := {}
 var last: float:                 # Gewicht im Rucksack, zaehlt beim Abflug
 	get: return letzter_stand.get("inhalt", []).reduce(func(s: float, a: StringName) -> float: return s + Beute.daten(a).kg, 0.0)
 var liegt := false
+var rest := 0
+var hilft := 0
+var fortschritt := 0
 var lebt := true
 var schlaeft := false
 var laut := 0.0                 # Hoerweite der letzten Schritte, fuer Gegner
@@ -33,6 +36,10 @@ func _ready() -> void:
 func lage(l: Array) -> void:
 	_ziel = l[0]; _dreh = l[1].x; _g.neigung = l[1].y; tempo = l[2]; _g.tempo = l[2]
 	var f: int = l[3]; ducken = f & 1; liegt = f & 2; schlaeft = f & 4; lebt = not (f & 8); lampe_an = f & 16; _g.zielen = f & 32; _g.verletzt = (f & 64) != 0
+	# Optionale Werte, ältere Mitspieler senden nur fünf Felder.
+	rest = clampi(int(l[5]), 0, int(Spieler.VERBLUTEN)) if liegt and l.size() > 5 else 0
+	hilft = int(l[6]) if lebt and not liegt and l.size() >= 8 else 0
+	fortschritt = clampi(int(l[7]), 0, 100) if hilft else 0
 	_g.liegt = liegt; _g.schlaeft = schlaeft; _g.tot = not lebt; _g.waffe(l[4])
 	# Wer am Boden liegt, kann angesprochen werden (Ebene 8 = nur benutzbar)
 	collision_layer = 12 if liegt and lebt else (4 if lebt and not schlaeft else 0); visible = lebt
@@ -44,7 +51,8 @@ func _process(dt: float) -> void:
 	if global_position.distance_to(_ziel) > 4.0: global_position = _ziel
 	global_position = global_position.lerp(_ziel, 1 - exp(-14 * dt)); rotation.y = lerp_angle(rotation.y, _dreh, 1 - exp(-16 * dt))
 	_g.ducken = move_toward(_g.ducken, 1.0 if ducken else 0.0, dt * 5); _g.lampe(lampe_an)
-	_schild.text = bezeichnung + ("  (am Boden)" if liegt else ("  (schläft)" if schlaeft else ""))
+	_schild.position.y = 0.92 if liegt else 2.05
+	_schild.text = bezeichnung + ("  ·  %d s" % rest if rest > 0 else "  (am Boden)") if liegt else bezeichnung + ("  (schläft)" if schlaeft else "")
 	_schild.modulate = Color(1.0, 0.45, 0.35) if liegt else Color(0.92, 0.92, 0.88, 0.85)
 	var v := tempo.length(); laut = 0.0 if v < 0.5 else (2.0 if ducken else (12.0 if v > 4.2 else 6.0))
 	_schritt += v * dt

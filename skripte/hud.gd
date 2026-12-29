@@ -36,6 +36,9 @@ var _ende_v: VBoxContainer
 var _koop: VBoxContainer
 var _fern: Control
 var _muni: Label
+var _munitionstext: Label
+var _ladebalken: ProgressBar
+var _rettung: Label
 var _kreuz := 0.0
 var _kreuz_kopf := false
 var _schaeden: Array = []      # [Richtung, Rest]
@@ -47,6 +50,7 @@ var _boden: Label
 var _zielkasten: VBoxContainer
 var _zielrahmen: PanelContainer
 var _zielkopf: Label
+var _material: Label
 var _zielstufe := 0
 var _ort := ""
 var _ort_takt := 1.0
@@ -342,7 +346,29 @@ func _zeichne_fern() -> void:
 	for i in range(1, 4): _fern.draw_line(m + Vector2(-7, i * r * 0.09), m + Vector2(7, i * r * 0.09), Color(0, 0, 0, 0.9), 1.6)
 func _baue_kampf() -> void:
 	_fern = Control.new(); _fern.set_anchors_preset(Control.PRESET_FULL_RECT); _fern.mouse_filter = Control.MOUSE_FILTER_IGNORE; _fern.visible = false; _fern.draw.connect(_zeichne_fern); _wurzel.add_child(_fern); _wurzel.move_child(_fern, 0)
+	_rettung = _text("", 18, Color("ffac98"))
+	_rettung.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_rettung.offset_top = 82
+	_rettung.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_rettung.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_rettung.add_theme_stylebox_override("normal", Bedien.tafel(9))
+	_rettung.visible = false
+	_wurzel.add_child(_rettung)
 	_muni = _text("", 34); _muni.add_theme_stylebox_override("normal", Bedien.tafel(10)); _schatten(_muni); _muni.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); _muni.grow_horizontal = Control.GROW_DIRECTION_BEGIN; _muni.grow_vertical = Control.GROW_DIRECTION_BEGIN; _muni.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; _muni.offset_right = -48; _muni.offset_bottom = -92; _wurzel.add_child(_muni)
+	_munitionstext = _text("", 17)
+	_munitionstext.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_munitionstext.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_munitionstext.offset_right = -48
+	_munitionstext.offset_top = -76
+	_schatten(_munitionstext)
+	_wurzel.add_child(_munitionstext)
+	_ladebalken = _leiste(Bedien.EIS, 1.0)
+	_ladebalken.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ladebalken.offset_left = -228
+	_ladebalken.offset_right = -48
+	_ladebalken.offset_top = -44
+	_ladebalken.offset_bottom = -38
+	_wurzel.add_child(_ladebalken)
 	_auge = Control.new(); _auge.set_anchors_preset(Control.PRESET_CENTER_TOP); _auge.offset_top = 46; _auge.mouse_filter = Control.MOUSE_FILTER_IGNORE; _auge.draw.connect(_zeichne_auge); _wurzel.add_child(_auge)
 	_tagl = _text("", 72); _tagu = _text("", 26, MATT)
 	for l: Label in [_tagl, _tagu]: _schatten(l); l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP); l.grow_horizontal = Control.GROW_DIRECTION_BOTH; l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; l.modulate.a = 0; _wurzel.add_child(l)
@@ -359,12 +385,50 @@ func _kampfanzeige(dt: float) -> void:
 	if Waffen.ist_schuss(sp.waffe): _muni.text = "%d / %d" % [sp.magazin.get(sp.waffe, 0), sp.vorrat()]
 	elif Waffen.ist_wurf(sp.waffe): _muni.text = "%d ×" % sp.inventar.anzahl(sp.waffe)
 	else: _muni.text = ""
-	_muni.visible = not offen() and not _muni.text.is_empty()
+	_muni.visible = not offen() and sp.lebt and not sp.liegt and not _muni.text.is_empty()
+	_munitionstext.visible = _muni.visible and Waffen.ist_schuss(sp.waffe)
+	_ladebalken.visible = _munitionstext.visible and sp._laden >= 0
+	_muni.modulate = HELL
+	if _munitionstext.visible:
+		var schuss: int = sp.magazin.get(sp.waffe, 0)
+		if _ladebalken.visible:
+			_ladebalken.value = sp._laden
+			_munitionstext.text = "Nachladen"
+		elif schuss == 0:
+			_muni.modulate = Color("ff987c")
+			_munitionstext.text = Einstellungen.taste("alles") + "   Nachladen" if sp.vorrat() > 0 else "Keine Munition"
+		else:
+			if schuss <= sp.werte(sp.waffe).magazin * 0.25: _muni.modulate = GELB
+			_munitionstext.text = Beute.daten(Waffen.ARTEN[sp.waffe].munition).name
 	if _fern.visible != sp.haende.fernrohr(): _fern.visible = not _fern.visible; _punkt.visible = not _fern.visible
 	var s := 0.0
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.global_position.distance_to(sp.global_position) < 32: s = maxf(s, 1.0 if not g.ahnungslos() and g.argwohn >= 1 else g.argwohn * 0.95)
 	if absf(s - _sicht) > 0.01 or s > 0: _sicht = s; _auge.queue_redraw()
-	if sp.liegt: _boden.text = "Du liegst am Boden.\nEin Mitspieler kann dir aufhelfen.  %d s" % ceili(sp.rest)
+	_zeige_rettung()
+
+func _zeige_rettung() -> void:
+	var zeilen := PackedStringArray()
+	var bester := 0
+	var helfer := ""
+	for m in Netz.figuren.values():
+		if not is_instance_valid(m) or not m.lebt: continue
+		if sp.liegt:
+			if m.hilft == Netz.id() and m.fortschritt > bester:
+				bester = m.fortschritt
+				helfer = m.bezeichnung
+		elif m.liegt:
+			var abstand: Vector3 = m.global_position - sp.global_position
+			var winkel := wrapf(atan2(abstand.x, -abstand.z) + sp._blick.x, -PI, PI)
+			var richtung := ["vor dir", "vorne rechts", "rechts", "hinten rechts", "hinter dir", "hinten links", "links", "vorne links"][posmod(roundi(winkel / (PI / 4)), 8)] as String
+			if absf(abstand.y) > 2.2: richtung += " · oben" if abstand.y > 0 else " · unten"
+			var zeit := "   ·   %d s" % m.rest if m.rest > 0 else ""
+			zeilen.append("+   %s   ·   %s   ·   %d m%s" % [m.bezeichnung, richtung, ceili(abstand.length()), zeit])
+	_rettung.visible = sp.lebt and not offen() and not zeilen.is_empty()
+	_rettung.text = "\n".join(zeilen)
+	if sp.liegt:
+		var info := "%s hilft dir auf   ·   %d %%" % [helfer, bester] if bester > 0 else "Ein Mitspieler kann dir aufhelfen."
+		_boden.text = "Du liegst am Boden   ·   %d s\n%s" % [ceili(sp.rest), info]
+
 ## Auge oben in der Mitte: fuellt sich, je mehr dich jemand bemerkt
 func _zeichne_auge() -> void:
 	if _sicht <= 0.02: return
@@ -434,6 +498,10 @@ func _zeige_ziele(stufe: int) -> void:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_zielkasten.add_child(l)
 		_ziele.append([l, z[1], false, z[0], z[2] if z.size() > 2 else Callable()])
+	_material = _text("", 17, Bedien.EIS)
+	_material.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_material.visible = false
+	_zielkasten.add_child(_material)
 	_auftragsbox = VBoxContainer.new(); _auftragsbox.add_theme_constant_override("separation", 5); _auftragsbox.mouse_filter = Control.MOUSE_FILTER_IGNORE; _zielkasten.add_child(_auftragsbox); _zeige_auftraege()
 func _zieltext(gesamt: int, erledigte: int) -> String:
 	return "%s    %d / %d    ·    %s" % ["STURM ÜBERLEBEN" if _zielstufe == 0 else "FLUCHT", erledigte, gesamt, Einstellungen.taste("auftraege")]
@@ -449,6 +517,10 @@ func _pruefe_ziele() -> void:
 		q[0].visible = not ja and offen_ <= 2
 		q[0].add_theme_color_override("font_color", HELL if offen_ == 1 else MATT)
 	_zielkopf.text = _zieltext(_ziele.size(), _ziele.size() - offen_)
+	_material.visible = sp.bauen.vorgemerkt != &""
+	if _material.visible:
+		var taste := Einstellungen.taste("herstellen" if sp.bauen.rezept() else "bauen")
+		_material.text = "%s   %s\n%s" % [taste, sp.bauen.titel(), sp.bauen.sammelziel()]
 	_zielrahmen.reset_size()
 	if _zielstufe == 0 and (_ziele.all(func(q: Array) -> bool: return q[2]) or sp.zaehler.get("hangar", 0) > 0 or sp.welt.tag() > 1 and _ziele[4][2]): _zeige_ziele(1)
 

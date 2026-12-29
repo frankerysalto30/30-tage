@@ -3,10 +3,13 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Nach v13 folgen ein neues HUD, eine überarbeitete Minikarte und neue Griffe in der Ich-Perspektive. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Nach v14 folgen Materialsuche, Rettungshilfe und Nachladeanzeige. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Materialsuche:** In B oder N mit Rechtsklick oder „Materialsuche starten“ ein persönliches Ziel wählen. Das HUD nennt die Fehlmenge einschließlich naher Lagerbestände. Die Lupe zeigt passende Materialien. „Alles nehmen“ bevorzugt die fehlende Menge. Nach erfolgreichem Bauen oder Herstellen verschwindet das Ziel.
+- **Rettung:** Wer helfen kann, sieht Richtung, Distanz und Restzeit. Der Verletzte sieht den Namen des Helfers und den Fortschritt. Kurzes Abrutschen beim Aufhelfen pausiert für höchstens 0,2 Sekunden.
+- **Waffen:** Munitionstyp, Warnfarbe bei wenig Schuss, Nachladetaste bei leerem Magazin und Balken während des Nachladens.
 - **Anzeige:** Vier Ringe mit Symbol, Zahl und Beschriftung. Links oben zwei offene Hauptziele und der erste Funkauftrag. J öffnet alle Ziele und Aufträge. Die Minikarte bleibt nach Norden ausgerichtet, zeigt Blickrichtung, Kurs, 5-Meter-Raster und Entfernungen zu fernen Marken. Menüflächen und Schnellplätze in Dunkelblau mit gelben Akzenten.
 - **Hände:** In der Ich-Perspektive hängen Gegenstände am erreichbaren Handgelenk. Die Finger öffnen sich je nach Form, die Taschenlampe liegt quer in der Hand. Schusswaffen mit eigener Haltung für Zeigefinger und Stützhand.
 - **Beutezüge:** Frühestens am zweiten Tag kann zwischen 10 und 15 Uhr eine Wache Vorräte aus einem anderen Lager stehlen. Marit meldet Ziel und Rückweg. Der Dieb trägt die Beute bis zur Ablieferung bei sich. Eine freie Wache kann bei Sichtkontakt den Dieb stellen. Der Kampf dauert maximal rund 18 Sekunden. Fällt die Wache, kann der Dieb weiter plündern. Wer selbst eingreift, kann die Aufmerksamkeit auf sich ziehen.

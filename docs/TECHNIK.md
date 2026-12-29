@@ -95,3 +95,8 @@ Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar
 - Die Minikarte nutzt die oberen 228 von 264 Einheiten für den Lageplan. Für die Spielerposition und die Richtung zum Kartenrand immer Karte._mitte() verwenden. Auf der großen Karte bleiben Projektion und Klickposition unverändert.
 - HUD._pruefe_ziele prüft alle Ziele, zeigt aber nur die ersten beiden offenen. Die komplette Liste entsteht in _lies_auftraege. Rucksack und Bauansicht begrenzen die Vergrößerung für die breiten Fenster auf 100 Prozent.
 - Haende.ding misst die Teilmodelle relativ zum Objekt. _halten leitet den Mittelpunkt nach der Armberechnung aus dem Handgelenk ab. Die Lampe liegt längs zur Blickrichtung. Dünne Etuis und runde Dosen brauchen verschiedene Abstände zu den Fingern. Beim Wechsel die Fingerpose zurücksetzen.
+
+## Materialsuche und Rettungsanzeige
+- Bauen.vorgemerkt ist ein persönliches Ziel im optionalen Feld bauziel. Es bleibt beim Abbruch der Platzierung erhalten. Baupläne und Rezepte haben derzeit unterschiedliche Schlüssel. Preisnachlass und Lagerreichweite kommen aus derselben Rechnung wie beim Bezahlen.
+- Der Helfer meldet in Spieler.lage optional Ziel-ID und Prozentwert. Wer liegt, sendet stattdessen die Restsekunden. Die ersten fünf Felder bleiben gleich. Mitspieler.lage setzt ausbleibende Zusatzwerte zurück. Die Anzeige allein bewirkt keine Wiederbelebung. Der Host prüft die Aktion weiter in Raum.host_aufhelfen.
+- Beim Umfallen laufende Angriffe und das Nachladen abbrechen, bevor die Waffe verschwindet. Sonst greift der nächste Frame auf die Nachladezeit der Faust zu.

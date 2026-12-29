@@ -84,6 +84,10 @@ func _ergibt() -> Array:
 	return [[&"stoff", &"stoff", &"metall"], [&"stoff", &"metall"], [&"stoff", &"stoff", &"stoff"]][art]
 func zweit(_sp: Node) -> String:
 	if not offen or inhalt.size() > 0: return ""
+	if _sp.bauen.vorgemerkt != &"":
+		var fehlt: Dictionary = _sp.bauen.fehlend()
+		for a in _ergibt():
+			if fehlt.has(a): return "Zerlegen für %s   ·   %s" % [_sp.bauen.titel(), Beute.liste(_ergibt())]
 	return "Koffer zerlegen  (%s)" % Beute.liste(_ergibt())
 func zerlegen(_sp: Node) -> void: Netz.bitte(self, "zerlege")
 func host_zerlege(id: int) -> void:

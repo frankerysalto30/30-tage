@@ -14,6 +14,13 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · Materialsuche, Rettung und Nachladen
+- Auftrag: Alltägliche Abläufe beim Spielen und im Koop verbessern.
+- Gemacht: Persönliche Materialliste für Baupläne und Rezepte mit Lupe, Hinweisen in der Welt und Vorrang beim Einpacken. Frei tragbare Kleidung passt auch bei vollem Rucksack. Rettungsrichtung, Restzeit und Helferfortschritt im Koop. Beim Aufhelfen senkt sich die Waffe. Nachladeanzeige und Abbruch beim Umfallen.
+- Geprüft: Alle zwölf Testprogramme mit Godot 4.7.2 unter Linux bestanden. Koop mit zwei Spielinstanzen, Rettung nach kurzer Blickpause, Sturz beim Nachladen, ältere Spielstände und Materialsuche bei wenig Platz. Bauansicht, Koffer und HUD mit Software-OpenGL geprüft.
+- Veröffentlichung: Für v15 auf main nach 7ad45ee. GitHub baut und veröffentlicht nach erneuter Prüfung.
+- Offen: Rettung mit drei oder vier Spielern auf Windows prüfen, insbesondere die Lesbarkeit mehrerer Hilferufe.
+
 ## 2026-12-29 · Codex · Anzeige, Orientierung und Hände
 - Auftrag: Survival-Spiele anhand von Bildern und Videos vergleichen, HUD und Gestaltung verbessern, Minikarte lesbarer machen und Handhaltung korrigieren.
 - Gemacht: Bildmaterial und Ausschnitte aus Trailern von Sons of the Forest, Green Hell und The Long Dark zur Orientierung ausgewertet. Eigene Symbole, Anzeigen, Kurzliste und Menüstil in hud.gd, uhrfeld.gd und bedien.gd. Karte mit Raster, Nordmarke, Richtung, Maßstab und gestaffelten Texten. Griff in haende.gd und gestalt.gd abhängig von Abmessungen, Handgelenk und Waffenart.

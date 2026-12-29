@@ -38,8 +38,15 @@ func _host() -> void:
 	# Umfallen und Aufhelfen
 	await warte(0.6); n.an(m.id, "schaden", [500.0, Vector3.ZERO]); var gl: bool = await bis(func() -> bool: return m.liegt); ok(gl, "Gast liegt am Boden"); ok(not r.vorbei, "Runde laeuft weiter"); m.benutzen(sp); ok(await bis(func() -> bool: return not m.liegt), "Host hat aufgeholfen")
 	ok(await bis(func() -> bool: return m._g.verletzt and not m.liegt), "Host sieht den verletzten Mitspieler nach dem Aufhelfen")
+	sp.netz_bekommen([&"pistole", &"munition"])
+	sp.nimm_waffe(&"pistole")
+	sp.magazin[&"pistole"] = 0
+	sp.nachladen()
+	ok(sp._laden >= 0, "Host lädt gerade nach")
 	sp.umfallen()
+	ok(sp._laden < 0 and sp.waffe == &"", "Umfallen unterbricht das Nachladen")
 	ok(sp.liegt, "Host liegt am Boden")
+	ok(await bis(func() -> bool: return m.hilft == 1 and m.fortschritt > 0 and sp.hud._boden.text.contains("hilft dir"), 8), "Host sieht den Rettungsfortschritt des Gastes")
 	ok(await bis(func() -> bool: return not sp.liegt and sp.lebt and sp.zustand.gesundheit > 0, 15), "Gast hat Host aufgeholfen")
 	ok(await bis(func() -> bool: return k.schusszahl(&"patronen_jagd") == 3), "Host sieht exakt drei eingelagerte Jagdpatronen")
 	zeichen("munition_ok")
@@ -71,11 +78,20 @@ func _gast() -> void:
 	ok(await bis(func() -> bool: return sp.liegt), "  Gast: am Boden"); ok(await bis(func() -> bool: return not sp.liegt and sp.lebt), "  Gast: wieder auf den Beinen (%s)" % sp.zustand.gesundheit)
 	var gastziel: Node = n.figuren[1]
 	ok(await bis(func() -> bool: return gastziel.liegt), "  Gast: sieht Host am Boden")
+	ok(await bis(func() -> bool: return gastziel.rest > 0 and sp.hud._rettung.visible and sp.hud._rettung.text.contains(" m")), "  Gast: Entfernung und Restzeit sichtbar")
 	await schau(sp, Vector3(2, 0.05, 7.6), Vector3(1, 0.3, 7.6))
 	ok(await bis(func() -> bool: return sp._ziel == gastziel, 2), "  Gast: Host im Blick")
 	taste(KEY_E, true)
+	ok(await bis(func() -> bool: return sp._halten > 0.3 and sp.haende.hilft), "  Gast: Waffe beim Helfen gesenkt")
+	var anfang15: float = sp._halten
+	sp.strahl.enabled = false
+	sp._benutzen(0.08)
+	ok(sp._halten == anfang15, "  Gast: kurze Unterbrechung pausiert den Fortschritt")
+	sp.strahl.enabled = true
+	sp.strahl.force_raycast_update()
 	ok(await bis(func() -> bool: return not gastziel.liegt, 8), "  Gast: E halten hilft dem Host auf")
 	taste(KEY_E, false)
+	ok(await bis(func() -> bool: return not sp.hud._rettung.visible), "  Gast: Hilferuf endet nach Rettung")
 	sp.patronen[&"patronen_jagd"] = 3
 	sp.zeige_koffer(k)
 	sp.hud._rucksack.raus(&"patronen_jagd", 3)

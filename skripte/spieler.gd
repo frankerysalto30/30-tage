@@ -48,6 +48,8 @@ var _rennt := false
 var welt: Welt
 var bedienbar := true
 var _halten := 0.0
+var _blickpause := 0.0
+var _hilfe := 0.0
 var _begonnen := false
 var _sprungwunsch := 0.0
 var _bodenkontakt := 0.0
@@ -209,14 +211,32 @@ func geduckt() -> bool: return form.shape.height < 1.5
 ## Was die anderen von mir sehen
 func lage() -> Array:
 	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0) | (64 if zustand.gesundheit < 40 else 0)
-	return [global_position, _blick, velocity, f, waffe]
+	var daten := [global_position, _blick, velocity, f, waffe]
+	if liegt: daten.append(ceili(rest))
+	elif _hilfe > 0 and is_instance_valid(_ziel) and _ziel is Mitspieler:
+		daten.append(0)
+		daten.append(_ziel.id)
+		daten.append(roundi(_hilfe * 100))
+	return daten
 
 func _benutzen(dt: float) -> void:
 	var neu: Node = null
 	if bedienbar and not liegt and bauen.plan == &"" and strahl.is_colliding():
 		var k := strahl.get_collider() as Node
 		if k and k.has_method("benutzen") and not k.is_queued_for_deletion(): neu = k
-	if not is_instance_valid(_ziel): _ziel = null
+	# Ein kurzer Schwenk beim Aufhelfen pausiert die Aktion. Ohne Treffer gibt es keinen Fortschritt.
+	if not is_instance_valid(_ziel) or _ziel.is_queued_for_deletion():
+		_ziel = null
+		_halten = 0
+		_x_halten = 0
+		_begonnen = false
+	_hilfe = 0
+	if neu != _ziel and _ziel is Mitspieler and _ziel.liegt and _halten > 0 and bedienbar and not liegt and bauen.plan == &"" and Input.is_action_pressed("benutzen"):
+		_blickpause += dt
+		if _blickpause <= 0.20 and global_position.distance_to(_ziel.global_position) <= 2.8:
+			hud.zeige_hinweis("!Wieder auf " + _ziel.bezeichnung + " schauen", "", hud._ring, false)
+			return
+	_blickpause = 0
 	if neu != _ziel: _halten = 0; _x_halten = 0; _begonnen = false
 	_ziel = neu
 	if bauen.plan != &"":
@@ -227,21 +247,27 @@ func _benutzen(dt: float) -> void:
 	var dauer: float = _ziel.dauer() * flink; var zerlegen_ := ZERLEGEN * flink
 	var anteil := _halten / dauer if dauer > 0 else 0.0
 	if _x_halten > 0: anteil = _x_halten / zerlegen_
+	if _ziel is Mitspieler and _ziel.liegt and _ziel.rest > 0:
+		eins += "   ·   %d s übrig" % _ziel.rest
 	hud.zeige_hinweis(eins, zwei, anteil, dauer > 0)
 	# X: zerlegen
 	if zwei != "" and not zwei.begins_with("!") and Input.is_action_pressed("zerlegen"):
+		_halten = 0; _begonnen = false
 		if _x_halten == 0: ton("zerlegen", -8)
 		_x_halten += dt
 		if _x_halten >= zerlegen_: _x_halten = 0; zaehler.zerlegt += 1; ton("zerlegen", -5); _ziel.zerlegen(self); _ziel = null
 		return
 	_x_halten = 0
 	# E: benutzen. "!" am Anfang heisst: geht gerade nicht
-	if eins == "" or (eins.begins_with("!")): _halten = 0; return
+	if eins == "" or eins.begins_with("!"): _halten = 0; _begonnen = false; return
 	if dauer <= 0:
 		if Input.is_action_just_pressed("benutzen"): _ziel.benutzen(self)
 	elif Input.is_action_pressed("benutzen"):
 		if not _begonnen: _begonnen = true; _ziel.beginnt()
 		_halten += dt
+		if _ziel is Mitspieler:
+			_hilfe = clampf(_halten / dauer, 0, 1)
+			_laden = -1
 		if _halten >= dauer: _halten = 0; _begonnen = false; _ziel.benutzen(self)
 	else: _halten = 0; _begonnen = false
 
@@ -375,7 +401,7 @@ func einlagern_in(k: Behaelter, gruppe := -1) -> int:
 	if l.is_empty(): return schuss
 	for a: StringName in l: inventar.inhalt.erase(a)
 	inventar.geaendert.emit(); Netz.bitte(k, "einlagern", [l]); ton("nehmen"); return l.size() + schuss
-func zielt() -> bool: return bedienbar and not liegt and Waffen.ist_schuss(waffe) and _laden < 0 and Input.is_action_pressed("zielen")
+func zielt() -> bool: return bedienbar and not liegt and _hilfe <= 0 and _blickpause <= 0 and Waffen.ist_schuss(waffe) and _laden < 0 and Input.is_action_pressed("zielen")
 func nimm_waffe(a: StringName) -> void:
 	if a != &"" and not inventar.hat(a): a = &""
 	in_hand = &""; haende.ding(&""); platz = leiste.find(a) if a != &"" else -1
@@ -393,13 +419,14 @@ func _wirf(a: StringName) -> void:
 	Netz.bitte(Netz.runde, "wirf", [a, von + vor * (0.45 if t.is_empty() else 0.05), vor * 13.0 + Vector3.UP * 2.6 + velocity * 0.5])
 func vorrat() -> int: return patronen.get(Waffen.ARTEN[waffe].munition, 0) if Waffen.ist_schuss(waffe) else 0
 func nachladen() -> void:
-	if not Waffen.ist_schuss(waffe) or _laden >= 0: return
+	if not Waffen.ist_schuss(waffe) or _laden >= 0 or _hilfe > 0 or _blickpause > 0: return
 	var d := werte(waffe)
 	if magazin.get(waffe, 0) >= d.magazin: return
 	if vorrat() <= 0: meldung("Keine %s mehr." % Beute.daten(d.munition).name); return
 	_laden = 0.0; ton("laden", -8)
 
 func _kaempfen(dt: float) -> void:
+	haende.hilft = _hilfe > 0 or _blickpause > 0
 	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
 	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
 	if waffe != &"" and not inventar.hat(waffe): nimm_waffe(&"")
@@ -417,6 +444,7 @@ func _kaempfen(dt: float) -> void:
 			if d.has("wurf"): _wirf(a)
 			else: _hieb_trifft(d)
 	if not bedienbar or liegt or schlaeft or bauen.plan != &"" or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not OS.has_environment("SPIEL_TEST"): return
+	if _hilfe > 0 or _blickpause > 0: return
 	if in_hand != &"":
 		if Input.is_action_just_pressed("angriff") and _abkling <= 0: benutze_hand()
 		return
@@ -488,7 +516,17 @@ func umfallen() -> void:
 	if not lebt or liegt or Netz.runde.vorbei: return
 	if kr("zaeh") > 0 and _gerettet != welt.tag():
 		_gerettet = welt.tag(); zustand.gesundheit = 25; zustand.waerme = maxf(zustand.waerme, 20); zustand.satt = maxf(zustand.satt, 10); ausdauer = 100; ton("herz", -4); meldung("Nicht heute."); Profil.erfolg(&"heute"); return
-	schlaeft = false; bauen.abbrechen(); hud.schliesse_alles(); haende.waffe(&""); waffe = &""; in_hand = &""; haende.ding(&""); platz = -1
+	# Keine verzögerten Schläge oder Nachladevorgänge nach dem Umfallen.
+	_laden = -1
+	_treffer_in = -1
+	_hilfe = 0
+	_halten = 0
+	_blickpause = 0
+	schlaeft = false
+	bauen.abbrechen()
+	hud.schliesse_alles()
+	nimm_waffe(&"")
+	platz = -1
 	if Netz.allein() or Netz.namen.size() < 2: sterben(); return
 	liegt = true; rest = VERBLUTEN; hud.am_boden(true); Netz.melde_von(self, "%s liegt am Boden und braucht Hilfe!")
 func _alle_aufsaetze() -> Array[StringName]:
@@ -626,8 +664,9 @@ func ablegen(art: StringName) -> void:
 
 # ---- Speichern ----
 func merken() -> Dictionary:
-	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "raster": raster.duplicate(), "leiste": leiste.duplicate(), "leiste_nie": _leiste_nie, "gerettet": _gerettet, "wohl": wohl}
+	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "raster": raster.duplicate(), "leiste": leiste.duplicate(), "leiste_nie": _leiste_nie, "gerettet": _gerettet, "wohl": wohl, "bauziel": bauen.vorgemerkt}
 func erinnern(d: Dictionary) -> void:
+	bauen.vormerken(d.get("bauziel", &""))
 	herkunft = d.get("herkunft", &""); staerken = d.get("staerken", []); offene_wahl = d.get("wahl", 0); _gerettet = d.get("gerettet", 0); wohl = d.get("wohl", {}); _neu_rechnen()
 	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); _traglast(); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
 	patronen.merge(d.patronen, true); magazin = d.magazin; aufsaetze = d.get("aufsaetze", {}); gesperrt = d.get("gesperrt", []); guertel.assign(d.guertel); guertel.resize(3); zaehler.merge(d.zaehler, true); raster = d.get("raster", []); _leiste_nie = d.get("leiste_nie", [])

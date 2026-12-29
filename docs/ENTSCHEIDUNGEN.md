@@ -34,6 +34,7 @@ Was der **Projektinhaber selbst** gesagt hat, getrennt von Annahmen einer KI. Ne
 - Repository öffentlich, alles in einem. Ein Starter holt bei jedem Start die neueste Version, es soll nicht jedes Mal neu heruntergeladen werden müssen.
 - Freie Scans von Poly Haven dürfen benutzt werden.
 ### Wie es weitergehen soll
+- 29. Dezember 2026: Die Spielabläufe sollen durchdacht und ausgereift wirken. Die konkrete Auswahl der nächsten Verbesserungen ist der Entwicklung überlassen.
 - 29. Dezember 2026: HUD und Gestaltung anhand von Bildern und Videos anderer Survival-Spiele weiterentwickeln. Minikarte moderner und besser lesbar machen. Die Hand soll Gegenstände glaubwürdig halten.
 - 29. Dezember 2026: Größeres Startinventar, sichtbarer Lampenakku und alle Munitionsarten in Kisten. Gäste sollen den Host wiederbeleben können. Grafik flackert weiterhin.
 - 29. Dezember: Nach v11 an den drei Schwerpunkten weiterarbeiten und dieses Update nach erfolgreichen Tests auf main veröffentlichen.

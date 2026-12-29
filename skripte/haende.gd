@@ -7,6 +7,8 @@ var laden := -1.0           # 0..1 waehrend des Nachladens
 var gehen := 0.0            # 0 steht, 1 rennt
 var rennt := false
 var eng := 0.0              # Wand direkt vor der Nase: Waffe zurueckziehen
+var hilft := false
+var _senken := 0.0
 var _hoch := 0.0
 var _renn := 0.0
 var _traeg := Vector2.ZERO
@@ -53,6 +55,7 @@ func umsehen(blick: Vector2, dt: float) -> void:
 	var d := blick - _alt; _alt = blick; _traeg = _traeg.lerp((d / maxf(dt, 0.001) * 0.012).limit_length(0.06), 1 - exp(-12 * dt))
 
 func _process(dt: float) -> void:
+	_senken = move_toward(_senken, 1.0 if hilft else 0.0, dt * 5.0)
 	_ziel = move_toward(_ziel, 1.0 if zielen else 0.0, dt * 6.5); _hoch = move_toward(_hoch, 1.0, dt * 3.2); _renn = move_toward(_renn, 1.0 if rennt and _schlag < 0 and laden < 0 else 0.0, dt * 5)
 	if _schlag >= 0: _schlag += dt / _schlagdauer; if _schlag >= 1: _schlag = -1
 	_rueck = move_toward(_rueck, 0, dt * 9); _phase += dt * lerpf(0, 9.5, gehen); _zeichne()
@@ -119,6 +122,7 @@ func _zeichne() -> void:
 	var z := smoothstep(0, 1, _ziel); var ruhig := 1.0 - z * 0.85
 	var schwing := Vector3(sin(_phase) * 0.012, -absf(sin(_phase)) * 0.010, 0) * gehen * ruhig + Vector3(sin(t * 0.9) * 0.0025, sin(t * 1.7) * 0.003, 0) * ruhig
 	var o := AUGE + schwing + Vector3(_traeg.x, _traeg.y, 0) * ruhig + Vector3(0, -0.30 * (1 - smoothstep(0, 1, _hoch)), 0)
+	o.y -= 0.42 * smoothstep(0, 1, _senken)
 	if halt == "leer":
 		for s: String in ["L", "R"]:
 			var vz := 1.0 if s == "L" else -1.0; var ph := _phase + (0.0 if s == "L" else PI)

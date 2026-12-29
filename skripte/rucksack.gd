@@ -86,10 +86,11 @@ func urteil(a: StringName) -> int:
 func fuelle() -> void:
 	if not visible: return
 	if not is_instance_valid(kiste): kiste = null
+	var gesucht := sp.bauen.fehlend()
 	sp._raster_pruefen(); var da := sp.bestand(); _kacheln(_links, &"rucksack", sp.raster.size())
 	for i in sp.raster.size():
 		var k: Kachel = _links.get_child(i); var a: StringName = sp.raster[i]; var q := sp.leiste.find(a) if a != &"" else -1
-		k.zusatz = str((q + 1) % 10) if q >= 0 else ""; k.pfeil = urteil(a) if a != &"" else 0; k.gemerkt = a in sp.gesperrt; k.setze(a, da.get(a, 0))
+		k.zusatz = str((q + 1) % 10) if q >= 0 else ""; k.pfeil = urteil(a) if a != &"" else 0; k.gemerkt = a in sp.gesperrt; k.gesucht = gesucht.has(a); k.setze(a, da.get(a, 0))
 	var stellen := Zustand.STELLEN.keys(); _kacheln(_tracht, &"tracht", stellen.size(), 76)
 	for i in stellen.size():
 		var k: Kachel = _tracht.get_child(i); var a := sp.zustand.auf(stellen[i]); k.zusatz = Zustand.STELLEN[stellen[i]]; k.matt = a == &""; k.setze(a if a != &"" else BEISPIEL[i], 1)
@@ -102,10 +103,10 @@ func fuelle() -> void:
 	_rechts_kasten.visible = kiste != null
 	if kiste:
 		_rtitel.text = kiste.titel; var drin := zaehle(kiste.inhalt); var r := Spieler.ordne(kiste.raster, drin.keys()); _kacheln(_rechts, &"kiste", r.size())
-		for i in r.size(): var k: Kachel = _rechts.get_child(i); k.pfeil = urteil(r[i]) if r[i] != &"" else 0; k.setze(r[i], kiste.schusszahl(r[i]) if r[i] != &"" and Beute.daten(r[i]).has("patronen") else drin.get(r[i], 0))
+		for i in r.size(): var k: Kachel = _rechts.get_child(i); k.gesucht = gesucht.has(r[i]); k.pfeil = urteil(r[i]) if r[i] != &"" else 0; k.setze(r[i], kiste.schusszahl(r[i]) if r[i] != &"" and Beute.daten(r[i]).has("patronen") else drin.get(r[i], 0))
 		_knopf_alles.disabled = drin.is_empty(); var lager := kiste.is_in_group("lagerkiste"); _knopf_lager.visible = lager; _knopf_material.visible = lager
 	if _hier and is_instance_valid(_hier) and _hier.art != &"" and not _hier.matt: _zeige(_hier.art)
-	elif _blatt.get_child_count() == 0 or _hier: _hinweise()
+	else: _hinweise()
 const BEISPIEL := [&"muetze", &"jacke", &"pullover", &"weste", &"handschuhe", &"stiefel", &"rucksack"]
 func _zahl(x: float) -> String: return ("%.1f" % x).trim_suffix(".0").replace(".", ",")
 
@@ -226,10 +227,21 @@ func sortiere_kiste() -> void: if is_instance_valid(kiste): sp.ton("nehmen", -16
 # ---------- Karteikarte mit Vergleich ----------
 func _leere_blatt() -> void:
 	for k in _blatt.get_children(): _blatt.remove_child(k); k.queue_free()
-func _hinweise() -> void: _leere_blatt(); _blatt.add_child(Bedien.text("Halte die Maus über\netwas, dann steht hier,\nwas es taugt.", 19, Bedien.MATT))
+func _hinweise() -> void:
+	_leere_blatt()
+	if sp.bauen.vorgemerkt != &"":
+		_blatt.add_child(Bedien.text(sp.bauen.titel(), 24, Bedien.EIS))
+		var t := Bedien.text(sp.bauen.sammelziel(), 18)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_blatt.add_child(t)
+		_blatt.add_child(Bedien.text("Die Lupe markiert gesuchtes Material.", 16, Bedien.MATT))
+	else:
+		_blatt.add_child(Bedien.text("Wähle einen Gegenstand für Details.", 17, Bedien.MATT))
 func _zeige(art: StringName) -> void:
 	_leere_blatt(); var d := Beute.daten(art); var st := Beute.stufe(art)
 	_blatt.add_child(bild(art, 170)); _blatt.add_child(Bedien.text(d.name, 27)); _blatt.add_child(Bedien.text(["Gewöhnlich", "Brauchbar", "Selten", "Sehr selten"][st], 17, Beute.STUFENFARBE[st].lightened(0.15)))
+	if sp.bauen.fehlend().has(art):
+		_blatt.add_child(Bedien.text("Für " + sp.bauen.titel(), 18, Bedien.EIS))
 	if art in [&"lampe", &"batterien"] and sp.inventar.hat(&"lampe"):
 		_blatt.add_child(Bedien.text("Taschenlampe   %d %%" % ceili(sp.zustand.lampe), 21, ROT if sp.zustand.lampe <= 20 else Bedien.GELB))
 	var i := Bedien.text(d.info, 18, Bedien.MATT); i.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _blatt.add_child(i)
@@ -289,8 +301,26 @@ func raus(a: StringName, n := 1) -> void:
 func nimm_alles() -> void:
 	if not is_instance_valid(kiste) or kiste.inhalt.is_empty(): return
 	var frei := sp.inventar.max_kg - sp.inventar.gewicht(); var nimm := []; var l: Array = kiste.inhalt.duplicate()
-	l.sort_custom(func(a: StringName, b: StringName) -> bool: return Beute.stufe(a) > Beute.stufe(b))   # das Beste zuerst, falls nicht alles passt
-	for a: StringName in l: if Beute.daten(a).kg <= frei + 0.001: frei -= Beute.daten(a).kg; nimm.append(a)
+	# Erst anziehbare Kleidung, dann genau die fehlende Menge und zuletzt nach Seltenheit.
+	var fehlt := sp.bauen.fehlend()
+	var belegt := {}
+	var gesucht := []
+	var restlich := []
+	l.sort_custom(func(a: StringName, b: StringName) -> bool: return Beute.stufe(a) > Beute.stufe(b))
+	for a: StringName in l:
+		if sp._kleid_frei(a) and not belegt.has(Zustand.ORT[a]):
+			belegt[Zustand.ORT[a]] = true
+			nimm.append(a)
+			if a == &"rucksack": frei += 6.0
+		elif fehlt.get(a, 0) > 0:
+			gesucht.append(a)
+			fehlt[a] -= 1
+		else: restlich.append(a)
+	for a: StringName in gesucht + restlich:
+		var kg: float = 0.0 if Beute.daten(a).has("patronen") else Beute.daten(a).kg
+		if kg <= frei + 0.001:
+			frei -= kg
+			nimm.append(a)
 	var rest := nimm.size() < l.size(); sp.ton("nehmen")
 	if nimm: Netz.bitte(kiste, "nimm", [nimm])
 	if rest: fuelle(); hud.meldung("Nicht alles passt. Der Rucksack ist zu schwer.")

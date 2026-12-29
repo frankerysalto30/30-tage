@@ -12,6 +12,7 @@ var art: StringName = &""
 var zahl := 0
 var zusatz := ""                 # kleine Schrift oben links, z. B. die Taste
 var pfeil := 0                   # 1 = besser als das Getragene, -1 = schlechter
+var gesucht := false
 var gemerkt := false
 var matt := false                # gerade nicht da (Schnellplatz) oder leeres Kleiderfeld
 var _ueber := false
@@ -41,6 +42,11 @@ func _draw() -> void:
 	if zahl > 1: draw_string_outline(s, Vector2(0, g - 8), str(zahl), HORIZONTAL_ALIGNMENT_RIGHT, g - 7, 18, 6, Color(0, 0, 0, 0.8)); draw_string(s, Vector2(0, g - 8), str(zahl), HORIZONTAL_ALIGNMENT_RIGHT, g - 7, 18, Bedien.HELL)
 	if pfeil != 0:
 		var m := Vector2(g - 13, 13); var h := 6.0 * pfeil; draw_colored_polygon([m + Vector2(0, -h), m + Vector2(6.5, h * 0.7), m + Vector2(-6.5, h * 0.7)], Rucksackfenster.GRUEN if pfeil > 0 else Rucksackfenster.ROT)
+	if gesucht:
+		var punkt := Vector2(g - 12, 12)
+		draw_circle(punkt, 10, Bedien.GRUND, true, -1, true)
+		draw_arc(punkt - Vector2(1, 1), 4, 0, TAU, 18, Bedien.EIS, 2, true)
+		draw_line(punkt + Vector2(2, 2), punkt + Vector2(6, 6), Bedien.EIS, 2, true)
 	if gemerkt: draw_circle(Vector2(12, g - 14), 4.5, Bedien.GELB, true, -1, true)
 
 func _gui_input(e: InputEvent) -> void:

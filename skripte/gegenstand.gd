@@ -31,7 +31,10 @@ func _bauen() -> void:
 
 func hinweis(sp: Node) -> String:
 	var d := Beute.daten(art)
-	if not sp.inventar.passt(art): return "%s – Rucksack zu schwer" % d.name
+	if sp._kleid_frei(art): return "%s anziehen" % d.name
+	if not sp.inventar.passt(art): return "!%s – Rucksack zu schwer" % d.name
+	if sp.bauen.vorgemerkt != &"" and sp.bauen.fehlend().has(art):
+		return "%s nehmen   ·   Für %s" % [d.name, sp.bauen.titel()]
 	return "%s nehmen  (%s)" % [d.name, Beute.kg(d.kg)]
 
 func dauer() -> float:
@@ -39,7 +42,7 @@ func dauer() -> float:
 
 func benutzen(sp: Node) -> void:
 	if is_queued_for_deletion(): return
-	if sp.inventar.passt(art): Netz.bitte(self, "nimm")
+	if sp._kleid_frei(art) or sp.inventar.passt(art): Netz.bitte(self, "nimm")
 	else: sp.meldung("Der Rucksack ist zu schwer. Mit Tab öffnen und etwas ablegen.")
 func host_nimm(id: int) -> void:
 	if is_queued_for_deletion(): return

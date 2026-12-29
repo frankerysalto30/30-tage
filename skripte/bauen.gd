@@ -3,6 +3,42 @@ extends Node
 ## Bauplan auswaehlen, Vorschau platzieren, Material bezahlen.
 
 var sp: Spieler
+# Persönliche Einkaufsliste, unabhängig von der Bauvorschau.
+var vorgemerkt: StringName = &""
+
+func vormerken(a: StringName) -> void:
+	vorgemerkt = a if Bauwerk.PLAENE.has(a) or Bauwerk.REZEPTE.has(a) else &""
+
+func rezept() -> bool:
+	return Bauwerk.REZEPTE.has(vorgemerkt)
+
+func titel() -> String:
+	if vorgemerkt == &"": return ""
+	return Beute.daten(vorgemerkt).name if rezept() else Bauwerk.PLAENE[vorgemerkt].name
+
+func bedarf() -> Dictionary:
+	if vorgemerkt == &"": return {}
+	if rezept(): return Bauwerk.REZEPTE[vorgemerkt][0]
+	return preis(Bauwerk.PLAENE[vorgemerkt].kosten)
+
+func fehlend() -> Dictionary:
+	var fehlt := {}
+	var kosten := bedarf()
+	for a: StringName in kosten:
+		var rest := int(kosten[a]) - vorhanden(a)
+		if rest > 0: fehlt[a] = rest
+	return fehlt
+
+func sammelziel() -> String:
+	if vorgemerkt == &"": return ""
+	var teile := PackedStringArray()
+	var fehlt := fehlend()
+	for a: StringName in fehlt: teile.append("%d × %s" % [fehlt[a], Beute.daten(a).name])
+	if teile: return "Noch " + "   ·   ".join(teile)
+	if rezept() and Bauwerk.REZEPTE[vorgemerkt].size() > 3 and not werkbank():
+		return "Material komplett · Zur Werkbank"
+	return "Bereit zum Herstellen" if rezept() else "Bereit zum Bauen"
+
 var plan: StringName = &""
 var _geist: Node3D
 var _drehung := 0.0
@@ -51,6 +87,7 @@ func waehle(p: StringName) -> void:
 func herstellen(a: StringName) -> void:
 	var r: Array = Bauwerk.REZEPTE[a]
 	if not reicht(r[0]) or r.size() > 3 and not werkbank(): return
+	if a == vorgemerkt: vormerken(&"")
 	bezahlen(r[0]); sp.zaehler.gebaut += 1; sp.ton("bauen", -8); sp.netz_bekommen(range(r[1]).map(func(_i: int) -> StringName: return a)); sp.meldung("%s hergestellt" % Beute.daten(a).name)
 
 func abbrechen() -> void:
@@ -135,6 +172,7 @@ func setzen() -> bool:
 	if not _gut: sp.meldung("Hier ist kein Platz."); return false
 	var p := plan; var k := preis(Bauwerk.PLAENE[p].kosten)
 	if not reicht(k): abbrechen(); return false
+	if p == vorgemerkt: vormerken(&"")
 	bezahlen(k)
 	Netz.bitte(Netz.runde, "bauen", [p, _geist.global_position, _winkel]); sp.ton("bauen", -4); sp.zaehler.gebaut += 1
 	# Waende baut man selten einzeln: gleich weiter, solange Material da ist
