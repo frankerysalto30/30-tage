@@ -110,9 +110,13 @@ func _verstecken(alle: Array) -> void:
 	for i in Flugzeug.bedarf() - 1: in_.call(["Frachthalle"] if i % 2 == 0 else ["Hangar", "Vorfeld", "Gates"]).inhalt.append(&"kanister")
 ## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
 func _neuer_tag() -> void:
+	sturmschaden()
+	var w: Welt = $Welt
+	if w.phase() != Welt.abschnitt(w.tag() - 1, Netz.tage):
+		Netz.melde(Welt.ABSCHNITTE[w.phase()] + " · " + Welt.RAT[w.phase()])
 	for h: Hund in get_tree().get_nodes_in_group("hund"): h.morgens()
 	for k: Kiste in get_tree().get_nodes_in_group("lager"):
-		if revier_lebt(k.lager) and k.inhalt.size() < 3: k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); _nach_regeln(k); k.geaendert.emit(); Netz.stand(k)
+		if revier_lebt(k.lager) and k.inhalt.size() < (2 if w.phase() >= 3 else 3): k.inhalt.append_array(Beute.wuerfle(k.tabelle, zufall)); _nach_regeln(k); k.geaendert.emit(); Netz.stand(k)
 	var tag: int = $Welt.tag()
 	if tag >= 3: for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.posten == HINTEN: g.posten = LAGER[&"security"].posten   # jetzt laufen sie Streife durch die ganze Halle
 	if tag % 3 == 0:
@@ -120,6 +124,13 @@ func _neuer_tag() -> void:
 func _fortsetzen() -> void:
 	laeuft = false; var s := Netz.laden; Netz.laden = {}
 	Netz.einlesen(s); $Welt.regeln_lesen()
+	var plan: Dictionary = s.get("zeitplan", {})
+	_besuch_um = plan.get("besuch", -1.0)
+	_abwurf_tag = plan.get("abwurf", 0)
+	_zug_tag = plan.get("zug", 0)
+	_angekuendigt = plan.get("warnung", false)
+	# Beim Laden keine verpasste Welle direkt am Spawn nachholen.
+	if _besuch_um >= 0 and _besuch_um <= $Welt.stunde: _besuch_um = $Welt.stunde + 2.0
 	# Orte, die es beim Speichern noch nicht gab
 	for k: Behaelter in get_tree().get_nodes_in_group("behaelter"): if k.tabelle != "" and not s.stand.has(Netz.pfad(k)): k.fuellen(zufall)
 	var f: Dictionary = Netz.gesichert.get(Einstellungen.name_, Netz.gesichert.get(s.host, {}))
@@ -276,7 +287,7 @@ func _abwurf() -> void:
 	var w: Welt = $Welt
 	if not laeuft or vorbei or not netz_fertig or w.schnell or w.tag() == _abwurf_tag or w.tag() < 2 or w.uhr() < 11.0 or w.uhr() > 15.0: return
 	_abwurf_tag = w.tag()
-	if w.tag() == 2 or zufall.randf() < 0.45: wirf_ab()
+	if w.tag() == 2 or zufall.randf() < [0.42, 0.82, 0.55, 0.25, 0.34, 0.3, 0.58][w.phase()]: wirf_ab()
 func wirf_ab(mit_besuch := true) -> void:
 	var p: Vector3 = ABWURF[zufall.randi() % ABWURF.size()]
 	for k: Node3D in get_tree().get_nodes_in_group("abwurf"): if k.offen: Netz.entferne(k)
@@ -289,16 +300,48 @@ func wirf_ab(mit_besuch := true) -> void:
 
 ## Jeden Tag kommt irgendwann jemand vorbei, von Tag zu Tag mehr
 var _besuch_um := -1.0
+var _angekuendigt := false
+func zeitplan() -> Dictionary:
+	return {"besuch": _besuch_um, "abwurf": _abwurf_tag, "zug": _zug_tag, "warnung": _angekuendigt}
+
+func sturmschaden() -> void:
+	var w: Welt = $Welt
+	if w.phase() != 5 or w.regel("besuch", 1.0) == 0: return
+	var teile := get_tree().get_nodes_in_group("bauwerk").filter(func(b: Node) -> bool: return b is Bauwerk and b.leben > 30 and not b.is_queued_for_deletion())
+	if teile.is_empty(): return
+	var teil: Bauwerk = teile[zufall.randi() % teile.size()]
+	teil.leben = maxf(25, teil.leben - zufall.randf_range(12, 24))
+	Netz.stand(teil)
+	Netz.melde("Sturmschaden · %s in %s reparieren" % [Bauwerk.PLAENE[teil.art].name, w.ort(teil.global_position)[0]])
 func _besuch() -> void:
 	if not laeuft or vorbei: return
 	var w: Welt = $Welt; var tag := w.tag()
 	if _besuch_um < 0: _besuch_um = (tag - 1) * 24.0 + (zufall.randf_range(13.0, 16.0) if tag == 1 else zufall.randf_range(9.0, 21.0)); if _besuch_um < w.stunde: _besuch_um += 24.0
-	if w.stunde < _besuch_um or w.schnell: return
+	if w.schnell or w.auge() or w.regel("besuch", 1.0) <= 0: return
+	if w.phase() == 4 and not _angekuendigt and _besuch_um - w.stunde < 1:
+		_angekuendigt = true
+		Netz.melde("Marit: Mehrere Leute am Zaun. Ihr habt noch etwa eine Stunde.")
+		_besuch_um = maxf(_besuch_um, w.stunde + 0.75)
+	if w.stunde < _besuch_um: return
+	_angekuendigt = false
 	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0) if $Welt.regel("besuch", 1.0) >= 1.0 else maxf(_besuch_um, w.stunde) + zufall.randf_range(9.0, 14.0)
 	var wer: StringName = [&"gestrandete", &"gestrandete", &"arbeiter", &"security"][zufall.randi() % clampi(tag, 1, 4)]
 	if friede(wer): wer = &"arbeiter"
-	# Jeder fuenfte Tag bringt einen grossen Ueberfall
-	if tag % 5 == 0:
+	# Das letzte Flugfenster bleibt frei. Ein kleiner Trupp kommt vor dem letzten Tag.
+	if w.phase() == 6:
+		if tag != w.fenster_tag(): ueberfall(wer, 2, [], [&"laeufer"])
+		return
+	if w.phase() == 0:
+		if tag == 1 or zufall.randf() < 0.55: ueberfall(wer, 1, [&"faust"])
+		return
+	if w.phase() == 4:
+		ueberfall(wer, zufall.randi_range(4, 6), [], [&"brecher", &"laeufer"])
+		return
+	if w.phase() == 2:
+		ueberfall(wer, zufall.randi_range(2, 4), [], [&"laeufer"])
+		return
+	# Vereinzelt schwere Trupps statt eines starren Fünf-Tage-Takts
+	if w.phase() >= 3 and zufall.randf() < 0.24:
 		ueberfall(&"arbeiter", mini(3 + tag / 5, 7), [], [&"brecher", &"brandstifter", &"laeufer"]); Netz.melde("Sie kommen, und sie sind viele. Verrammelt die Türen!"); return
 	ueberfall(wer, mini(1 + (tag - 1) / 2, 5), [&"faust"] if tag == 1 else []); Netz.melde("Vom Vorfeld kommt jemand herein." if tag == 1 else "Da kommt jemand vom Vorfeld. Leise.")
 

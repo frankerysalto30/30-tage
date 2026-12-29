@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 23 · Wartungstunnel, Tiefgarage und neue Fundorte. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 24 · Sieben Phasen vom ersten Schutz bis zum Abflug. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Sieben Phasen vom ersten Schutz bis zum Abflug** – Überfälle, Nachschub und Sturmschäden folgen sieben auf die Rundendauer abgestimmten Phasen. Der Funk gibt Orientierung. Der Speicherstand enthält den Zeitplan für Überfälle, Beutezüge und Abwürfe.
 - **Wartungstunnel, Tiefgarage und neue Fundorte** – Nebenbereiche verbinden den Gepäckkeller mit P2. Feuerwache, Rumpfteil, Apotheke, VIP-Gepäck, Tresor und Polizeivorrat enthalten eigene Beute. Das erste Wegenetz entsteht beim Laden, spätere Umbauten bleiben asynchron.
 - **Verletzungen behandeln und im Team helfen** – Blutung, Verstauchung, Bruch, Erfrierung und Infektion haben eigene Folgen. Rennen und Benutzen zieht Verletzte oder reicht dem Partner den gehaltenen Gegenstand, ein Verband heilt ihn. Mittelklick markiert Ziele. Gemeinsames Tragen wirkt als Nähebonus für Kanister und Batterie. Kleidung verändert die Farben der Mitspieler.
 - **Basis ausbauen und Vorräte kennzeichnen** – Mit Rennen und Benutzen lassen sich Betten und Werkbänke ausbauen, Türen verriegeln, Lagerkisten beschriften und Lampen umstellen. Sichtbare Waren und ein mit Gas betriebenes Notstromaggregat ergänzen das Lager.

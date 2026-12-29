@@ -393,7 +393,7 @@ func sichern() -> void:
 	if not host() or runde == null: return
 	gesichert[namen.get(1, "")] = ich.merken()
 	for z: int in figuren: if namen.has(z) and is_instance_valid(figuren[z]) and figuren[z].letzter_stand: gesichert[namen[z]] = figuren[z].letzter_stand
-	var s := schnappschuss(); s["figuren"] = gesichert; s["host"] = namen.get(1, ""); s["format"] = FORMAT
+	var s := schnappschuss(); s["zeitplan"] = runde.zeitplan(); s["figuren"] = gesichert; s["host"] = namen.get(1, ""); s["format"] = FORMAT
 	var f := FileAccess.open(DATEI + ".neu", FileAccess.WRITE)
 	if f == null: return
 	f.store_var(s); f.close(); DirAccess.rename_absolute(DATEI + ".neu", DATEI)

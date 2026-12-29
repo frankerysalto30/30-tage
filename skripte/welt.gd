@@ -123,12 +123,21 @@ func lage_bei(h: float) -> int:
 func eis() -> bool:
 	return lage_bei(stunde) == 4 and not _ereignis(&"boee") and not _ereignis(&"polarlicht")
 
+const ABSCHNITTE := ["Zuflucht", "Versorgungsflüge", "Revierkämpfe", "Versorgungsengpass", "Belagerung", "Sturmschäden", "Startvorbereitung"]
+const RAT := ["Sucht Wärme und einen geschützten Schlafplatz.", "Tagsüber landen mehr Abwürfe auf dem Vorfeld.", "Die Gruppen schicken bewaffnete Trupps.", "Weniger Nachschub. Prüft eure Vorräte.", "Verstärkt Türen und haltet einen zweiten Weg frei.", "Kontrolliert Barrikaden nach der Nacht.", "Bringt die Teile in den Hangar und prüft die Reichweite."]
+static func abschnitt(n: int, dauer: int) -> int:
+	var d := 1 + roundi(29.0 * (n - 1) / maxi(1, dauer - 1))
+	var phase := 0
+	for grenze in [4, 8, 13, 18, 23, 28]:
+		if d >= grenze: phase += 1
+	return phase
+func phase() -> int: return abschnitt(tag(), Netz.tage)
 func bericht() -> String:
 	var dann := floorf((stunde - 7) / 6) * 6 + 13
 	var jetzt: String = HIMMEL[lage_bei(stunde)]
 	if _ereignis(&"boee"): jetzt = "Sturmböen"
 	elif _ereignis(&"polarlicht"): jetzt = "Polarlicht"
-	return "Vorfeld · %s · %.0f °C\nAb %02d Uhr voraussichtlich %s" % [jetzt, draussen(), int(dann) % 24, HIMMEL[lage_bei(dann)]]
+	return ABSCHNITTE[phase()] + " · " + RAT[phase()] + "\n" + "Vorfeld · %s · %.0f °C\nAb %02d Uhr voraussichtlich %s" % [jetzt, draussen(), int(dann) % 24, HIMMEL[lage_bei(dann)]]
 
 func sturm() -> float:
 	if _ereignis(&"boee"): return 1.5

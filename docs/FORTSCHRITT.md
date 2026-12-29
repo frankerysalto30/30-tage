@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 24 – Sieben Phasen vom ersten Schutz bis zum Abflug
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Überfälle, Nachschub und Sturmschäden folgen sieben auf die Rundendauer abgestimmten Phasen. Der Funk gibt Orientierung. Der Speicherstand enthält den Zeitplan für Überfälle, Beutezüge und Abwürfe.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 23 – Wartungstunnel, Tiefgarage und neue Fundorte
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Nebenbereiche verbinden den Gepäckkeller mit P2. Feuerwache, Rumpfteil, Apotheke, VIP-Gepäck, Tresor und Polizeivorrat enthalten eigene Beute. Das erste Wegenetz entsteht beim Laden, spätere Umbauten bleiben asynchron.

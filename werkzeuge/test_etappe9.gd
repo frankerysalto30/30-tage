@@ -7,6 +7,10 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var tageplan = []
+	for tag_nr in [1, 4, 8, 13, 18, 23, 28, 30]: tageplan.append(w.abschnitt(tag_nr, 30))
+	ok(tageplan == [0, 1, 2, 3, 4, 5, 6, 6] and w.abschnitt(5, 5) == 6, "Sieben Phasen und kurze Runden")
+	ok(r.zeitplan().has("besuch") and r.zeitplan().has("abwurf"), "Überfall und Abwurf im Zeitplan")
 	ok(w.ort(Vector3(4, -3.35, -31))[0] == "Tiefgarage P2" and w.ort(Vector3(4, -3.35, -17))[0] == "Wartungstunnel", "Neue Kellerbereiche")
 	ok(r.get_node("Nebenbereiche/apotheke").inhalt.has(&"antibiotika") and r.get_node("Nebenbereiche/tresor").schloss == &"karte", "Spezialbeute und Zugangskarte")
 	sp.leiden = {"Blutung": 0.5, "Verstauchung": 1.0}
