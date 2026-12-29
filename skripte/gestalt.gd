@@ -31,6 +31,10 @@ var _g := {}                   # aktuelle globale Lage der Hauptknochen
 var _phase := 0.0
 var _schlag := -1.0
 var _schlagdauer := 0.6
+var verletzt := false
+var _hinken := 0.0
+var _seite := 0.0
+var _schub := 0.0
 var _zuck := 0.0
 var _rueck := 0.0
 var _fall := 0.0
@@ -129,7 +133,14 @@ func _process(dt: float) -> void:
 	var kam := get_viewport().get_camera_3d()
 	if kam and kam.global_position.distance_squared_to(global_position) > 3600: return
 	# Weltgeschwindigkeit in Figurraum: x links, z vorne
+	var vorher := _v.z
 	var lok := global_basis.orthonormalized().inverse() * tempo; _v = _v.lerp(Vector3(-lok.x, 0, -lok.z), 1 - exp(-10 * dt))
+	# Gewicht beim Anlaufen, Bremsen und seitlichen Ausweichen verlagern.
+	var wach := not (liegt or tot or schlaeft)
+	var weich := 1.0 - exp(-8.0 * dt)
+	_seite = lerpf(_seite, clampf(_v.x / 4.0, -1, 1) if wach else 0.0, weich)
+	_schub = lerpf(_schub, clampf((_v.z - vorher) / maxf(dt * 18, 0.001), -1, 1) if wach else 0.0, weich)
+	_hinken = move_toward(_hinken, 1.0 if verletzt and wach else 0.0, dt * 3.0)
 	var v := _v.length(); _ziel = move_toward(_ziel, 1.0 if zielen else 0.0, dt * 5)
 	if _schlag >= 0: _schlag += dt / _schlagdauer; if _schlag >= 1: _schlag = -1
 	_zuck = move_toward(_zuck, 0, dt * 3.5); _rueck = move_toward(_rueck, 0, dt * 7)
@@ -140,20 +151,21 @@ func _process(dt: float) -> void:
 func _pose(v: float, schritt: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0 + variante * 1.7
 	var geh := clampf(v / 1.2, 0, 1); var lauf := clampf((v - 2.2) / 2.4, 0, 1); var p := _phase * TAU
-	var becken_y := 0.02 + 0.30 * ducken + 0.035 * lauf - absf(sin(p)) * 0.028 * geh * (1 + lauf)
+	var schonung := _hinken * geh * maxf(0.0, sin(p))
+	var becken_y := 0.02 + 0.046 * schonung + 0.04 * _zuck + 0.30 * ducken + 0.035 * lauf - absf(sin(p)) * 0.028 * geh * (1 + lauf)
 	var vor := _v / maxf(v, 0.01)
-	var bp := _ruhe[_k["becken"]].origin + Vector3(sin(p) * 0.015 * geh, -becken_y, -0.10 * ducken)
+	var bp := _ruhe[_k["becken"]].origin + Vector3(sin(p) * 0.015 * geh + 0.026 * schonung, -becken_y, -0.10 * ducken)
 	_dreh("becken", "", Quaternion(Vector3.UP, sin(p) * 0.12 * geh) * Quaternion(Vector3.RIGHT, 0.06 * geh + 0.12 * lauf + 0.35 * ducken), bp)
 	var hieb := _hieb()
-	var beuge := 0.02 + 0.03 * sin(t * 1.6) * (1 - geh) + 0.10 * lauf + 0.10 * ducken - neigung * 0.25 + _zuck * 0.35 + hieb.y * 0.25
-	var dreh_o := -sin(p) * 0.10 * geh + hieb.x * 0.5 + (0.0 if _waffe_art == &"" else -0.18)
-	_dreh("bauch", "becken", Quaternion(Vector3.UP, dreh_o * 0.5 - sin(p) * 0.06 * geh) * Quaternion(Vector3.RIGHT, beuge * 0.5))
+	var beuge := 0.02 + 0.13 * _schub + 0.07 * _hinken - 0.085 * _rueck + 0.03 * sin(t * 1.6) * (1 - geh) + 0.10 * lauf + 0.10 * ducken - neigung * 0.25 + _zuck * 0.35 + hieb.y * 0.25
+	var dreh_o := _zuck * (0.18 if variante % 2 else -0.18) - sin(p) * 0.10 * geh + hieb.x * 0.5 + (0.0 if _waffe_art == &"" else -0.18)
+	_dreh("bauch", "becken", Quaternion(Vector3.FORWARD, _seite * 0.14 + 0.09 * schonung) * Quaternion(Vector3.UP, dreh_o * 0.5 - sin(p) * 0.06 * geh) * Quaternion(Vector3.RIGHT, beuge * 0.5))
 	_dreh("brust", "bauch", Quaternion(Vector3.UP, dreh_o * 0.5) * Quaternion(Vector3.RIGHT, beuge * 0.5))
 	_dreh("hals", "brust", Quaternion(Vector3.UP, -dreh_o * 0.45) * Quaternion(Vector3.RIGHT, -beuge * 0.5 - neigung * 0.3 - 0.16 * ducken))
 	_dreh("kopf", "hals", Quaternion(Vector3.UP, -dreh_o * 0.45 + sin(t * 0.5) * 0.10 * (1 - geh) * (1 - _ziel)) * Quaternion(Vector3.RIGHT, -beuge * 0.4 - neigung * 0.35 - 0.16 * ducken))
 	for s: String in ["L", "R"]:
 		var vz := 1.0 if s == "L" else -1.0; var ph := p + (0.0 if s == "L" else PI)
-		var weite := schritt * 0.27 * geh; var heb := maxf(0, cos(ph)) * lerpf(0.09, 0.20, lauf) * geh
+		var weite := schritt * 0.27 * geh; var heb := (1.0 - (0.45 * _hinken if s == "R" else 0.0)) * maxf(0, cos(ph)) * lerpf(0.09, 0.20, lauf) * geh
 		var fuss := Vector3(vz * lerpf(0.115, 0.07, geh * 0.6), _ruhe[_k["fuss." + s]].origin.y + heb, 0) + vor * sin(ph) * weite * (1.0 if v > 0.05 else 0.0) + Vector3(0, 0, -0.03 - 0.06 * lauf + (0.14 * vz * (1 - geh) * (0.5 + ducken)))
 		_glied("oberschenkel." + s, "unterschenkel." + s, "fuss." + s, "becken", fuss, Vector3(vz * 0.12, 0, 1))
 		_dreh("fuss." + s, "", Quaternion(Vector3.UP, vz * 0.16) * Quaternion(Vector3.RIGHT, (maxf(0, -sin(ph)) * 0.5 - maxf(0, sin(ph)) * maxf(0, cos(ph)) * 0.35) * geh), _punkt("fuss." + s, "unterschenkel." + s))

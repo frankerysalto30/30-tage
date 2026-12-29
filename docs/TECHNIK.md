@@ -80,3 +80,8 @@ Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar
 - `raum.gd` prüft auf dem Host zweimal pro Sekunde, ob eine Wache aufbrechen oder Vorräte übernehmen kann. Die Lager sind normale synchronisierte Kisten. `Gegner.mehr` enthält auch unterwegs die gestohlene Ware und wird mitgesichert. Ein laufender Auftrag wird beim Neuladen nicht fortgesetzt.
 - Die Bistrostühle in der Ladenzeile sind bei der Wegberechnung eigene Hindernisse. Eine kleinere maximale Stufenhöhe unterbricht die Verbindung zum Gepäckkeller.
 - Bei raschen Szenenwechseln die asynchrone Wegberechnung abwarten, siehe `test_etappe2.gd`. Sonst kann Godot nach Abschluss der Prüfungen beim Aufräumen abstürzen.
+
+## Kämpfe bei Beutezügen
+- `raum.gd` wählt die Wache und beendet das Duell. `gegner.gd` führt beim Host den Zustand DUELL mit eigenem Rivalen. Die Angriffe nutzen die bestehenden Netzmeldungen für Schüsse, Hiebe und Treffer. Bei Tod durch einen Rivalen unterdrückt die Kennung -1 die Gutschrift für Aufträge und Erfolge.
+- Die Verletzung wird im vorhandenen Zahlenfeld übertragen, Bit 256 bei Gegnern und Bit 64 bei Spielern. Beim Lesen des Argwohns nur die vier Bits ab Bit 16 berücksichtigen.
+- `Ton.raumklang` legt Effektkanäle einmalig nach Bedarf an. Der Strahl zur Kamera verwendet Ebenen 1 und 32. Die KI hört weiterhin gemäß ihren eigenen Regeln.

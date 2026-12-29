@@ -3,11 +3,13 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Auf v10 folgen Beutezüge, Schnee und verbesserte Sprünge. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Auf v11 folgen Kämpfe um Vorräte, neue Körperbewegungen und Raumklang. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
-- **Beutezüge:** Frühestens am zweiten Tag kann zwischen 10 und 15 Uhr eine Wache Vorräte aus einem anderen Lager stehlen. Marit meldet Ziel und Rückweg. Der Dieb trägt die Beute bis zur Ablieferung bei sich. Aufmerksame Wachen in Kistennähe können ihn vertreiben.
+- **Beutezüge:** Frühestens am zweiten Tag kann zwischen 10 und 15 Uhr eine Wache Vorräte aus einem anderen Lager stehlen. Marit meldet Ziel und Rückweg. Der Dieb trägt die Beute bis zur Ablieferung bei sich. Eine freie Wache kann bei Sichtkontakt den Dieb stellen. Der Kampf dauert maximal rund 18 Sekunden. Fällt die Wache, kann der Dieb weiter plündern. Wer selbst eingreift, kann die Aufmerksamkeit auf sich ziehen.
+- **Figuren:** Sichtbare Gewichtsverlagerung beim Anlaufen, Bremsen und seitlichen Ausweichen. Verletzte Gegner und Mitspieler unter 40 Prozent Gesundheit hinken. Das verändert die Geschwindigkeit nicht zusätzlich.
+- **Ton:** Gepäckausgabe, Abflughalle, Frachthalle und Hangar haben Hall. Wände und geschlossene Türen dämpfen räumliche Geräusche beim Abspielen.
 - **Bewegung:** Ein Sprung kurz vor der Landung oder direkt hinter einer Kante gelingt noch. Landungen haben ein gedämpftes Geräusch und eine kurze Bewegung, abhängig von der Einstellung für Kamerawackeln.
 - **Winter:** Windrippeln und Schneefahnen, verwehende Fuß- und Pfotenspuren, Schritte auf Schnee und Metall.
 - **Welt:** Gepäckausgabe, Abflughalle, Sicherheitszentrale, Ladenzeile, Frachthalle, Gates, Hangar, Vorfeld, Dienstgang und Funkraum, Winterdienst, Tower, Gepäckkeller, Flugzeugkabine, Lounge. Bereiche frieren nach und nach zu.
@@ -29,7 +31,7 @@ Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg
 
 ## Nächste Schritte
 1. Zu zweit auf Windows ab Tag 2 prüfen, ob Marits Hinweise verständlich sind und ob die Beutezüge auffallen. Bildrate und Wandflimmern auf dem Vorfeld prüfen.
-2. Nach Rückmeldung weitere Begegnungen zwischen Fraktionen planen. Die Wachen vertreiben Diebe aktuell durch Nähe. Ein Kampf zwischen Fraktionen ist noch offen.
+2. Prüfen, ob die Duelle oft genug vorkommen und ob die Lautstärke mit Kopfhörern passt. Fraktionskämpfe sind bisher auf eine Wache gegen einen Dieb pro Beutezug beschränkt.
 
 ## Nicht geprüft oder bekannt offen
 - **Noch nie von einer KI auf echtem Windows oder mit echter Grafikkarte getestet**, weder Spiel noch Starter. Bilder und Tests entstanden unter Linux ohne Grafikkarte.

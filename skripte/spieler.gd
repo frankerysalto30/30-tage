@@ -208,7 +208,7 @@ func _hunger() -> void: zustand.hunger = {10: 0.75, 30: 0.5}.get(Netz.tage, 1.0)
 func geduckt() -> bool: return form.shape.height < 1.5
 ## Was die anderen von mir sehen
 func lage() -> Array:
-	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0)
+	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0) | (64 if zustand.gesundheit < 40 else 0)
 	return [global_position, _blick, velocity, f, waffe]
 
 func _benutzen(dt: float) -> void:
@@ -619,5 +619,7 @@ func erinnern(d: Dictionary) -> void:
 
 func ton(n: String, db := -10.0, streu := 0.05) -> void:
 	var t := AudioStreamPlayer.new(); t.stream = load("res://sounds/%s.wav" % n); t.volume_db = db; t.pitch_scale = randf_range(1 - streu, 1 + streu)
+	if n.begins_with("schuss") or n.begins_with("schritt") or n.begins_with("blech") or n in ["hieb", "laden", "pumpen", "patrone", "armbrust"]:
+		t.bus = Ton.raumklang(global_position)
 	add_child(t); t.finished.connect(t.queue_free); t.play()
 func netz_besiegt(_wer: String) -> void: zaehler.besiegt += 1

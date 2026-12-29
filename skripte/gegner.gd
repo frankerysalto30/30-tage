@@ -2,7 +2,7 @@ class_name Gegner
 extends CharacterBody3D
 ## Ein Mensch aus einer der drei Gruppen. Denkt nur beim Host; die anderen sehen seine Lage.
 
-enum Z { WACHT, STREIFT, SUCHT, KAEMPFT, FLIEHT, BETAEUBT }
+enum Z { WACHT, STREIFT, SUCHT, KAEMPFT, FLIEHT, BETAEUBT, DUELL }
 const GRUPPEN := {
 	&"gestrandete": {"name": "Gestrandete", "modell": "mensch_pluenderer", "leben": 70.0, "sicht": 17.0, "mut": 0.45, "beute": "gestrandete", "waffen": {&"faust": 4, &"golfschlaeger": 3, &"messer": 3, &"skistock": 3, &"brechstange": 1, &"hockeyschlaeger": 2, &"bratpfanne": 2}},
 	&"arbeiter": {"name": "Frachtarbeiter", "modell": "mensch_arbeiter", "leben": 105.0, "sicht": 17.0, "mut": 0.7, "beute": "arbeiter", "waffen": {&"brechstange": 5, &"feueraxt": 3, &"schrotflinte": 1}},
@@ -108,7 +108,7 @@ func _sieht(f: Node3D) -> float:
 	return clampf(1.25 - d / weite, 0.15, 1.0)
 func hoert(ort: Vector3, weite: float) -> void:
 	var d := global_position.distance_to(ort)
-	if d > weite or friedlich() or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
+	if zustand == Z.DUELL or d > weite or friedlich() or zustand in [Z.KAEMPFT, Z.BETAEUBT, Z.FLIEHT]: return
 	if d > weite * 0.55 and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3(0, 1.6, 0), ort + Vector3(0, 1, 0), 33)): return
 	argwohn = maxf(argwohn, 0.5); suche(ort, weite > 25)
 ## Zieht fuer ein paar Stunden woanders hin (Ereignis "auszug")
@@ -187,6 +187,10 @@ func _physics_process(dt: float) -> void:
 					if revier: zustand = Z.STREIFT; argwohn = 0.2; _unterwegs = false; _gewarnt = false
 					else: _weiter()
 			else: tempo = LAEUFT * 0.8 if _unterwegs else GEHT * 1.5
+		Z.DUELL:
+			var aktion := _duell(dt)
+			tempo = aktion[0]
+			schau = aktion[1]
 		Z.KAEMPFT: var a := _kampf(dt); tempo = a[0]; schau = a[1]
 		Z.FLIEHT:
 			tempo = LAEUFT * 1.05
@@ -238,6 +242,77 @@ func _weiter() -> void:
 	var f := Netz.alle_figuren().filter(func(x: Node3D) -> bool: return x.lebt)
 	if f.is_empty() or randf() < 0.3: zustand = Z.FLIEHT; _warte = 25; _nav.target_position = _start
 	else: suche(f[randi() % f.size()].global_position + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)))
+
+# Nur der Host simuliert den Kampf. Das Spielerziel bleibt davon getrennt.
+var rivale: Gegner
+var _ausholen := -1.0
+var _weg_in := 0.0
+
+func freie_sicht(g: Gegner) -> bool:
+	var hoehe := Vector3.UP * 1.15
+	var strahl := PhysicsRayQueryParameters3D.create(global_position + hoehe, g.global_position + hoehe, 33)
+	return get_world_3d().direct_space_state.intersect_ray(strahl).is_empty()
+
+func herausfordern(g: Gegner) -> void:
+	rivale = g
+	zustand = Z.DUELL
+	_pause = 0.65
+	_weg_in = 0
+	_ausholen = -1
+	_unterwegs = false
+	_hieb = -1
+
+func ablassen() -> void:
+	rivale = null
+	_ausholen = -1
+	if zustand == Z.DUELL:
+		zustand = Z.STREIFT
+		_unterwegs = false
+		_warte = 0
+
+func _duell(dt: float) -> Array:
+	if not is_instance_valid(rivale) or rivale.is_queued_for_deletion() or rivale.zustand != Z.DUELL or friedlich() or rivale.friedlich():
+		ablassen()
+		return [0.0, Vector3.ZERO]
+	var zu := rivale.global_position - global_position
+	var d := zu.length()
+	zu.y = 0
+	var w: Dictionary = Waffen.ARTEN[waffe]
+	var schuss := ist_schuetze()
+	var reichweite := minf(w.weite, 9.0) if schuss else float(w.weite)
+	var nah := d <= reichweite and freie_sicht(rivale)
+	if _ausholen >= 0:
+		_ausholen -= dt
+		if _ausholen < 0 and nah: _rivalentreffer(w, false)
+		return [0.0, zu]
+	if not nah:
+		_weg_in -= dt
+		if _weg_in <= 0:
+			_weg_in = 0.25
+			_nav.target_position = rivale.global_position
+		return [LAEUFT * 0.8, zu]
+	if _pause <= 0 and (-global_basis.z).dot(zu.normalized()) > 0.75:
+		_pause = maxf(0.65, w.dauer) + 0.25
+		if schuss:
+			_rivalentreffer(w, true)
+		else:
+			_ausholen = w.dauer * 0.48
+			Netz.zeige("gegnerhieb", [str(name), w.dauer])
+	return [0.0, zu]
+
+func _rivalentreffer(w: Dictionary, schuss: bool) -> void:
+	var punkt := rivale.global_position + Vector3.UP * 1.15
+	if schuss:
+		Netz.zeige("schuss", [str(name), waffe, [[punkt, Vector3.ZERO, true]]])
+	else:
+		Netz.zeige("treffer", [punkt, "koerper"])
+	Netz.runde.laerm(global_position, w.laerm * 0.55, self)
+	var schaden := clampf(w.schaden * 0.65 * w.get("kugeln", 1), 6, 32)
+	rivale.leben -= schaden * rivale._r.get("panzer", 0.72 if rivale.gruppe == &"security" else 1.0)
+	if rivale.leben <= 0:
+		rivale._stirbt(-1)
+	else:
+		Netz.zeige("ruf", [str(rivale.name), 0])
 
 func _kampf(dt: float) -> Array:
 	if _ziel == null or not is_instance_valid(_ziel) or not _ziel.lebt or _ziel.liegt: zustand = Z.SUCHT; argwohn = 0.6; suche(_letzter); return [0.0, Vector3.ZERO]
@@ -312,8 +387,10 @@ func _stirbt(id: int) -> void:
 	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z); var faust_: bool = Netz.runde.get_node("Welt").regel("faust", false); if faust_: i = i.filter(func(a: StringName) -> bool: return not Beute.daten(a).has("patronen"))
 	if waffe != &"faust": i.append(waffe)
 	for a: StringName in mehr + _r.get("beute", []): i.append(a)
-	Netz.runde.auftraege.ereignis("besiege", gruppe, id); if rang != &"": Netz.runde.auftraege.ereignis("besiege", rang, id)
-	if rang == &"anfuehrer": Netz.an_alle("erfolg", [&"falk"])
+	if id >= 0:
+		Netz.runde.auftraege.ereignis("besiege", gruppe, id)
+		if rang != &"": Netz.runde.auftraege.ereignis("besiege", rang, id)
+		if rang == &"anfuehrer": Netz.an_alle("erfolg", [&"falk"])
 	Netz.zeige("ruf", [str(name), 9])
 	if id > 0: Netz.an(id, "besiegt", [GRUPPEN[gruppe].name])
 	Netz.entferne(self)
@@ -321,16 +398,17 @@ func _stirbt(id: int) -> void:
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)
 
 # ---------- Zeigen und Netz ----------
-func zeichen() -> int: return (1 if geduckt else 0) | (2 if zustand == Z.KAEMPFT and ist_schuetze() else 0) | (4 if zustand == Z.BETAEUBT and _g.schlaeft else 0) | (8 if ahnungslos() else 0) | (roundi(argwohn * 15) << 4)
+func zeichen() -> int: return (256 if _g.verletzt else 0) | (1 if geduckt else 0) | (2 if zustand in [Z.KAEMPFT, Z.DUELL] and ist_schuetze() else 0) | (4 if zustand == Z.BETAEUBT and _g.schlaeft else 0) | (8 if ahnungslos() else 0) | (roundi(argwohn * 15) << 4)
 func lage(e: Array) -> void:
 	if _netzlage.is_empty(): global_position = e[1]
-	_netzlage = e; var f: int = e[3]; geduckt = f & 1; _g.schlaeft = f & 4; zustand = Z.WACHT if f & 8 else Z.KAEMPFT; argwohn = (f >> 4) / 15.0; velocity = e[4]
+	_netzlage = e; var f: int = e[3]; geduckt = f & 1; _g.schlaeft = f & 4; zustand = Z.WACHT if f & 8 else Z.KAEMPFT; argwohn = ((f >> 4) & 15) / 15.0; _g.verletzt = (f & 256) != 0; velocity = e[4]
 func _folge(dt: float) -> void:
 	if _netzlage.is_empty(): return
 	global_position = global_position.lerp(_netzlage[1], 1 - exp(-9 * dt)); rotation.y = lerp_angle(rotation.y, _netzlage[2], 1 - exp(-9 * dt)); _zeigen(dt)
 func _zeigen(dt: float) -> void:
+	if Netz.host(): _g.verletzt = leben < GRUPPEN[gruppe].leben * _r.get("leben", 1.0) * 0.4
 	if Netz.host() and zustand != Z.BETAEUBT: _g.schlaeft = false
-	_g.tempo = Vector3(velocity.x, 0, velocity.z); _g.ducken = move_toward(_g.ducken, 1.0 if geduckt else 0.0, dt * 4); _g.zielen = zustand == Z.KAEMPFT
+	_g.tempo = Vector3(velocity.x, 0, velocity.z); _g.ducken = move_toward(_g.ducken, 1.0 if geduckt else 0.0, dt * 4); _g.zielen = zustand in [Z.KAEMPFT, Z.DUELL]
 	if _ziel and is_instance_valid(_ziel) and zustand == Z.KAEMPFT: _g.neigung = lerpf(_g.neigung, clampf((_ziel.global_position.y - global_position.y) / maxf(global_position.distance_to(_ziel.global_position), 1), -0.5, 0.5), 0.1)
 	var h := 1.15 if geduckt else 1.8; (_form.shape as CapsuleShape3D).height = h; _form.position.y = h / 2
 	var v := velocity.length(); _schritt += v * dt

@@ -48,6 +48,48 @@ func _initialize() -> void:
 		r._beutezug()
 		r._beutezug()
 		ok(heim.inhalt.count(&"suppe") == 2 and not dieb.mehr.has(&"suppe") and r._traeger == null, "Genau einmal abgelegt, kein zweiter Zug am selben Tag")
+	# Einen Überfall auf freier Fläche mit echter Nahkampf- und Schussanimation nachstellen.
+	var innen: StringName = ton.raumklang(Vector3.ZERO)
+	var wand: StringName = ton.raumklang(feld, true)
+	ok(innen == &"Halle" and ton.raumklang(feld) == &"Master" and wand == &"Hinter Wand", "Hall in der Halle, freies Vorfeld und Wandfilter")
+	ok(AudioServer.get_bus_effect(AudioServer.get_bus_index(innen), 0) is AudioEffectReverb and AudioServer.get_bus_effect(AudioServer.get_bus_index(wand), 0) is AudioEffectLowPassFilter, "Audioeffekte aktiv")
+	var ort1 := feld + Vector3(0, 0.02, 0)
+	var ort2 := ort1 + Vector3(0, 0, -1.2)
+	var angreifer = gegner(&"arbeiter", ort1, {"waffe": &"messer", "posten": [ort1, ort2]})
+	var schutz = gegner(&"security", ort2, {"waffe": &"pistole", "posten": [ort2, ort1]})
+	var zaehler: int = sp.zaehler.besiegt
+	var kiste = get_nodes_in_group("lager").filter(func(x): return x.lager == &"security")[0]
+	var alt: Vector3 = kiste.global_position
+	kiste.global_position = ort2 + Vector3.RIGHT * 3
+	r._quelle = kiste
+	r._heimat = get_nodes_in_group("lager").filter(func(x): return x.lager == &"arbeiter")[0]
+	r._traeger = angreifer
+	r._duell_vorbei = false
+	angreifer.zum_lager(kiste.global_position, w.stunde + 4)
+	r._beutezug()
+	ok(r._wache == schutz and angreifer.rivale == schutz and schutz.rivale == angreifer, "Wache stellt den Dieb")
+	schutz.rotation.y = PI
+	schutz._pause = 0
+	var leben: float = angreifer.leben
+	schutz._duell(0.1)
+	ok(angreifer.leben < leben, "Schuss auf den Rivalen")
+	angreifer._pause = 0
+	angreifer._duell(0.1)
+	var vor: float = schutz.leben
+	schutz.global_position.z -= 3
+	angreifer._duell(0.5)
+	ok(schutz.leben == vor, "Ausgewichener Schlag trifft nicht")
+	schutz.global_position = ort2
+	schutz.leben = 1
+	schutz._zeigen(0.2)
+	ok(schutz.zeichen() & 256 != 0, "Verletzung im Netzsignal")
+	angreifer._pause = 0
+	angreifer._duell(0.1)
+	angreifer._duell(0.5)
+	r._beutezug()
+	ok(schutz.is_queued_for_deletion() and angreifer.rivale == null and sp.zaehler.besiegt == zaehler, "Wache besiegt, keine Gutschrift für Spieler")
+	r._zug_ende()
+	kiste.global_position = alt
 	w.stunde = 8.0
 	sp.global_position = Vector3(0, 0.03, 2)
 	for g in get_nodes_in_group("gegner"): n.entferne(g)

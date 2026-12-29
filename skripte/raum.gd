@@ -136,12 +136,51 @@ func _vorrat(k: Kiste) -> StringName:
 		if a in VORRAT: return a
 	return &""
 
+var _wache: Gegner
+var _rest_kampf := 0.0
+var _duell_vorbei := false
+
+func _wache_sucht() -> void:
+	if _duell_vorbei or _traeger.global_position.distance_to(_quelle.global_position) > 9.0: return
+	var abstand := 8.0
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+		if g.gruppe != _quelle.lager or not g.frei_fuer_zug(): continue
+		var d := g.global_position.distance_to(_traeger.global_position)
+		if d < abstand and g.global_position.distance_to(_quelle.global_position) < 9 and g.freie_sicht(_traeger):
+			_wache = g
+			abstand = d
+	if _wache == null: return
+	_rest_kampf = 18.0
+	_traeger.herausfordern(_wache)
+	_wache.herausfordern(_traeger)
+	Netz.zeige("ruf", [str(_wache.name), 2])
+	Netz.melde("Marit: Kampf im Bereich %s! %s gegen %s." % [$Welt.ort(_quelle.global_position)[0], Gegner.GRUPPEN[_heimat.lager].name, Gegner.GRUPPEN[_quelle.lager].name])
+
+func _kampf_aufloesen() -> void:
+	if is_instance_valid(_wache): _wache.ablassen()
+	if is_instance_valid(_traeger): _traeger.ablassen()
+	_wache = null
+	_rest_kampf = 0
+	_duell_vorbei = true
+
+func _kampfstand(w: Welt) -> void:
+	_rest_kampf -= 0.5
+	if not is_instance_valid(_wache) or _wache.is_queued_for_deletion():
+		_kampf_aufloesen()
+		if _traeger.zustand == Gegner.Z.STREIFT: _traeger.zum_lager(_quelle.global_position, w.stunde + 3)
+		return
+	if _rest_kampf <= 0 or _wache.zustand != Gegner.Z.DUELL or _traeger.zustand != Gegner.Z.DUELL:
+		_zug_ende()
+
 func _beutezug() -> void:
 	var w: Welt = $Welt
 	if not laeuft or not netz_fertig or vorbei: return
 	if is_instance_valid(_traeger) and not _traeger.is_queued_for_deletion():
 		_zug_weiter(w)
 		return
+	if _rest_kampf > 0:
+		_kampf_aufloesen()
+		Netz.melde("Marit: Die Wache hat den Beutezug gestoppt.")
 	if w.schnell or w.tag() < 2 or w.tag() == _zug_tag or w.uhr() < 10 or w.uhr() >= 15: return
 	if ereignisse.laeuft(&"auszug") or w.tag() == w.fenster_tag(): return
 	_zug_tag = w.tag()
@@ -162,6 +201,7 @@ func _beutezug() -> void:
 	_heimat = paar[0]
 	_quelle = paar[1]
 	_traeger = paar[2]
+	_duell_vorbei = false
 	_gut = &""
 	_traeger.zum_lager(_quelle.global_position, w.stunde + 5)
 	Netz.melde("Marit: %s auf Beutezug. Ziel ist das Lager der Gruppe „%s“." % [Gegner.GRUPPEN[_heimat.lager].name, Gegner.GRUPPEN[_quelle.lager].name])
@@ -172,17 +212,19 @@ func _zug_weiter(w: Welt) -> void:
 	if w.schnell or w.stunde >= _traeger._heim_ab or friede(_quelle.lager) or friede(_heimat.lager):
 		_zug_ende()
 		return
-	if _traeger.zustand != Gegner.Z.STREIFT or _traeger.global_position.distance_to(ziel.global_position) > 2.2: return
+	if _rest_kampf > 0:
+		_kampfstand(w)
+		return
+	if _traeger.zustand != Gegner.Z.STREIFT: return
+	if hin:
+		_wache_sucht()
+		if _rest_kampf > 0: return
+	if _traeger.global_position.distance_to(ziel.global_position) > 2.2: return
 	if hin:
 		var ware := _vorrat(ziel)
 		if ware == &"":
 			_zug_ende()
 			return
-		for g: Gegner in get_tree().get_nodes_in_group("gegner"):
-			if g.gruppe == ziel.lager and g.revier and g.zustand in [Gegner.Z.WACHT, Gegner.Z.STREIFT] and g.global_position.distance_to(ziel.global_position) < 4:
-				Netz.melde("Marit: Die Wachen haben den Dieb vertrieben.")
-				_zug_ende()
-				return
 		_gut = ware
 		ziel.host_verbrauche(1, [ware])
 		_traeger.mehr.append(ware)
@@ -196,6 +238,7 @@ func _zug_weiter(w: Welt) -> void:
 
 func _zug_ende() -> void:
 	# Auch nach einem abgebrochenen Rueckweg bleibt die Ware im Beutel des Gegners.
+	_kampf_aufloesen()
 	_traeger.zurueck()
 	_traeger = null
 	_gut = &""

@@ -14,6 +14,12 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · Kämpfe am Lager, Bewegung und Raumklang
+- Auftrag: Die nächsten Verbesserungen nach v11.
+- Umsetzung: Wache gegen Dieb mit Sichtprüfung, Nahkampf und Schusswaffen. Marit meldet den Kampf. Körperbewegungen beim Beschleunigen, Ausweichen, bei Rückstoß und Verletzungen. Hall in vier großen Räumen, gedämpfte Geräusche hinter Hindernissen.
+- Prüfungen: Etappe 9 kontrolliert unter anderem Treffer, Ausweichen, Beutefortsetzung und Audioeffekte. Koop prüft das Verletzungssignal nach dem Aufhelfen. Die Darstellung zweier Rivalen wurde im Spiel unter Linux mit Software-Rendering geprüft.
+- Veröffentlichung: main nach v11. Offen bleiben Klangbeurteilung über echte Lautsprecher oder Kopfhörer, Windows-Leistung und die Häufigkeit der Begegnungen im gemeinsamen Spiel.
+
 ## 2026-12-29 · Codex · Beutezüge, Winter und Bewegung
 - Auftrag: Spielgefühl, Atmosphäre und dynamische Fraktionen anfangen.
 - Umsetzung: Sprungpuffer, Landungsreaktion, Wintereffekte und Geräusche aus `version-9`, Beutezüge mit echten Vorräten und Funkberichten. Stühle im Bistro blockieren die Wegplanung jetzt korrekt. Etappe 9 prüft neu Bewegung, Spuren und Vorratstransfer. Etappe 2 wartet bei den schnellen Rundenwechseln auf die Wegberechnung. Der Lobbytest löst das gemeinsame Rundenende über die Spiellogik aus. Die Koop-Tests entladen am Schluss die Szene vor dem Trennen. Der lokale Testlauf wertet Skriptfehler als Fehler.

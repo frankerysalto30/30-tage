@@ -32,7 +32,7 @@ func _ready() -> void:
 
 func lage(l: Array) -> void:
 	_ziel = l[0]; _dreh = l[1].x; _g.neigung = l[1].y; tempo = l[2]; _g.tempo = l[2]
-	var f: int = l[3]; ducken = f & 1; liegt = f & 2; schlaeft = f & 4; lebt = not (f & 8); lampe_an = f & 16; _g.zielen = f & 32
+	var f: int = l[3]; ducken = f & 1; liegt = f & 2; schlaeft = f & 4; lebt = not (f & 8); lampe_an = f & 16; _g.zielen = f & 32; _g.verletzt = (f & 64) != 0
 	_g.liegt = liegt; _g.schlaeft = schlaeft; _g.tot = not lebt; _g.waffe(l[4])
 	# Wer am Boden liegt, kann angesprochen werden (Ebene 8 = nur benutzbar)
 	collision_layer = 12 if liegt and lebt else (4 if lebt and not schlaeft else 0); visible = lebt
