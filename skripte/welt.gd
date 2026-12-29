@@ -70,11 +70,34 @@ func _process(dt: float) -> void:
 ## Das Gebaeude arbeitet unter dem Schnee: ab und zu knarrt, schlaegt oder heult es irgendwo
 var _stimm := 12.0
 var _musik: AudioStreamPlayer
+var _zug: AudioStreamPlayer3D
+var _boe := 0.0
+
+func _luft(dt: float, p: Vector3) -> void:
+	_boe -= dt
+	if _zug != null:
+		_zug.volume_db = move_toward(_zug.volume_db, -60.0 if dicht or auge() else -18.0 + 9.0 * sturm(), dt * 48)
+		if _zug.volume_db <= -59.9: _zug.stop()
+	if dicht or auge() or _boe > 0 or p.distance_squared_to(LOCH) > 400: return
+	if _zug == null:
+		_zug = AudioStreamPlayer3D.new()
+		_zug.stream = preload("res://sounds/zugwind.wav")
+		_zug.unit_size = 4
+		_zug.max_distance = 23
+		add_child(_zug)
+		_zug.global_position = LOCH + Vector3.UP * 1.5
+	_zug.volume_db = -34
+	_zug.pitch_scale = randf_range(0.9, 1.05)
+	_zug.bus = Ton.raumklang(_zug.global_position)
+	_zug.play()
+	_boe = randf_range(8, 15) - 2 * sturm()
+
 func _stimmung(dt: float) -> void:
 	var sp: Node3D = get_parent().get_node("Spieler"); _stimm -= dt
+	_luft(dt, sp.global_position)
 	if _stimm <= 0:
 		_stimm = randf_range(14, 38); var a := randf() * TAU; var st := sturm()
-		if drinnen(sp.global_position): get_parent()._klang(sp.global_position + Vector3(cos(a) * 11, 4, sin(a) * 11), ["knarren", "fern", "heulen", "knarren"][randi() % 4], -7.0 + 3.0 * st, 12.0)
+		if drinnen(sp.global_position): get_parent()._klang(sp.global_position + Vector3(cos(a) * 11, 4, sin(a) * 11), ["knarren", "fern", "heulen", "traeger"][randi() % 4], -7.0 + 3.0 * st, 12.0)
 	if _musik == null: _musik = AudioStreamPlayer.new(); _musik.stream = load("res://sounds/musik.wav"); _musik.volume_db = -60; _musik.bus = &"Musik"; add_child(_musik)
 	# Im Auge des Sturms wird es still, dann hoert man die Musik
 	_musik.volume_db = move_toward(_musik.volume_db, -16.0 if auge() else -60.0, dt * 6)

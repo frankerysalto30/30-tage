@@ -160,3 +160,5 @@ License: GPL-2+
  .
  On Debian systems, the complete text of the GNU General
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
+
+Eigene Spielgeräusche (zugwind, traeger, stoff, verschluss) mit OpenAI Sound für dieses Projekt erzeugt und für Godot bearbeitet.

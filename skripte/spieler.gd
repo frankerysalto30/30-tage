@@ -162,6 +162,7 @@ func _process(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	var r := Vector2.ZERO
 	var ducken: bool = form.shape.height < 1.5
+	var geduckt := ducken
 	if bedienbar and not liegt:
 		r = Input.get_vector("links", "rechts", "vor", "zurueck")
 		if Einstellungen.ducken_schalten:
@@ -178,6 +179,8 @@ func _physics_process(dt: float) -> void:
 	var will_rennen: bool = Input.is_action_pressed("rennen") and r.y < 0 and not zielt() and _laden < 0 and betaeubt <= 0
 	if will_rennen and ausdauer <= 0: _rennt = false
 	var tempo := SCHLEICHEN if ducken else (RENNEN if will_rennen and ausdauer > (0.0 if _rennt else 15.0) else GEHEN)
+	if (ducken != geduckt or (not _rennt and tempo == RENNEN and r != Vector2.ZERO)) and lebt and not liegt:
+		ton("stoff", -24 + 6 * haende.last, 0.11)
 	_rennt = tempo == RENNEN and r != Vector2.ZERO
 	ausdauer = clampf(ausdauer + (-7.0 * kr("ausdauer") if _rennt else (13.0 if zustand.satt > 15 else 6.0) * kr("erholung")) * dt, 0, 100)
 	if zustand.waerme < 25 or zustand.gesundheit < 30: tempo *= 0.78
@@ -517,7 +520,10 @@ func _kaempfen(dt: float) -> void:
 	var wand := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position - kamera.global_basis.z * 0.75, 33)
 	haende.eng = move_toward(haende.eng, 1.0 if d.halt == "gewehr" and get_world_3d().direct_space_state.intersect_ray(wand) else 0.0, dt * 6)
 	if _laden >= 0:
+		var vorher := _laden
 		_laden += dt / (d.laden * kr("laden"))
+		if vorher < 0.72 and _laden >= 0.72 and magazin.get(waffe, 0) == 0 and waffe not in [&"armbrust", &"schrotflinte"]:
+			ton("verschluss", -13, 0.04)
 		if _laden >= 1:
 			_laden = -1; var n: int = mini(d.magazin - magazin.get(waffe, 0), patronen[d.munition]); patronen[d.munition] -= n; magazin[waffe] = magazin.get(waffe, 0) + n
 	if _treffer_in >= 0:
@@ -776,7 +782,7 @@ func erinnern(d: Dictionary) -> void:
 
 func ton(n: String, db := -10.0, streu := 0.05) -> void:
 	var t := AudioStreamPlayer.new(); t.stream = load("res://sounds/%s.wav" % n); t.volume_db = db; t.pitch_scale = randf_range(1 - streu, 1 + streu)
-	if n.begins_with("schuss") or n.begins_with("schritt") or n.begins_with("blech") or n in ["hieb", "laden", "pumpen", "patrone", "armbrust"]:
+	if n.begins_with("schuss") or n.begins_with("schritt") or n.begins_with("blech") or n in ["hieb", "verschluss", "laden", "pumpen", "patrone", "armbrust"]:
 		t.bus = Ton.raumklang(global_position)
 	add_child(t); t.finished.connect(t.queue_free); t.play()
 func netz_besiegt(_wer: String) -> void: zaehler.besiegt += 1

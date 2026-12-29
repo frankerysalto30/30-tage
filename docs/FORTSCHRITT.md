@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 28 – Zugluft, Trägerknarzen und Ausrüstungsgeräusche
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Vier neue Aufnahmen für die kaputte Scheibe, tragendes Metall, Kleidung beim Ducken und Sprinten sowie den Verschluss beim leeren Magazin. Wer die Scheibe vernagelt, hört den Wind dort abklingen.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 27 – Gepäckausgabe mit beleuchtetem Bandschild und Bodenmarkierung
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Band 01 hat ein beidseitiges Leuchtschild, Licht an den Stützen und abgenutzte Sicherheitslinien. Vergleichsbilder stehen unter docs/bilder/v27_vorher.jpg und v27_nachher.jpg.
