@@ -100,3 +100,6 @@ Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar
 - Bauen.vorgemerkt ist ein persönliches Ziel im optionalen Feld bauziel. Es bleibt beim Abbruch der Platzierung erhalten. Baupläne und Rezepte haben derzeit unterschiedliche Schlüssel. Preisnachlass und Lagerreichweite kommen aus derselben Rechnung wie beim Bezahlen.
 - Der Helfer meldet in Spieler.lage optional Ziel-ID und Prozentwert. Wer liegt, sendet stattdessen die Restsekunden. Die ersten fünf Felder bleiben gleich. Mitspieler.lage setzt ausbleibende Zusatzwerte zurück. Die Anzeige allein bewirkt keine Wiederbelebung. Der Host prüft die Aktion weiter in Raum.host_aufhelfen.
 - Beim Umfallen laufende Angriffe und das Nachladen abbrechen, bevor die Waffe verschwindet. Sonst greift der nächste Frame auf die Nachladezeit der Faust zu.
+
+## Koffertest
+Bei „Alles nehmen“ können sämtliche Funde ans Kleidungsmodell oder in den Munitionsvorrat wandern. Ein weiterhin leerer Rucksack ist dann korrekt. Vor und nach R je Sorte zählen, einschließlich Kofferresten, angezogener Kleidung und Patronen. Zusätzlich prüfen, dass wirklich Beute entnommen wurde.

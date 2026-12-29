@@ -17,6 +17,20 @@ func schau(sp: Node, von: Vector3, auf: Vector3) -> void:
 	for i in 3: await physics_frame; await process_frame
 ## Die Koffer in der Gepaeckausgabe, wo alle anfangen
 func koffer() -> Array: return current_scene.get_node("Koffer").get_children().filter(func(k: Node) -> bool: return not k.is_queued_for_deletion())
+# Eine automatisch angezogene Jacke belegt keinen Platz im Rucksack.
+# Vergleiche jede Sorte einschließlich der tatsächlich enthaltenen Schüsse.
+func gesamt(sp: Node, k: Node) -> Dictionary:
+	var menge: Dictionary = sp.patronen.duplicate()
+	for art: StringName in sp.inventar.inhalt + sp.zustand.an:
+		menge[art] = menge.get(art, 0) + 1
+	var gezaehlt := {}
+	for art: StringName in k.inhalt:
+		if sp.patronen.has(art):
+			if not gezaehlt.has(art): menge[art] += k.schusszahl(art)
+			gezaehlt[art] = true
+		else: menge[art] = menge.get(art, 0) + 1
+	return menge
+
 func _initialize() -> void:
 	await process_frame
 	change_scene_to_file("res://szenen/raum.tscn"); await process_frame; await process_frame
@@ -35,9 +49,28 @@ func _initialize() -> void:
 		ok(sp._ziel == k, "Blick trifft den Koffer"); await bild("hinweis_%s" % nr)
 		await tippe(KEY_E); await warte(1.6)
 		ok(k.offen and hud._rucksack.visible, "Antippen oeffnet, Fenster zeigt den Inhalt"); await bild("koffer_%s" % nr)
-		var an: Array = sp.zustand.an; var vorher: int = k.inhalt.size() + inv.inhalt.size() + an.size() + sp.patronen.values().reduce(func(a: int, b: int) -> int: return a + b, 0); await tippe(KEY_R); ok(inv.inhalt.size() + k.inhalt.size() + an.size() >= vorher and inv.inhalt.size() > 0, "Alles nehmen (R): nichts verdoppelt oder verloren")
+		var vorher := gesamt(sp, k)
+		var zahl: int = k.inhalt.size()
+		await tippe(KEY_R)
+		var nachher := gesamt(sp, k)
+		ok(k.inhalt.size() < zahl and nachher == vorher, "Alles nehmen (R): Bestand je Sorte erhalten (%s)" % [nachher])
 		if hud._rucksack.visible: await tippe(KEY_ESCAPE)
 		ok(not hud._rucksack.visible and sp.bedienbar, "Fenster ist zu, Figur wieder steuerbar"); await bild("offen_%s" % nr)
+	# Reproduzierbarer Grenzfall: nur tragbare Kleidung, danach nur Munition.
+	inv.inhalt.clear()
+	sp.zustand.an.clear()
+	sp._traglast()
+	var probe: Node = alle[0]
+	probe.inhalt.assign([&"jacke"])
+	sp.zeige_koffer(probe)
+	var kleidung := gesamt(sp, probe)
+	await tippe(KEY_R)
+	ok(probe.inhalt.is_empty() and inv.inhalt.is_empty() and &"jacke" in sp.zustand.an and kleidung == gesamt(sp, probe), "Koffer nur mit Jacke: direkt angezogen")
+	probe.inhalt.assign([&"patronen_jagd"])
+	sp.zeige_koffer(probe)
+	var schuss := gesamt(sp, probe)
+	await tippe(KEY_R)
+	ok(probe.inhalt.is_empty() and inv.inhalt.is_empty() and schuss == gesamt(sp, probe), "Koffer nur mit Munition: alle Patronen im Vorrat")
 	# Einzelstueck und Lampe
 	inv.inhalt.clear(); await tippe(KEY_F); ok(not sp.lampe.visible, "Ohne Taschenlampe kein Licht")
 	var la: Node3D = current_scene.find_child("Lampe", true, false) if current_scene.get_node_or_null("Einzelstuecke/Lampe") == null else current_scene.get_node("Einzelstuecke/Lampe")

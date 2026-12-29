@@ -14,6 +14,12 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · Bestandsprüfung beim Einpacken
+- Anlass: Der erste zufällige Koffer in GitHub-Lauf 15 scheiterte am bisherigen Test. Der Inhalt wurde dort nicht protokolliert.
+- Gemacht: test_etappe1.gd vergleicht den Gesamtbestand je Sorte exakt vor und nach R und prüft die Entnahme. Koffer nur mit Jacke und nur mit Jagdmunition als feste Fälle ergänzt.
+- Geprüft: Beide festen Fälle und beide zufälligen Koffer unter Godot 4.7.2. Der Spielcode von 1bfc5ae bleibt unverändert.
+- Veröffentlichung: Lauf 15 hat kein Update ausgeliefert. Der nächste Lauf baut die Spieländerungen zusammen mit der korrigierten Prüfung.
+
 ## 2026-12-29 · Codex · Materialsuche, Rettung und Nachladen
 - Auftrag: Alltägliche Abläufe beim Spielen und im Koop verbessern.
 - Gemacht: Persönliche Materialliste für Baupläne und Rezepte mit Lupe, Hinweisen in der Welt und Vorrang beim Einpacken. Frei tragbare Kleidung passt auch bei vollem Rucksack. Rettungsrichtung, Restzeit und Helferfortschritt im Koop. Beim Aufhelfen senkt sich die Waffe. Nachladeanzeige und Abbruch beim Umfallen.

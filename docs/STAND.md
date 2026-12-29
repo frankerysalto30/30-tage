@@ -3,7 +3,7 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Nach v14 folgen Materialsuche, Rettungshilfe und Nachladeanzeige. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Nach v14 folgen Materialsuche, Rettungshilfe und Nachladeanzeige. Lauf 15 brach im Koffertest ab. Der nächste Lauf enthält die strengere Bestandsprüfung. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
