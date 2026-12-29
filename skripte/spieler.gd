@@ -73,6 +73,7 @@ var _hocke := false
 @onready var hud: Node = $HUD
 @onready var bauen: Bauen = $Bauen
 var haende: Haende
+var beine := Gestalt.new()
 
 func _ready() -> void:
 	_blick = Vector2(rotation.y, 0)
@@ -80,6 +81,17 @@ func _ready() -> void:
 	add_to_group("spieler")
 	welt = get_parent().get_node("Welt")
 	haende = Haende.new(); kamera.add_child(haende)
+	beine.modell = "mensch_spieler"
+	add_child(beine)
+	beine.hide()
+	var aus := StandardMaterial3D.new()
+	aus.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	aus.albedo_color = Color.TRANSPARENT
+	for m: MeshInstance3D in beine.find_children("*", "MeshInstance3D", true, false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in m.mesh.get_surface_count():
+			if m.mesh.surface_get_material(i).resource_path.get_file().get_basename() not in ["hose", "stiefel", "sohle"]:
+				m.set_surface_override_material(i, aus)
 	inventar.geaendert.connect(_aufsaetze_pruefen, CONNECT_DEFERRED); inventar.geaendert.connect(_raster_pruefen)
 	hud.einrichten(self); _neu_rechnen()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -204,6 +216,15 @@ func _physics_process(dt: float) -> void:
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
 	var p := minf(_schritt / (1.45 if not _rennt else 2.15), 1.0) * PI
 	_kopf_y = _hoehe - (sin(p) * 0.028 * _schwank + _landung) * Einstellungen.wackeln
+	beine.visible = lebt and not liegt and _blick.y < -0.55
+	beine.set_process(beine.visible)
+	if beine.visible:
+		beine.rotation.y = _blick.x
+		beine.tempo = velocity
+		beine.ducken = 1.0 if ducken else 0.0
+		beine.verletzt = zustand.gesundheit < 35
+	haende.last = clampf(inventar.gewicht() / inventar.max_kg, 0, 1)
+	haende.hinkt = zustand.gesundheit < 35
 	haende.gehen = clampf(v / RENNEN, 0, 1); haende.rennt = _rennt; haende.umsehen(_blick, dt)
 
 func _hunger() -> void: zustand.hunger = {10: 0.75, 30: 0.5}.get(Netz.tage, 1.0) * kr("hunger") * float(welt.regel("hunger", 1.0))
@@ -353,6 +374,7 @@ func blaettern(r: int) -> void:
 		return
 ## Linksklick mit etwas in der Hand
 func benutze_hand() -> void:
+	if not inventar.hat(in_hand): return
 	var a := in_hand; var d := Beute.daten(a)
 	if a == &"fernglas": return
 	if a == &"lampe":
@@ -360,7 +382,12 @@ func benutze_hand() -> void:
 		else: lampe.visible = not lampe.visible
 	elif d.get("wirkung", {}).has("satt") and zustand.satt > 96 and not d.wirkung.has("waerme"): meldung("Du bist satt.")
 	elif d.get("wirkung", {}).has("gesundheit") and zustand.gesundheit > 96: meldung("Dir fehlt nichts.")
-	elif d.has("nutzen"): nutze(a); _abkling = 0.5
+	elif d.has("nutzen"):
+		nutze(a)
+		_abkling = 0.5
+		if d.has("wirkung") and in_hand == a:
+			haende.pflege = d.wirkung.has("gesundheit") and not d.wirkung.has("satt")
+			haende.aktion = 1.0
 	else: meldung("%s: %s" % [d.name, d.info])
 ## G: was man in der Hand hat, auf den Boden legen
 func _weglegen() -> void:
@@ -430,7 +457,7 @@ func _kaempfen(dt: float) -> void:
 	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
 	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
 	if waffe != &"" and not inventar.hat(waffe): nimm_waffe(&"")
-	if in_hand != &"" and not inventar.hat(in_hand): in_hand = &""; haende.ding(&"")
+	if haende.aktion <= 0 and in_hand != &"" and not inventar.hat(in_hand): in_hand = &""; haende.ding(&"")
 	var a: StringName = waffe if waffe != &"" else &"faust"; var d := werte(a)
 	var wand := PhysicsRayQueryParameters3D.create(kamera.global_position, kamera.global_position - kamera.global_basis.z * 0.75, 33)
 	haende.eng = move_toward(haende.eng, 1.0 if d.halt == "gewehr" and get_world_3d().direct_space_state.intersect_ray(wand) else 0.0, dt * 6)
@@ -493,7 +520,13 @@ func schiesse(a: StringName, d: Dictionary) -> void:
 		var f := PhysicsRayQueryParameters3D.create(von, von + (-b.z + (b.x * cos(w) + b.y * sin(w)) * tan(q)) * d.weite, 1 | 2 | 16 | 32); f.exclude = [get_rid()]
 		var t := raum.intersect_ray(f)
 		if t.is_empty(): enden.append([f.to, Vector3.ZERO, false]); continue
-		var g: bool = t.collider.has_method("host_treffer"); enden.append([t.position, t.normal, g])
+		var g: bool = t.collider.has_method("host_treffer"); var flaeche := str(t.collider.get_parent().name, t.collider.name).to_lower()
+		var stoff := 0
+		for wort in ["tor", "metall", "stahl", "spind", "blech", "auto"]:
+			if wort in flaeche: stoff = 1
+		if "holz" in flaeche or "palette" in flaeche: stoff = 2
+		if "glas" in flaeche or "fenster" in flaeche: stoff = 3
+		enden.append([t.position, t.normal, g, stoff])
 		if g:
 			var kopf_: bool = (t.position as Vector3).y > t.collider.global_position.y + (1.5 if not t.collider.geduckt else 1.0); var s: float = d.schaden * (2.6 * kr("kopf") if kopf_ else 1.0) * lerpf(1.0, 0.45, clampf(von.distance_to(t.position) / d.weite, 0, 1))
 			var alt: Array = schaden.get(t.collider, [0.0, false]); schaden[t.collider] = [alt[0] + s, alt[1] or kopf_]

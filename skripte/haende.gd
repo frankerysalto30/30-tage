@@ -54,7 +54,15 @@ func hell(h: float) -> void: _fuell.light_energy = 0.10 + 0.75 * h
 func umsehen(blick: Vector2, dt: float) -> void:
 	var d := blick - _alt; _alt = blick; _traeg = _traeg.lerp((d / maxf(dt, 0.001) * 0.012).limit_length(0.06), 1 - exp(-12 * dt))
 
+var last := 0.0
+var hinkt := false
+var pflege := false
+var aktion := 0.0
+var wechsel: MeshInstance3D
+
 func _process(dt: float) -> void:
+	aktion = maxf(0, aktion - dt)
+	if wechsel: wechsel.visible = false
 	_senken = move_toward(_senken, 1.0 if hilft else 0.0, dt * 5.0)
 	_ziel = move_toward(_ziel, 1.0 if zielen else 0.0, dt * 6.5); _hoch = move_toward(_hoch, 1.0, dt * 3.2); _renn = move_toward(_renn, 1.0 if rennt and _schlag < 0 and laden < 0 else 0.0, dt * 5)
 	if _schlag >= 0: _schlag += dt / _schlagdauer; if _schlag >= 1: _schlag = -1
@@ -67,6 +75,7 @@ var _ausrichtung := Basis.IDENTITY
 var _auflage := Vector3.ZERO
 var _lampe := false
 func ding(art: StringName) -> void:
+	aktion = 0.0
 	if _ding: _ding.queue_free(); _ding = null
 	if art == &"":
 		greifen(_sk, _k, _ruhe, "R", 1.0)
@@ -100,6 +109,13 @@ func ding(art: StringName) -> void:
 func _halten(o: Vector3) -> void:
 	var p := o + Vector3(-0.19, -0.174 - 0.065 * _renn, 0.395)
 	var winkel := Basis(Vector3.UP, 0.10) * Basis(Vector3.BACK, -0.12)
+	if aktion > 0:
+		var k := sin(PI * aktion)
+		if pflege:
+			p = p.lerp(o + Vector3(-0.035, -0.20 + 0.035 * sin(aktion * 16), 0.34), k)
+		else:
+			p = p.lerp(o + Vector3(-0.065, -0.075, 0.19), k)
+			winkel = winkel.rotated(Vector3.RIGHT, -0.92 * k)
 	var hd := winkel.z
 	var achse := winkel.y
 	if _lampe:
@@ -121,6 +137,7 @@ func _zeichne() -> void:
 	if fernrohr(): visible = false; return
 	var z := smoothstep(0, 1, _ziel); var ruhig := 1.0 - z * 0.85
 	var schwing := Vector3(sin(_phase) * 0.012, -absf(sin(_phase)) * 0.010, 0) * gehen * ruhig + Vector3(sin(t * 0.9) * 0.0025, sin(t * 1.7) * 0.003, 0) * ruhig
+	schwing.y -= gehen * ruhig * (last * 0.009 * absf(sin(_phase)) + (maxf(sin(_phase), 0) * 0.025 if hinkt else 0.0))
 	var o := AUGE + schwing + Vector3(_traeg.x, _traeg.y, 0) * ruhig + Vector3(0, -0.30 * (1 - smoothstep(0, 1, _hoch)), 0)
 	o.y -= 0.42 * smoothstep(0, 1, _senken)
 	if halt == "leer":
@@ -128,6 +145,8 @@ func _zeichne() -> void:
 			var vz := 1.0 if s == "L" else -1.0; var ph := _phase + (0.0 if s == "L" else PI)
 			var p := o + Vector3(vz * 0.20, -0.52 + 0.20 * _renn + sin(ph) * 0.05 * _renn, 0.22 + 0.08 * sin(ph) * _renn); var hd := Vector3(-vz * 0.2, 0.2, 1)
 			if _schlag >= 0: var k := sin(_schlag * PI) if s == "R" else 0.0; p = p.lerp(o + Vector3(vz * 0.10, -0.12 - (0.06 if s == "L" else 0.0), 0.30 + 0.30 * k), sin(minf(_schlag * 3, 1) * PI / 2) * (1 - smoothstep(0.75, 1, _schlag)))
+			if s == "L" and pflege and aktion > 0:
+				p = p.lerp(o + Vector3(0.06, -0.22, 0.32), sin(PI * aktion))
 			if s == "R" and _ding:
 				_halten(o)
 				continue
@@ -157,6 +176,24 @@ func _zeichne() -> void:
 	var frei := o + Vector3(0.24, -0.62, 0.10)
 	if d.has("links"):
 		var l: Vector3 = d.links; var lp := (_wt * Vector3(-l.x, l.y, -l.z)).lerp(o + Vector3(0.12, -0.42, 0.16), links_weg)
+		if laden >= 0 and _waffe_art in [&"mp", &"pistole", &"sturmgewehr"]:
+			if not wechsel:
+				wechsel = MeshInstance3D.new()
+				var block := BoxMesh.new()
+				block.size = Vector3(0.026, 0.135, 0.047)
+				var stahl := StandardMaterial3D.new()
+				stahl.albedo_color = Color(0.13, 0.14, 0.15)
+				stahl.metallic = 0.65
+				block.material = stahl
+				wechsel.mesh = block
+				_sk.add_child(wechsel)
+				_eigene(wechsel)
+			var griff := smoothstep(0, 0.16, laden) * (1 - smoothstep(0.72, 0.91, laden))
+			var hub := smoothstep(0.16, 0.40, laden) * (1 - smoothstep(0.45, 0.72, laden))
+			var punkt := _wt * Vector3(0, -0.075 - hub * 0.22, 0 if halt == "pistole" else 0.115)
+			wechsel.visible = hub > 0.04
+			wechsel.transform = Transform3D(wb, punkt)
+			lp = lp.lerp(punkt + wb.x * 0.055, griff)
 		if halt == "schlag": _hand("L", lp, wb * Vector3(0, 0, 1), wb.y, Vector3(0.7, -1, -0.3))
 		elif halt == "pistole": _hand("L", lp, (wb * Vector3(-0.25, 0.1, 1)).normalized(), wb.y, Vector3(0.7, -1, -0.3))
 		else: _hand("L", lp, (wb * Vector3(-0.75, 0.15, 0.7)).normalized(), (wb * Vector3(0.6, 0.0, 0.8)).normalized(), Vector3(0.6, -1, 0.0))

@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 17 · Spuren im Terminal. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 18 · Bewegung und Handgriffe. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Bewegung und Handgriffe** – Spieler und Hände zeigen Beine, Belastung, Verletzungen, Essen, Trinken und Verbinden. Pistole, MP und Sturmgewehr zeigen beim Laden ein bewegliches Ersatzmagazin. Einschläge unterscheiden Metall, Glas, Holz und Stein über Objektnamen.
 - **Spuren im Terminal** – terminal.gd ergänzt Wegweiser, Gepäck, Schlafplätze, Schäden, Arbeitslichter und Atem bei Kälte. Eisglas und Lichtstimmung angepasst.
 - **Materialsuche:** In B oder N mit Rechtsklick oder „Materialsuche starten“ ein persönliches Ziel wählen. Das HUD nennt die Fehlmenge einschließlich naher Lagerbestände. Die Lupe zeigt passende Materialien. „Alles nehmen“ bevorzugt die fehlende Menge. Nach erfolgreichem Bauen oder Herstellen verschwindet das Ziel.
 - **Rettung:** Wer helfen kann, sieht Richtung, Distanz und Restzeit. Der Verletzte sieht den Namen des Helfers und den Fortschritt. Kurzes Abrutschen beim Aufhelfen pausiert für höchstens 0,2 Sekunden.

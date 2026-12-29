@@ -7,6 +7,12 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	ok(sp.beine.modell == "mensch_spieler" and not sp.beine.visible, "Eigene Beine nur beim Hinuntersehen")
+	sp.haende.ding(&"wasser")
+	sp.haende.aktion = 1.0
+	sp.haende._process(0.4)
+	ok(sp.haende.aktion > 0 and sp.haende._ding != null, "Trinkbewegung hält die Flasche")
+	sp.haende.ding(&"")
 	var alt_bild: bool = opt.ruhiges_bild
 	opt.ruhiges_bild = true
 	opt.anwenden()

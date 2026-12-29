@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 18 – Bewegung und Handgriffe
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Spieler und Hände zeigen Beine, Belastung, Verletzungen, Essen, Trinken und Verbinden. Pistole, MP und Sturmgewehr zeigen beim Laden ein bewegliches Ersatzmagazin. Einschläge unterscheiden Metall, Glas, Holz und Stein über Objektnamen.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 17 – Spuren im Terminal
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - terminal.gd ergänzt Wegweiser, Gepäck, Schlafplätze, Schäden, Arbeitslichter und Atem bei Kälte. Eisglas und Lichtstimmung angepasst.

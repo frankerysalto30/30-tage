@@ -421,7 +421,11 @@ func zeige_schuss(wer: Variant, waffe: StringName, enden: Array, leise := false)
 	for e: Array in enden:
 		_strich(von, e[0], Color(0.5, 0.75, 1.0) if waffe == &"taser" else Color(1.0, 0.82, 0.5), 0.12 if waffe == &"taser" else 0.05)
 		if e[2]: _wolke(e[0], (von - e[0]).normalized(), Color(0.20, 0.012, 0.01), 10, 1.2)
-		elif e[1] != Vector3.ZERO: _wolke(e[0], e[1], Color(0.45, 0.44, 0.42), 9, 1.6); _loch(e[0], e[1])
+		elif e[1] != Vector3.ZERO:
+			var stoff := clampi(int(e[3]), 0, 3) if e.size() > 3 else 0
+			var farben := [Color(0.45, 0.44, 0.42), Color(2.6, 1.1, 0.26), Color(0.58, 0.34, 0.16), Color(0.72, 0.9, 1)]
+			_wolke(e[0], e[1], farben[stoff], 9, 3.8 if stoff == 1 else 1.6)
+			_loch(e[0], e[1])
 	if enden and enden[0][1] != Vector3.ZERO and not enden[0][2]: _klang(enden[0][0], "einschlag", -6.0)
 
 func zeige_erledigt(titel: String, lohn: String) -> void: $Spieler.hud.erledigt(titel, lohn)
