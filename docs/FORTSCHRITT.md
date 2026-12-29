@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 20 – Wetterfronten und Vorhersage
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Die Welt speichert Wetterwechsel mit Sonne, Schnee, Blizzard, Eisregen und Polarkälte. Der Funk meldet die nächste Front. Bei Glätte helfen Stiefel und geducktes Gehen. Vereiste Rolltore brauchen länger.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 19 – Wachwechsel und Deckung
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Gegner suchen Deckung und flankieren. Reviergruppen ruhen schichtweise, nehmen Essen aus ihrem Vorrat und helfen Verletzten. Einzelne Gestrandete geben auf. Aufgabe und erlittene Angriffe werden gespeichert.

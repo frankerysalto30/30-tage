@@ -181,6 +181,8 @@ func _physics_process(dt: float) -> void:
 	tempo *= 1.0 - (0.07 if zustand.auf(&"fuesse") != &"" else 0.15) * inventar.gewicht() / inventar.max_kg
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
 	var zug := 1.0 - exp(-(11.0 if is_on_floor() else 2.0) * dt)
+	if is_on_floor() and welt.eis() and not welt.drinnen(global_position):
+		zug = 1 - exp(-dt * (6.0 if ducken or zustand.auf(&"fuesse") != &"" else 2.8))
 	velocity.x = lerpf(velocity.x, ziel.x, zug)
 	velocity.z = lerpf(velocity.z, ziel.z, zug)
 	# Kurze Toleranz an Kanten und beim Absprung direkt nach dem Aufsetzen.
@@ -212,6 +214,7 @@ func _physics_process(dt: float) -> void:
 		_schritt += v * dt
 		_schwank = lerpf(_schwank, minf(v / RENNEN, 1), 0.1)
 		if _schritt > (1.45 if not _rennt else 2.15):
+			if not welt.drinnen(global_position): welt.abdruck(global_position, _blick.x)
 			_schritt = 0; ton(Ton.schritt(global_position), -26.0 if ducken else (-10.0 if _rennt else -15.0), 0.12)
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
 	var p := minf(_schritt / (1.45 if not _rennt else 2.15), 1.0) * PI

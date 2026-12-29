@@ -35,8 +35,11 @@ func hinweis(sp: Node) -> String:
 	var n := "Tor" if tor else "Tür"
 	if riegel > 0: return "!Verrammelt. Hält noch %d %%" % roundi(riegel / HALT * 100)
 	if schloss != &"" and not sp.inventar.hat(schloss): return "!%s ist verschlossen. Du brauchst: %s" % [n, Beute.daten(schloss).name]
+	if vereist(): return "Vereistes Tor losbrechen"
 	return "%s %s" % [n, "schließen" if offen else ("hochschieben" if tor else "öffnen")]
-func dauer() -> float: return 0.0
+func vereist() -> bool:
+	return tor and not offen and Netz.runde != null and Netz.runde.get_node("Welt").eis()
+func dauer() -> float: return 2.2 if vereist() else 0.0
 func beginnt() -> void: pass
 func benutzen(_sp: Node) -> void: if riegel <= 0: Netz.bitte(self, "stelle", [not offen])
 func zweit(sp: Node) -> String:

@@ -14,7 +14,7 @@ func dauer() -> float: return 0.0
 func beginnt() -> void: pass
 func benutzen(sp: Node) -> void:
 	var w: Welt = sp.welt; _gehoert = w.tag(); sp.zaehler["funk"] = 1; Ton.ort(self, "funk", 0.0, 0.03)
-	var au: Auftraege = Netz.runde.auftraege; var t := Geschichte.funk(w.tag(), w.fenster_tag())
+	var au: Auftraege = Netz.runde.auftraege; var t := w.bericht() + "\n\n" + Geschichte.funk(w.tag(), w.fenster_tag())
 	for a: StringName in au.laufende("Marit"):
 		var l := au.dabei(a, sp); if l: for x: StringName in l: sp.inventar.weg(x)
 		if l: sp.ton("bauen", -8); Netz.bitte(au, "abgeben", [a, l])

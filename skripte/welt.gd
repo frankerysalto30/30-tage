@@ -92,8 +92,9 @@ func host_marke(id: int, art: StringName, ort_: Vector3) -> void:
 	else: marken.erase(art)
 	for z in Netz.dabei: _marken.rpc_id(z, marken)
 @rpc("authority", "reliable") func _marken(m: Dictionary) -> void: marken = m
-func merken() -> Dictionary: return {"stunde": stunde, "fenster": fenster, "verpasst": verpasst, "dicht": dicht, "marken": marken}
+func merken() -> Dictionary: return {"front": front, "stunde": stunde, "fenster": fenster, "verpasst": verpasst, "dicht": dicht, "marken": marken}
 func erinnern(d: Dictionary) -> void:
+	front = d.get("front", 0)
 	marken = d.get("marken", {})
 	fenster = d.fenster; verpasst = d.verpasst; stunde = d.stunde; strom = _strom_an(); licht()
 
@@ -104,10 +105,35 @@ var verpasst := 0                   # so oft kam das Auge schon vorbei
 func fenster_tag() -> int: return fenster if fenster > 0 else Netz.tage
 func auge() -> bool: return tag() == fenster_tag() and uhr() >= AUGE[0] and uhr() < AUGE[1]
 ## 1 = voller Sturm, 0 = windstill
+const HIMMEL := ["Schneesturm", "Sonnige Lücken", "Leichter Schnee", "Blizzard", "Eisregen", "Polarkälte"]
+const WIND := [1.0, 0.12, 0.48, 1.36, 0.72, 0.86]
+var front := randi_range(0, 119)
+
+func lage_bei(h: float) -> int:
+	var tag_nr := int((h - 7) / 24) + 1
+	var zeit := fmod(h, 24)
+	if tag_nr == fenster_tag(): return 1 if zeit >= 8 and zeit < 16 else 0
+	if tag_nr <= 1: return 0
+	var block := floori((h - 7) / 6)
+	var art := posmod(hash(str(front, "/", block)), 6)
+	return 2 if art == 1 and (zeit < 6 or zeit >= 18) else art
+
+func eis() -> bool:
+	return lage_bei(stunde) == 4 and not _ereignis(&"boee") and not _ereignis(&"polarlicht")
+
+func bericht() -> String:
+	var dann := floorf((stunde - 7) / 6) * 6 + 13
+	var jetzt: String = HIMMEL[lage_bei(stunde)]
+	if _ereignis(&"boee"): jetzt = "Sturmböen"
+	elif _ereignis(&"polarlicht"): jetzt = "Polarlicht"
+	return "Vorfeld · %s · %.0f °C\nAb %02d Uhr voraussichtlich %s" % [jetzt, draussen(), int(dann) % 24, HIMMEL[lage_bei(dann)]]
+
 func sturm() -> float:
 	if _ereignis(&"boee"): return 1.5
 	if _ereignis(&"polarlicht"): return 0.2
-	if tag() != fenster_tag(): return 1.0
+	if tag() != fenster_tag():
+		var seit := fposmod(stunde - 7, 6)
+		return lerpf(WIND[lage_bei(stunde - seit - 0.01)], WIND[lage_bei(stunde)], smoothstep(0, 0.4, seit))
 	return 1.0 - smoothstep(7.3, 8.2, uhr()) * (1.0 - smoothstep(15.4, 16.2, uhr())) if uhr() >= 7.0 else 1.0
 ## Verpasst: Die Rueckseite kommt, und in ein paar Tagen dreht das Auge noch einmal vorbei
 func _verpasst() -> void:
@@ -145,6 +171,7 @@ func draussen() -> float:
 	var t := -16.0 + 9.0 * cos((uhr() - 14.0) / 24.0 * TAU)   # 14 Uhr: -7, 2 Uhr: -25
 	t -= 7.0 * clampf(float(tag() - 1) / maxf(Netz.tage - 1, 1), 0, 1)   # es wird von Tag zu Tag kaelter
 	t += float(regel("kalt", 0.0)) - (9.0 if _ereignis(&"boee") else 0.0)
+	if lage_bei(stunde) == 5: t -= 6
 	return t - 7.0 * verpasst + 6.0 * (1.0 - sturm())
 
 ## 0 = steht frei in der Halle, 1 = rundum vor Zugluft geschuetzt
@@ -284,7 +311,10 @@ func _wetter(dt: float) -> void:
 		for g: String in ["Draussen", "Vorfeld", "Hangar", "Winterdienst", "Tower", "Kabine", "Ladenzeile", "Lounge", "Moebel", "Koffer", "KofferHalle", "KofferGates", "Deko", "Spuren"]: var k := get_parent().get_node_or_null(g) as Node3D; if k: k.visible = not unten
 	_draussen = move_toward(_draussen, 0.0 if drinnen(kam.global_position) else 1.0, dt * 1.6); var st := sturm()
 	var s := get_parent().get_node_or_null("Vorfeld/SchneeSpieler") as GPUParticles3D
-	if s: s.emitting = _draussen > 0.3 and st > 0.2; if s.emitting: s.global_position = kam.global_position + Vector3(-6, 2, 0)
+	if s:
+		s.amount_ratio = clampf(st * 0.8, 0.08, 1)
+		s.speed_scale = 1.9 if eis() else clampf(st, 0.5, 1.4)
+		s.emitting = _draussen > 0.3 and st > 0.2; if s.emitting: s.global_position = kam.global_position + Vector3(-6, 2, 0)
 	_umgebung.fog_enabled = _draussen > 0.01; _umgebung.fog_mode = Environment.FOG_MODE_EXPONENTIAL; _umgebung.fog_density = _draussen * lerpf(0.003, 0.026, st); _umgebung.fog_light_color = _umgebung.background_color; _umgebung.fog_light_energy = _umgebung.background_energy_multiplier; _umgebung.fog_sky_affect = 0.0
 	if _umgebung.sky == _nordlicht and _nordlicht and _umgebung.background_mode == Environment.BG_SKY: _umgebung.fog_density *= 0.4; _umgebung.fog_light_color = Color(0.02, 0.05, 0.06); _umgebung.fog_light_energy = 1.0
 	var w := get_parent().get_node_or_null("Licht/WindDraussen") as AudioStreamPlayer
@@ -325,3 +355,26 @@ func licht() -> void:
 		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = clampf(st, 0.12, 1.0)
 	var wehe := load("res://materialien/schnee_draussen.tres") as ShaderMaterial
 	wehe.set_shader_parameter("leuchten", 0.42 * k * (1.0 - 0.8 * klar)); wehe.set_shader_parameter("wind", clampf(st, 0.12, 1.4)); wehe.set_shader_parameter("tag", k)
+
+var spuren: Array[MeshInstance3D] = []
+var seite := 1
+func abdruck(p: Vector3, richtung: float) -> void:
+	var m: MeshInstance3D
+	if spuren.size() < 32:
+		m = MeshInstance3D.new()
+		var form := CylinderMesh.new()
+		form.top_radius = 0.066
+		form.bottom_radius = 0.065
+		form.height = 0.005
+		form.radial_segments = 8
+		var schnee := StandardMaterial3D.new()
+		schnee.albedo_color = Color(0.42, 0.51, 0.6)
+		form.material = schnee
+		m.mesh = form
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		get_parent().add_child(m)
+	else: m = spuren.pop_front()
+	spuren.append(m)
+	seite *= -1
+	m.global_transform = Transform3D(Basis(Vector3.UP, richtung).scaled_local(Vector3(1, 1, 2.1)), p + Vector3(seite * 0.11, 0.007, 0).rotated(Vector3.UP, richtung))
+	m.reset_physics_interpolation()

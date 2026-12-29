@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 19 · Wachwechsel und Deckung. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 20 · Wetterfronten und Vorhersage. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Wetterfronten und Vorhersage** – Die Welt speichert Wetterwechsel mit Sonne, Schnee, Blizzard, Eisregen und Polarkälte. Der Funk meldet die nächste Front. Bei Glätte helfen Stiefel und geducktes Gehen. Vereiste Rolltore brauchen länger.
 - **Wachwechsel und Deckung** – Gegner suchen Deckung und flankieren. Reviergruppen ruhen schichtweise, nehmen Essen aus ihrem Vorrat und helfen Verletzten. Einzelne Gestrandete geben auf. Aufgabe und erlittene Angriffe werden gespeichert.
 - **Bewegung und Handgriffe** – Spieler und Hände zeigen Beine, Belastung, Verletzungen, Essen, Trinken und Verbinden. Pistole, MP und Sturmgewehr zeigen beim Laden ein bewegliches Ersatzmagazin. Einschläge unterscheiden Metall, Glas, Holz und Stein über Objektnamen.
 - **Spuren im Terminal** – terminal.gd ergänzt Wegweiser, Gepäck, Schlafplätze, Schäden, Arbeitslichter und Atem bei Kälte. Eisglas und Lichtstimmung angepasst.

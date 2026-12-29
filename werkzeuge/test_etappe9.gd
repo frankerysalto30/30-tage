@@ -7,6 +7,12 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var wetterstand = w.merken()
+	var wetterfolge = []
+	for slot in 30: wetterfolge.append(w.lage_bei(31 + slot * 6))
+	w.front += 1
+	w.erinnern(wetterstand)
+	ok(w.front == wetterstand.front and w.bericht().contains("Uhr") and w.lage_bei(31) == wetterfolge[0], "Wettervorhersage bleibt beim Laden erhalten")
 	var gast = load("res://skripte/gegner.gd").new()
 	gast.name = "Nachtwache"
 	gast.einrichten(&"arbeiter", {"posten": [Vector3.ZERO]})
