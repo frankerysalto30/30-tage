@@ -8,6 +8,7 @@ extends StaticBody3D
 @export var schloss: StringName = &""
 const KOSTEN := {&"holz": 2}
 const HALT := 120.0
+var sperre := false
 var riegel := 0.0              # > 0: verrammelt, so viel haelt es noch aus
 var _teil: Node3D
 var _form: CollisionShape3D
@@ -35,6 +36,7 @@ func hinweis(sp: Node) -> String:
 	var n := "Tor" if tor else "Tür"
 	if riegel > 0: return "!Verrammelt. Hält noch %d %%" % roundi(riegel / HALT * 100)
 	if schloss != &"" and not sp.inventar.hat(schloss): return "!%s ist verschlossen. Du brauchst: %s" % [n, Beute.daten(schloss).name]
+	if sperre: return "!Verriegelt"
 	if vereist(): return "Vereistes Tor losbrechen"
 	return "%s %s" % [n, "schließen" if offen else ("hochschieben" if tor else "öffnen")]
 func vereist() -> bool:
@@ -43,7 +45,7 @@ func dauer() -> float: return 2.2 if vereist() else 0.0
 func beginnt() -> void: pass
 func benutzen(_sp: Node) -> void: if riegel <= 0: Netz.bitte(self, "stelle", [not offen])
 func zweit(sp: Node) -> String:
-	if offen: return ""
+	if offen or sperre: return ""
 	if riegel > 0: return "Bretter abnehmen"
 	return ("%s verrammeln  (2 Holz)" if sp.bauen.reicht(KOSTEN) else "!%s verrammeln – dir fehlt etwas  (2 Holz)") % ("Tor" if tor else "Tür")
 func zerlegen(sp: Node) -> void:
@@ -51,7 +53,10 @@ func zerlegen(sp: Node) -> void:
 	elif sp.bauen.reicht(KOSTEN): sp.bauen.bezahlen(KOSTEN); sp.zaehler.gebaut += 1; Netz.bitte(self, "riegel", [true])
 
 func host_stelle(_id: int, auf: bool, von: Gegner = null) -> void:
-	if riegel > 0 or auf == offen: return
+	if sperre and von:
+		schlag(14, von)
+		return
+	if sperre or riegel > 0 or auf == offen: return
 	schloss = &""; _bewege(auf); Netz.stand(self)
 	if tor: Netz.runde.laerm(global_position, 13.0 if von else 5.5, von)   # wer vorsichtig schiebt, weckt nicht die ganze Halle
 func host_riegel(id: int, an: bool) -> void:
@@ -60,6 +65,11 @@ func host_riegel(id: int, an: bool) -> void:
 	riegel = HALT if an else 0.0; _zeige_riegel(); Netz.stand(self)
 ## Ein Gegner schlaegt dagegen
 func schlag(kraft: float, von: Gegner) -> void:
+	if sperre:
+		sperre = false
+		Netz.stand(self)
+		Netz.runde.laerm(global_position, 10.0, von)
+		return
 	riegel -= kraft; Netz.zeige("treffer", [global_position + Vector3(0, 1.2, 0), "hart"]); Netz.runde.laerm(global_position, 10.0, von)
 	if riegel <= 0: riegel = 0; _zeige_riegel(); _bewege(true)
 	Netz.stand(self)
@@ -69,9 +79,19 @@ func _zeige_riegel() -> void:
 		for s in [-1, 1]:
 			var b: Node3D = (load("res://modelle/fensterbretter.glb") as PackedScene).instantiate(); _bretter.add_child(b); b.scale = Vector3(1.75 if tor else 0.46, 0.4 if tor else 0.33, 1); b.position = Vector3(0, 0.75, 0.07 * s); b.rotation.y = PI if s > 0 else 0.0
 	elif riegel <= 0 and _bretter: _bretter.queue_free(); _bretter = null
-func merken() -> Dictionary: return {"o": offen, "r": riegel, "s": schloss}
+func merken() -> Dictionary: return {"sperre": sperre, "o": offen, "r": riegel, "s": schloss}
 func erinnern(d: Dictionary) -> void:
+	sperre = d.get("sperre", false)
 	schloss = d.s; riegel = d.r; _zeige_riegel()
 	if d.o != offen:
 		if Netz.runde.laeuft: _bewege(d.o)
 		else: offen = d.o; _t = 1.0 if offen else 0.0; _stelle()
+
+func zusatz(_sp: Node) -> String:
+	if tor or offen or schloss != &"" or riegel > 0: return ""
+	return "Entriegeln" if sperre else "Verriegeln"
+func aendern(_sp: Node) -> void: Netz.bitte(self, "sperre", [not sperre])
+func host_sperre(_id: int, wert: bool) -> void:
+	if tor or offen or schloss != &"" or riegel > 0: return
+	sperre = wert
+	Netz.stand(self)

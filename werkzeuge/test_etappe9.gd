@@ -7,6 +7,18 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var basis = B.neu(&"werkbank")
+	r.add_child(basis)
+	basis.erinnern({"stufe": true})
+	ok(basis.ausbau and basis.merken().stufe and basis.polster != null, "Ausbau ist sichtbar und gespeichert")
+	basis.free()
+	var kasten = B.neu(&"lagerkiste")
+	r.add_child(kasten)
+	var stand_k = kasten.merken()
+	stand_k["fach"] = 3
+	kasten.erinnern(stand_k)
+	ok(kasten.titel == "Munition" and kasten.merken().fach == 3, "Beschriftung bleibt erhalten")
+	kasten.free()
 	var wetterstand = w.merken()
 	var wetterfolge = []
 	for slot in 30: wetterfolge.append(w.lage_bei(31 + slot * 6))

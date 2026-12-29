@@ -88,6 +88,11 @@ func herstellen(a: StringName) -> void:
 	var r: Array = Bauwerk.REZEPTE[a]
 	if not reicht(r[0]) or r.size() > 3 and not werkbank(): return
 	if a == vorgemerkt: vormerken(&"")
+	if a in [&"munition", &"bolzen"]:
+		for b in get_tree().get_nodes_in_group("werkbank"):
+			if b is Bauwerk and b.ausbau and b.global_position.distance_to(sp.global_position) < 4:
+				sp.netz_bekommen([a])
+				break
 	bezahlen(r[0]); sp.zaehler.gebaut += 1; sp.ton("bauen", -8); sp.netz_bekommen(range(r[1]).map(func(_i: int) -> StringName: return a)); sp.meldung("%s hergestellt" % Beute.daten(a).name)
 
 func abbrechen() -> void:

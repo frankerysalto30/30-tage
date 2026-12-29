@@ -29,6 +29,8 @@ func _ereignis(k: StringName) -> bool: var e: Ereignisse = get_parent().ereignis
 ## Notlicht: von 7 bis 20 Uhr, wenn nicht gerade etwas dazwischenkommt
 func _strom_an() -> bool:
 	if regel("stromlos", false) or _ereignis(&"kurzschluss"): return false
+	for g in get_tree().get_nodes_in_group("generator"):
+		if g is Bauwerk and g.strom_bis > stunde: return true
 	return uhr() >= 7.0 and uhr() < STROM_BIS or _ereignis(&"generator")
 
 func _ready() -> void:

@@ -3,7 +3,7 @@ extends HBoxContainer
 ## Inhalt des Fensters fuer Bauen und Herstellen: links Kacheln mit Bildern, rechts was es kostet und kann.
 
 const BAUEN := {
-	"Zum Überleben": [&"feuertonne", &"schlafplatz", &"kochstelle", &"lagerkiste", &"werkbank"],
+	"Zum Überleben": [&"feuertonne", &"schlafplatz", &"kochstelle", &"lagerkiste", &"werkbank", &"generator"],
 	"Schutz und Fallen": [&"windschutz", &"holzwand", &"barrikade", &"alarm", &"nagelbrett"],
 	"Licht und Gemütlichkeit": [&"laterne", &"lichterkette", &"radio_lager", &"teppich", &"sessel", &"dartscheibe"],
 }

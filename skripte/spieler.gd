@@ -267,6 +267,15 @@ func _benutzen(dt: float) -> void:
 		hud.zeige_bau(); return
 	if _ziel == null: hud.zeige_hinweis("", "", 0.0, false); return
 	var eins: String = _ziel.hinweis(self); var zwei: String = _ziel.zweit(self)
+	if _ziel.has_method("zusatz") and _ziel.zusatz(self) != "":
+		if Input.is_action_pressed("rennen"):
+			eins = _ziel.zusatz(self)
+			hud.zeige_hinweis(eins, "", 0, false)
+			_halten = 0
+			_begonnen = false
+			if Input.is_action_just_pressed("benutzen") and not eins.begins_with("!"): _ziel.aendern(self)
+			return
+		eins += "   ·   " + Einstellungen.taste("rennen") + " + " + Einstellungen.taste("benutzen") + "  " + _ziel.zusatz(self).trim_prefix("!")
 	var flink := (0.7 if &"handschuhe" in zustand.an else 1.0) * kr("such")
 	var dauer: float = _ziel.dauer() * flink; var zerlegen_ := ZERLEGEN * flink
 	var anteil := _halten / dauer if dauer > 0 else 0.0
@@ -659,6 +668,9 @@ func aufwachen(warum: String) -> void:
 	schlaeft = false; hud.blende(0.0, 0.8)
 	if not hud.offen(): bedienbar = true
 	if warum != "": meldung(warum)
+	elif is_instance_valid(_bett) and _bett is Bauwerk and _bett.ausbau:
+		zustand.gesundheit = minf(100, zustand.gesundheit + 15)
+		zustand.waerme = minf(100, zustand.waerme + 20)
 
 func zeige_koffer(k: Node) -> void:
 	hud.oeffne_rucksack(k)

@@ -1,5 +1,6 @@
 extends Bauwerk
 ## Arbeitslampe auf einem Stativ. E schaltet sie an und aus.
+var farbe := 0
 var an := true
 var _licht: Array[Light3D] = []
 
@@ -14,5 +15,14 @@ func hinweis(_sp: Node) -> String: return "Lampe ausschalten" if an else "Lampe 
 func benutzen(sp: Node) -> void: sp.ton("klick"); Netz.bitte(self, "schalte", [not an])
 func host_schalte(_id: int, w: bool) -> void: an = w; _zeige(); Netz.stand(self)
 func _zeige() -> void: for l in _licht: l.visible = an
-func merken() -> Dictionary: return {"an": an}
-func erinnern(d: Dictionary) -> void: an = d.an; _zeige()
+func merken() -> Dictionary: return {"an": an, "farbe": farbe}
+func erinnern(d: Dictionary) -> void: an = d.an; farbe = d.get("farbe", 0); _farbe(); _zeige()
+
+func zusatz(_sp: Node) -> String: return "Lichtfarbe"
+func aendern(_sp: Node) -> void: Netz.bitte(self, "farbe")
+func host_farbe(_id: int) -> void:
+	farbe = (farbe + 1) % 3
+	_farbe()
+	Netz.stand(self)
+func _farbe() -> void:
+	for l in _licht: l.light_color = [Color(1, 0.9, 0.74), Color(0.68, 0.84, 1), Color(1, 0.23, 0.09)][farbe]
