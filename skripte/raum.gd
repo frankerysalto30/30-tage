@@ -467,3 +467,24 @@ func zeige_ruf(n: String, was: int) -> void:
 	if was == 0: g.treffer(); Ton.ort(g, "schmerz%d" % randi_range(1, 3), 0.0, 0.12)
 	elif was == 9: _klang(g.global_position, "tod", 0.0); _klang(g.global_position, "umfallen", -4.0)
 	else: Ton.ort(g, "ruf%d" % was, 0.0, 0.12)
+
+func partner(von: int, an: int) -> bool:
+	if von == an or vorbei: return false
+	var a: Node3D = Netz.ich if von == Netz.id() else Netz.figuren.get(von)
+	var b: Node3D = Netz.ich if an == Netz.id() else Netz.figuren.get(an)
+	if not is_instance_valid(a) or not is_instance_valid(b) or not a.lebt or a.liegt or not b.lebt: return false
+	if a.global_position.distance_to(b.global_position) > 2.8: return false
+	var p := a.global_position + Vector3.UP
+	var q := b.global_position + Vector3.UP * 0.5
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, q, 33)).is_empty()
+func host_ziehen(von: int, an: int) -> void:
+	if not partner(von, an): return
+	var a: Node3D = Netz.ich if von == Netz.id() else Netz.figuren.get(von)
+	Netz.an(an, "ziehen", [a.global_position])
+func host_reichen(von: int, an: int, a: StringName) -> void:
+	if not Beute.ARTEN.has(a) or Beute.daten(a).has("patronen"): return
+	if not partner(von, an):
+		Netz.an(von, "bekommen", [[a]])
+		return
+	if a == &"verband": Netz.an(an, "verband")
+	else: Netz.an(an, "bekommen", [[a]])

@@ -41,7 +41,7 @@ func hinweis(sp: Node) -> String:
 	return "%s %s" % [n, "schließen" if offen else ("hochschieben" if tor else "öffnen")]
 func vereist() -> bool:
 	return tor and not offen and Netz.runde != null and Netz.runde.get_node("Welt").eis()
-func dauer() -> float: return 2.2 if vereist() else 0.0
+func dauer() -> float: return (1.3 if Netz.ich and Netz.ich.zusammen() else 2.2) if vereist() else 0.0
 func beginnt() -> void: pass
 func benutzen(_sp: Node) -> void: if riegel <= 0: Netz.bitte(self, "stelle", [not offen])
 func zweit(sp: Node) -> String:

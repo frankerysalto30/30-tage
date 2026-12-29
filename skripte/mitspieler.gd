@@ -2,6 +2,8 @@ class_name Mitspieler
 extends StaticBody3D
 ## Die Figur eines anderen Spielers, so wie man sie von aussen sieht. Bekommt ihre Lage 20-mal pro Sekunde.
 
+var auftrag := ""
+var kleid := -1
 var id := 0
 var bezeichnung := ""
 var letzter_stand := {}
@@ -40,9 +42,13 @@ func lage(l: Array) -> void:
 	rest = clampi(int(l[5]), 0, int(Spieler.VERBLUTEN)) if liegt and l.size() > 5 else 0
 	hilft = int(l[6]) if lebt and not liegt and l.size() >= 8 else 0
 	fortschritt = clampi(int(l[7]), 0, 100) if hilft else 0
+	auftrag = str(l[8]).left(110) if l.size() > 8 else ""
+	if kleid != (f & 896):
+		kleid = f & 896
+		Gestalt.faerbe(_g._sk, _g.modell, _g.variante, {"jacke": Color("394b41") if f & 512 else (Color("914930") if f & 128 else Color("495468")), "muetze": Color("ab753d") if f & 256 else Color("2a2a2b")})
 	_g.liegt = liegt; _g.schlaeft = schlaeft; _g.tot = not lebt; _g.waffe(l[4])
 	# Wer am Boden liegt, kann angesprochen werden (Ebene 8 = nur benutzbar)
-	collision_layer = 12 if liegt and lebt else (4 if lebt and not schlaeft else 0); visible = lebt
+	collision_layer = 12 if liegt and lebt else (12 if lebt and not schlaeft else 0); visible = lebt
 	var h := 0.5 if liegt else 1.8; (_form.shape as CapsuleShape3D).height = maxf(h, 0.65); _form.position.y = maxf(h, 0.65) / 2
 	if _neu: _neu = false; global_position = _ziel; rotation.y = _dreh
 
@@ -53,6 +59,7 @@ func _process(dt: float) -> void:
 	_g.ducken = move_toward(_g.ducken, 1.0 if ducken else 0.0, dt * 5); _g.lampe(lampe_an)
 	_schild.position.y = 0.92 if liegt else 2.05
 	_schild.text = bezeichnung + ("  ·  %d s" % rest if rest > 0 else "  (am Boden)") if liegt else bezeichnung + ("  (schläft)" if schlaeft else "")
+	if not liegt and auftrag != "" and is_instance_valid(Netz.ich) and Netz.ich.global_position.distance_to(global_position) < 6: _schild.text += "\n" + auftrag
 	_schild.modulate = Color(1.0, 0.45, 0.35) if liegt else Color(0.92, 0.92, 0.88, 0.85)
 	var v := tempo.length(); laut = 0.0 if v < 0.5 else (2.0 if ducken else (12.0 if v > 4.2 else 6.0))
 	_schritt += v * dt
@@ -71,3 +78,14 @@ func beginnt() -> void: pass
 func zweit(_sp: Node) -> String: return ""
 func benutzen(sp: Node) -> void:
 	if liegt: Netz.bitte(Netz.runde, "aufhelfen", [id]); sp.ton("nehmen")
+
+func zusatz(sp: Node) -> String:
+	if liegt: return "Ziehen (halten)"
+	if sp.in_hand == &"verband": return "Verbinden"
+	if sp.in_hand == &"" or Beute.daten(sp.in_hand).has("patronen"): return ""
+	return Beute.daten(sp.in_hand).name + " übergeben"
+func aendern(sp: Node) -> void:
+	if liegt or not sp.inventar.hat(sp.in_hand): return
+	var a: StringName = sp.in_hand
+	sp.inventar.weg(a)
+	Netz.bitte(Netz.runde, "reichen", [id, a])

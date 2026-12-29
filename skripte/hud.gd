@@ -517,8 +517,10 @@ func _pruefe_ziele() -> void:
 		q[0].visible = not ja and offen_ <= 2
 		q[0].add_theme_color_override("font_color", HELL if offen_ == 1 else MATT)
 	_zielkopf.text = _zieltext(_ziele.size(), _ziele.size() - offen_)
-	_material.visible = sp.bauen.vorgemerkt != &""
-	if _material.visible:
+	_material.visible = sp.bauen.vorgemerkt != &"" or not sp.leiden.is_empty()
+	if not sp.leiden.is_empty():
+		_material.text = sp.diagnose()
+	elif _material.visible:
 		var taste := Einstellungen.taste("herstellen" if sp.bauen.rezept() else "bauen")
 		_material.text = "%s   %s\n%s" % [taste, sp.bauen.titel(), sp.bauen.sammelziel()]
 	_zielrahmen.reset_size()

@@ -7,6 +7,13 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	sp.leiden = {"Blutung": 0.5, "Verstauchung": 1.0}
+	sp.verlauf(0.6)
+	ok(sp.leiden.has("Infektion") and not sp.leiden.has("Blutung"), "Unbehandelte Blutung infiziert sich")
+	sp.behandeln(&"antibiotika")
+	sp.behandeln(&"verband")
+	ok(sp.leiden.is_empty(), "Gezielte Behandlung")
+	sp.zustand.gesundheit = 100
 	var basis = B.neu(&"werkbank")
 	r.add_child(basis)
 	basis.erinnern({"stufe": true})

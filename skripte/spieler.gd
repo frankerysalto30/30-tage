@@ -114,6 +114,13 @@ func netz_text(titel: String, text: String, unten: String) -> void: hud.zeige_te
 
 func _unhandled_input(e: InputEvent) -> void:
 	if not bedienbar: return
+	if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_MIDDLE and bauen.plan == &"" and not liegt:
+		var von := kamera.global_position
+		var treffer := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(von, von - kamera.global_basis.z * 80, 57, [get_rid()]))
+		if treffer:
+			Netz.bitte(welt, "marke", [&"gefahr" if treffer.collider is Gegner else &"treff", treffer.position])
+			ton("klick")
+		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_blick -= (e as InputEventMouseMotion).screen_relative * Vector2(1, -1 if Einstellungen.umgekehrt else 1) * 0.0022 * Einstellungen.maus * (kamera.fov / 95.0 if zielt() or spaeht() else 1.0)
 		_blick.y = clampf(_blick.y, -1.5, 1.5)
@@ -178,6 +185,11 @@ func _physics_process(dt: float) -> void:
 	tempo *= kr("tempo")
 	if betaeubt > 0: tempo *= 0.25
 	# schweres Gepaeck bremst etwas
+	if schmerzfrei <= 0:
+		if leiden.has("Bruch"): tempo *= 0.60
+		elif leiden.has("Verstauchung") or leiden.has("Erfrierung"): tempo *= 0.82
+	if inventar.hat(&"batterie") or inventar.hat(&"kanister"):
+		if zusammen(): tempo *= 1.09
 	tempo *= 1.0 - (0.07 if zustand.auf(&"fuesse") != &"" else 0.15) * inventar.gewicht() / inventar.max_kg
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
 	var zug := 1.0 - exp(-(11.0 if is_on_floor() else 2.0) * dt)
@@ -197,9 +209,17 @@ func _physics_process(dt: float) -> void:
 		_sprungwunsch = 0
 		_bodenkontakt = 0
 	var fall := -velocity.y
+	if liegt and gezogen > 0:
+		gezogen -= dt
+		var weg := zugziel - global_position
+		weg.y = 0
+		var gleiten := weg.normalized() * clampf((weg.length() - 0.9) * 4, 0, 2.2)
+		velocity.x = gleiten.x
+		velocity.z = gleiten.z
 	if lebt: move_and_slide()
 	_landung *= exp(-12.0 * dt)
 	if lebt and not liegt and is_on_floor() and fall > 2.8:
+		if fall > 11: leiden["Bruch" if fall > 15 else "Verstauchung"] = 10.0 if fall > 15 else 3.0
 		_landung = minf(0.065, fall * 0.009)
 		_schritt = 0
 		ton(Ton.schritt(global_position), -18.0 if ducken else -10.0, 0.08)
@@ -235,12 +255,18 @@ func geduckt() -> bool: return form.shape.height < 1.5
 ## Was die anderen von mir sehen
 func lage() -> Array:
 	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0) | (64 if zustand.gesundheit < 40 else 0)
+	if zustand.auf(&"jacke") != &"": f |= 128
+	if zustand.auf(&"kopf") != &"": f |= 256
+	if zustand.auf(&"weste") != &"": f |= 512
 	var daten := [global_position, _blick, velocity, f, waffe]
 	if liegt: daten.append(ceili(rest))
 	elif _hilfe > 0 and is_instance_valid(_ziel) and _ziel is Mitspieler:
 		daten.append(0)
 		daten.append(_ziel.id)
 		daten.append(roundi(_hilfe * 100))
+	if bauen.vorgemerkt != &"":
+		while daten.size() < 8: daten.append(0)
+		daten.append(bauen.titel() + " · " + bauen.sammelziel())
 	return daten
 
 func _benutzen(dt: float) -> void:
@@ -273,7 +299,10 @@ func _benutzen(dt: float) -> void:
 			hud.zeige_hinweis(eins, "", 0, false)
 			_halten = 0
 			_begonnen = false
-			if Input.is_action_just_pressed("benutzen") and not eins.begins_with("!"): _ziel.aendern(self)
+			if _ziel is Mitspieler and _ziel.liegt and Input.is_action_pressed("benutzen") and Time.get_ticks_msec() > ruf_ab:
+				ruf_ab = Time.get_ticks_msec() + 100
+				Netz.bitte(Netz.runde, "ziehen", [_ziel.id])
+			elif Input.is_action_just_pressed("benutzen") and not eins.begins_with("!") : _ziel.aendern(self)
 			return
 		eins += "   ·   " + Einstellungen.taste("rennen") + " + " + Einstellungen.taste("benutzen") + "  " + _ziel.zusatz(self).trim_prefix("!")
 	var flink := (0.7 if &"handschuhe" in zustand.an else 1.0) * kr("such")
@@ -393,7 +422,7 @@ func benutze_hand() -> void:
 		ton("klick"); if zustand.lampe <= 0: meldung("Die Batterien sind leer.")
 		else: lampe.visible = not lampe.visible
 	elif d.get("wirkung", {}).has("satt") and zustand.satt > 96 and not d.wirkung.has("waerme"): meldung("Du bist satt.")
-	elif d.get("wirkung", {}).has("gesundheit") and zustand.gesundheit > 96: meldung("Dir fehlt nichts.")
+	elif d.get("wirkung", {}).has("gesundheit") and zustand.gesundheit > 96 and leiden.is_empty(): meldung("Dir fehlt nichts.")
 	elif d.has("nutzen"):
 		nutze(a)
 		_abkling = 0.5
@@ -553,6 +582,7 @@ func vergehen(h: float, luft: float) -> void:
 	if not lebt or liegt: return
 	if schlaeft: luft += 5.0 # Unterlage und Decke
 	var hund: Hund = Netz.runde.hund(); if schlaeft and hund and hund.zahm() and hund.global_position.distance_to(global_position) < 3.5: luft += 3.5
+	verlauf(h)
 	zustand.vergehen(h, luft, schlaeft, _rennt and not schlaeft)
 	if lampe.visible: zustand.lampe = maxf(zustand.lampe - 9.0 * h * kr("lampe"), 0)
 	if zustand.gesundheit <= 0: umfallen()
@@ -593,11 +623,13 @@ func _zuschauen(dt: float) -> void:
 func netz_schaden(menge: float, von: Vector3, betaeubt_ := 0.0) -> void:
 	if not lebt or liegt or Netz.runde.vorbei: return
 	menge *= (1.0 - zustand.schutz()) * kr("panzer") * float(welt.regel("schaden", 1.0)); zustand.gesundheit = maxf(zustand.gesundheit - menge, 0); zustand.grund = "im Kampf gestorben"; zustand.wunde()
+	if menge >= 24 and not leiden.has("Blutung"): leiden["Blutung"] = 3.0
 	betaeubt = maxf(betaeubt, betaeubt_); _ruettel += Vector2(randf_range(-1, 1), randf_range(-1, 1)) * 0.05; hud.getroffen(von, menge); ton("schmerz%d" % randi_range(1, 3), -8); ton("treffer", -8)
 	if schlaeft: aufwachen("Du wirst angegriffen!")
 	if zustand.gesundheit <= 0: umfallen()
 func netz_aufhelfen(wer: String) -> void:
 	if not liegt: return
+	leiden.erase("Blutung")
 	liegt = false; zustand.gesundheit = 30; zustand.waerme = maxf(zustand.waerme, 30); zustand.satt = maxf(zustand.satt, 15); hud.am_boden(false); meldung("%s hat dir aufgeholfen." % wer)
 ## Neuer Tag. Wer gestern gestorben ist, schleppt sich zurueck.
 func netz_morgen(tag: int, ort: Vector3) -> void:
@@ -619,6 +651,7 @@ func nutze(art: StringName) -> void:
 	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); netz_bekommen([&"stoff", &"stoff"]); return
 	if not Beute.daten(art).has("wirkung"): return
 	var warm := welt.feuer_nah(global_position)
+	behandeln(art)
 	zustand.nutze(art, warm); inventar.weg(art)
 	var w: Dictionary = Beute.daten(art).wirkung
 	if w.has("satt"): zaehler.gegessen += 1; ton("essen", -8)
@@ -712,8 +745,10 @@ func ablegen(art: StringName) -> void:
 
 # ---- Speichern ----
 func merken() -> Dictionary:
-	return {"inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "raster": raster.duplicate(), "leiste": leiste.duplicate(), "leiste_nie": _leiste_nie, "gerettet": _gerettet, "wohl": wohl, "bauziel": bauen.vorgemerkt}
+	return {"leiden": leiden.duplicate(), "schmerzfrei": schmerzfrei, "inhalt": inventar.inhalt, "an": zustand.an, "satt": zustand.satt, "waerme": zustand.waerme, "gesundheit": zustand.gesundheit, "lampe": zustand.lampe, "ort": global_position, "blick": _blick, "patronen": patronen, "magazin": magazin, "guertel": guertel, "zaehler": zaehler, "lebt": lebt, "aufsaetze": aufsaetze, "gesperrt": gesperrt, "herkunft": herkunft, "staerken": staerken, "wahl": offene_wahl, "raster": raster.duplicate(), "leiste": leiste.duplicate(), "leiste_nie": _leiste_nie, "gerettet": _gerettet, "wohl": wohl, "bauziel": bauen.vorgemerkt}
 func erinnern(d: Dictionary) -> void:
+	leiden = d.get("leiden", {}).duplicate()
+	schmerzfrei = d.get("schmerzfrei", 0.0)
 	bauen.vormerken(d.get("bauziel", &""))
 	herkunft = d.get("herkunft", &""); staerken = d.get("staerken", []); offene_wahl = d.get("wahl", 0); _gerettet = d.get("gerettet", 0); wohl = d.get("wohl", {}); _neu_rechnen()
 	inventar.inhalt.assign(d.inhalt); zustand.an.assign(d.an); _traglast(); zustand.satt = d.satt; zustand.waerme = d.waerme; zustand.gesundheit = maxf(d.gesundheit, 20); zustand.lampe = d.lampe
@@ -728,3 +763,49 @@ func ton(n: String, db := -10.0, streu := 0.05) -> void:
 		t.bus = Ton.raumklang(global_position)
 	add_child(t); t.finished.connect(t.queue_free); t.play()
 func netz_besiegt(_wer: String) -> void: zaehler.besiegt += 1
+
+# Restdauer in Spielstunden. Alte Spielstände beginnen ohne Verletzungen.
+var leiden := {}
+var schmerzfrei := 0.0
+var gezogen := 0.0
+var zugziel := Vector3.ZERO
+var ruf_ab := 0
+func diagnose() -> String:
+	return " · ".join(leiden.keys())
+
+func behandeln(a: StringName) -> void:
+	match a:
+		&"verband":
+			leiden.erase("Blutung")
+			leiden.erase("Verstauchung")
+			if leiden.has("Bruch"): leiden["Bruch"] = minf(2, leiden["Bruch"])
+		&"tabletten": schmerzfrei = 4
+		&"antibiotika": leiden.erase("Infektion")
+
+func verlauf(h: float) -> void:
+	schmerzfrei = maxf(0, schmerzfrei - h)
+	if zustand.waerme < 3 and not leiden.has("Erfrierung"): leiden["Erfrierung"] = 3.0
+	for k in leiden.keys():
+		if k == "Erfrierung" and zustand.waerme < 45: continue
+		var zeit := minf(leiden[k], h)
+		leiden[k] -= zeit
+		if k == "Blutung" or k == "Infektion":
+			zustand.gesundheit = maxf(0, zustand.gesundheit - zeit * (6 if k == "Blutung" else 1))
+			if zustand.gesundheit <= 0: zustand.grund = k
+		if leiden[k] <= 0:
+			leiden.erase(k)
+			if k == "Blutung": leiden["Infektion"] = 12.0
+
+func netz_ziehen(p: Vector3) -> void:
+	if liegt and global_position.distance_to(p) < 3:
+		zugziel = p
+		gezogen = 0.25
+func netz_verband() -> void:
+	behandeln(&"verband")
+	zustand.gesundheit = minf(100, zustand.gesundheit + 45)
+	meldung("Dein Verband wurde angelegt.")
+
+func zusammen() -> bool:
+	for f in Netz.figuren.values():
+		if is_instance_valid(f) and f.lebt and not f.liegt and f.global_position.distance_to(global_position) < 2.8: return true
+	return false

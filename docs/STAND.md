@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 21 · Basis ausbauen und Vorräte kennzeichnen. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 22 · Verletzungen behandeln und im Team helfen. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Verletzungen behandeln und im Team helfen** – Blutung, Verstauchung, Bruch, Erfrierung und Infektion haben eigene Folgen. Rennen und Benutzen zieht Verletzte oder reicht dem Partner den gehaltenen Gegenstand, ein Verband heilt ihn. Mittelklick markiert Ziele. Gemeinsames Tragen wirkt als Nähebonus für Kanister und Batterie. Kleidung verändert die Farben der Mitspieler.
 - **Basis ausbauen und Vorräte kennzeichnen** – Mit Rennen und Benutzen lassen sich Betten und Werkbänke ausbauen, Türen verriegeln, Lagerkisten beschriften und Lampen umstellen. Sichtbare Waren und ein mit Gas betriebenes Notstromaggregat ergänzen das Lager.
 - **Wetterfronten und Vorhersage** – Die Welt speichert Wetterwechsel mit Sonne, Schnee, Blizzard, Eisregen und Polarkälte. Der Funk meldet die nächste Front. Bei Glätte helfen Stiefel und geducktes Gehen. Vereiste Rolltore brauchen länger.
 - **Wachwechsel und Deckung** – Gegner suchen Deckung und flankieren. Reviergruppen ruhen schichtweise, nehmen Essen aus ihrem Vorrat und helfen Verletzten. Einzelne Gestrandete geben auf. Aufgabe und erlittene Angriffe werden gespeichert.

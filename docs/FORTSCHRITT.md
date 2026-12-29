@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 22 – Verletzungen behandeln und im Team helfen
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Blutung, Verstauchung, Bruch, Erfrierung und Infektion haben eigene Folgen. Rennen und Benutzen zieht Verletzte oder reicht dem Partner den gehaltenen Gegenstand, ein Verband heilt ihn. Mittelklick markiert Ziele. Gemeinsames Tragen wirkt als Nähebonus für Kanister und Batterie. Kleidung verändert die Farben der Mitspieler.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 21 – Basis ausbauen und Vorräte kennzeichnen
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Mit Rennen und Benutzen lassen sich Betten und Werkbänke ausbauen, Türen verriegeln, Lagerkisten beschriften und Lampen umstellen. Sichtbare Waren und ein mit Gas betriebenes Notstromaggregat ergänzen das Lager.
