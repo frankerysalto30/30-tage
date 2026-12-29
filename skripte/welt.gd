@@ -285,7 +285,7 @@ func _wetter(dt: float) -> void:
 	_draussen = move_toward(_draussen, 0.0 if drinnen(kam.global_position) else 1.0, dt * 1.6); var st := sturm()
 	var s := get_parent().get_node_or_null("Vorfeld/SchneeSpieler") as GPUParticles3D
 	if s: s.emitting = _draussen > 0.3 and st > 0.2; if s.emitting: s.global_position = kam.global_position + Vector3(-6, 2, 0)
-	_umgebung.fog_enabled = _draussen > 0.01; _umgebung.fog_mode = Environment.FOG_MODE_EXPONENTIAL; _umgebung.fog_density = _draussen * lerpf(0.004, 0.034, st); _umgebung.fog_light_color = _umgebung.background_color; _umgebung.fog_light_energy = _umgebung.background_energy_multiplier; _umgebung.fog_sky_affect = 0.0
+	_umgebung.fog_enabled = _draussen > 0.01; _umgebung.fog_mode = Environment.FOG_MODE_EXPONENTIAL; _umgebung.fog_density = _draussen * lerpf(0.003, 0.026, st); _umgebung.fog_light_color = _umgebung.background_color; _umgebung.fog_light_energy = _umgebung.background_energy_multiplier; _umgebung.fog_sky_affect = 0.0
 	if _umgebung.sky == _nordlicht and _nordlicht and _umgebung.background_mode == Environment.BG_SKY: _umgebung.fog_density *= 0.4; _umgebung.fog_light_color = Color(0.02, 0.05, 0.06); _umgebung.fog_light_energy = 1.0
 	var w := get_parent().get_node_or_null("Licht/WindDraussen") as AudioStreamPlayer
 	if w: w.volume_db = lerpf(-20.0, -5.0, _draussen) - 16.0 * (1.0 - st)
@@ -310,7 +310,7 @@ func licht() -> void:
 	if tafel: (tafel.material_override as StandardMaterial3D).emission_energy_multiplier = 1.1 if strom else 0.0
 	if _umgebung:
 		_umgebung.background_energy_multiplier = 0.9 * k
-		_umgebung.ambient_light_energy = lerpf(0.035, 0.34, t)
+		_umgebung.ambient_light_energy = lerpf(0.043, 0.36, t)
 		var nord := _ereignis(&"polarlicht"); _himmel(st < 0.55 and (t > 0.05 or nord), t, nord)
 		if nord: _umgebung.ambient_light_energy = maxf(_umgebung.ambient_light_energy, 0.26)
 		_umgebung.background_color = Color(0.50, 0.60, 0.72).lerp(Color(0.36, 0.55, 0.84), klar)

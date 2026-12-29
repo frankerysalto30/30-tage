@@ -10,10 +10,10 @@ void vertex() { welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 m = UV * mass;
 	float rand_ = min(min(m.x, mass.x - m.x), min(m.y, mass.y - m.y));
-	float unten = 1.0 - (1.0 - UV.y);
+	float unten = UV.y;
 	vec3 r = texture(rauschen, welt.xy / 2.3).rgb; float fein = texture(rauschen, welt.xy / 0.7).b;
-	float v = smoothstep(0.55, 0.0, rand_) * 0.55 + unten * unten * 0.35 + (r.r - 0.5) * 0.9 + (fein - 0.5) * 0.7 + eis - 0.35;
-	float a = smoothstep(0.12, 0.75, v);
+	float v = (1.0 - smoothstep(0.0, 0.55, rand_)) * 0.55 + unten * unten * 0.35 + (r.r - 0.5) * 0.9 + (fein - 0.5) * 0.7 + eis - 0.35;
+	float a = smoothstep(0.14, 0.77, v + 0.16 * (1.0 - smoothstep(0.0, 0.16, rand_)));
 	ALBEDO = vec3(0.74, 0.82, 0.90);
 	ALPHA = mix(0.07, 0.88, a);
 	ROUGHNESS = mix(0.05, 0.7, a);

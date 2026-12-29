@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Nach v14 folgen Materialsuche, Rettungshilfe und Nachladeanzeige. Lauf 15 brach im Koffertest ab. Der nächste Lauf enthält die strengere Bestandsprüfung. Den ausgelieferten Stand zeigt GitHub unter Releases. Der Starter übernimmt ihn nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 17 · Spuren im Terminal. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Spuren im Terminal** – terminal.gd ergänzt Wegweiser, Gepäck, Schlafplätze, Schäden, Arbeitslichter und Atem bei Kälte. Eisglas und Lichtstimmung angepasst.
 - **Materialsuche:** In B oder N mit Rechtsklick oder „Materialsuche starten“ ein persönliches Ziel wählen. Das HUD nennt die Fehlmenge einschließlich naher Lagerbestände. Die Lupe zeigt passende Materialien. „Alles nehmen“ bevorzugt die fehlende Menge. Nach erfolgreichem Bauen oder Herstellen verschwindet das Ziel.
 - **Rettung:** Wer helfen kann, sieht Richtung, Distanz und Restzeit. Der Verletzte sieht den Namen des Helfers und den Fortschritt. Kurzes Abrutschen beim Aufhelfen pausiert für höchstens 0,2 Sekunden.
 - **Waffen:** Munitionstyp, Warnfarbe bei wenig Schuss, Nachladetaste bei leerem Magazin und Balken während des Nachladens.

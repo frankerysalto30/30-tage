@@ -5,6 +5,7 @@ func _initialize() -> void:
 	await process_frame
 	OS.set_environment("SPIEL_TEST", "1"); n = root.get_node("Netz"); root.get_node("Einstellungen").vollbild = false; var db := root.get_node("Beute"); var S: GDScript = load("res://skripte/spieler.gd"); var B: GDScript = load("res://skripte/bauwerk.gd")
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
+	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
 	var alt_bild: bool = opt.ruhiges_bild
 	opt.ruhiges_bild = true

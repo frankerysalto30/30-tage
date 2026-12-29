@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 17 – Spuren im Terminal
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- terminal.gd ergänzt Wegweiser, Gepäck, Schlafplätze, Schäden, Arbeitslichter und Atem bei Kälte. Eisglas und Lichtstimmung angepasst.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · Bestandsprüfung beim Einpacken
 - Anlass: Der erste zufällige Koffer in GitHub-Lauf 15 scheiterte am bisherigen Test. Der Inhalt wurde dort nicht protokolliert.
 - Gemacht: test_etappe1.gd vergleicht den Gesamtbestand je Sorte exakt vor und nach R und prüft die Entnahme. Koffer nur mit Jacke und nur mit Jagdmunition als feste Fälle ergänzt.

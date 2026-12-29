@@ -38,6 +38,9 @@ func _flaechen_trennen() -> void:
 
 func _ready() -> void:
 	_flaechen_trennen()
+	var terminal := preload("res://skripte/terminal.gd").new()
+	terminal.name = "Terminalspuren"
+	add_child(terminal)
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
