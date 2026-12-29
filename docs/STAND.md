@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 28 · Zugluft, Trägerknarzen und Ausrüstungsgeräusche. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 29 · Greifen, Helfen und sichtbares Gepäck. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Greifen, Helfen und sichtbares Gepäck** – Die linke Hand greift beim Benutzen vor und drückt Türklinken herunter. Beim Helfen geht der Partner in die Hocke. Der aufgesetzte Rucksack folgt dem Brustkorb.
 - **Zugluft, Trägerknarzen und Ausrüstungsgeräusche** – Vier neue Aufnahmen für die kaputte Scheibe, tragendes Metall, Kleidung beim Ducken und Sprinten sowie den Verschluss beim leeren Magazin. Wer die Scheibe vernagelt, hört den Wind dort abklingen.
 - **Gepäckausgabe mit beleuchtetem Bandschild und Bodenmarkierung** – Band 01 hat ein beidseitiges Leuchtschild, Licht an den Stützen und abgenutzte Sicherheitslinien. Vergleichsbilder stehen unter docs/bilder/v27_vorher.jpg und v27_nachher.jpg.
 - **Dachflächen trennen und Bildzeiten messen** – F8 zeigt Bildzeiten, Physik und Zeichenaufrufe. Vier Dachkanten sind entkoppelt, der Materialbedarf wird zwischengespeichert. Späte Berechnungen des Wegenetzes prüfen die aktive Szene.

@@ -44,6 +44,8 @@ func lage(l: Array) -> void:
 	hilft = int(l[6]) if lebt and not liegt and l.size() >= 8 else 0
 	fortschritt = clampi(int(l[7]), 0, 100) if hilft else 0
 	schwer = (f & 1024) != 0
+	_g.gepaeck((f & 2048) != 0)
+	_g.verband = fortschritt / 100.0 if hilft else 0.0
 	auftrag = str(l[8]).left(110) if l.size() > 8 else ""
 	if kleid != (f & 896):
 		kleid = f & 896
@@ -58,7 +60,7 @@ func _process(dt: float) -> void:
 	if _neu: return
 	if global_position.distance_to(_ziel) > 4.0: global_position = _ziel
 	global_position = global_position.lerp(_ziel, 1 - exp(-14 * dt)); rotation.y = lerp_angle(rotation.y, _dreh, 1 - exp(-16 * dt))
-	_g.ducken = move_toward(_g.ducken, 1.0 if ducken else 0.0, dt * 5); _g.lampe(lampe_an)
+	_g.ducken = move_toward(_g.ducken, 1.0 if ducken or hilft else 0.0, dt * 5); _g.lampe(lampe_an)
 	_schild.position.y = 0.92 if liegt else 2.05
 	_schild.text = bezeichnung + ("  ·  %d s" % rest if rest > 0 else "  (am Boden)") if liegt else bezeichnung + ("  (schläft)" if schlaeft else "")
 	if not liegt and auftrag != "" and is_instance_valid(Netz.ich) and Netz.ich.global_position.distance_to(global_position) < 6: _schild.text += "\n" + auftrag

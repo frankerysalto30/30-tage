@@ -224,14 +224,30 @@ func _schlaglage(ruhe_: Transform3D) -> Transform3D:
 	return ein.interpolate_with(ruhe_, smoothstep(0.62, 1, _schlag))
 
 func _anwenden() -> void:
+	if modell != "arme" and verband > 0 and _fall <= 0:
+		_reichen(Vector3(0.09, 0.67 + 0.04 * sin(verband * TAU * 3), 0.43), smoothstep(0, 0.12, verband))
 	# Umfallen: der ganze Koerper kippt nach hinten auf den Ruecken
 	if _fall > 0:
 		var f := _fall * _fall * (3 - 2 * _fall); var k := Transform3D(Basis(Vector3.UP, 0.4 * f) * Basis(Vector3.RIGHT, -PI / 2 * f), Vector3(0, 0.13 * f, 0.5 * f))
 		for b: String in _g: _g[b] = k * _g[b]
 		if _waffe: _waffe.visible = _fall < 0.5
 	elif _waffe: _waffe.visible = true
+	if tasche and tasche.visible:
+		tasche.transform = Transform3D(_delta("brust"), _g["brust"].origin) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.09, -0.21))
 	for b: String in _g:
 		var i: int = _k[b]; var e := _sk.get_bone_parent(i)
 		var lokal: Transform3D = _g[b] if e < 0 else (_g[_sk.get_bone_name(e)] as Transform3D).affine_inverse() * _g[b]
 		_sk.set_bone_pose_rotation(i, lokal.basis.get_rotation_quaternion())
 		if e < 0: _sk.set_bone_pose_position(i, lokal.origin)
+
+var verband := 0.0
+var tasche: Node3D
+func gepaeck(an: bool) -> void:
+	if an and not tasche:
+		tasche = Beute.modell(&"rucksack")
+		_sk.add_child(tasche)
+	if tasche: tasche.visible = an
+
+func _reichen(ziel: Vector3, gewicht: float) -> void:
+	var start: Vector3 = _g["hand.L"].origin
+	_hand("L", start.lerp(ziel, gewicht), Vector3(-0.2, -0.3, 0.93).normalized(), Vector3(-0.92, 0.38, 0).normalized(), Vector3(0.7, -1, -0.25))

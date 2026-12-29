@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 29 – Greifen, Helfen und sichtbares Gepäck
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Die linke Hand greift beim Benutzen vor und drückt Türklinken herunter. Beim Helfen geht der Partner in die Hocke. Der aufgesetzte Rucksack folgt dem Brustkorb.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 28 – Zugluft, Trägerknarzen und Ausrüstungsgeräusche
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Vier neue Aufnahmen für die kaputte Scheibe, tragendes Metall, Kleidung beim Ducken und Sprinten sowie den Verschluss beim leeren Magazin. Wer die Scheibe vernagelt, hört den Wind dort abklingen.

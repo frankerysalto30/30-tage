@@ -60,7 +60,24 @@ var pflege := false
 var aktion := 0.0
 var wechsel: MeshInstance3D
 
+var griffzeit := 0.0
+var klinke := false
+var anteil := 0.0
+
+func anfassen(tuer: bool) -> void:
+	if laden >= 0 or _schlag >= 0 or zielen: return
+	klinke = tuer
+	griffzeit = 1.0
+
 func _process(dt: float) -> void:
+	griffzeit = maxf(0, griffzeit - dt / (0.54 if klinke else 0.41))
+	var alt := anteil
+	var ziel := 1.0 if verband > 0 else sin(PI * griffzeit)
+	if laden >= 0 or _schlag >= 0 or zielen: ziel = 0
+	anteil = move_toward(anteil, ziel, 10 * dt)
+	if alt != anteil:
+		var faust := 0.71 if Waffen.ist_schuss(_waffe_art) else 1.0
+		greifen(_sk, _k, _ruhe, "L", lerpf(faust, 0.27 if klinke else 0.42, anteil))
 	aktion = maxf(0, aktion - dt)
 	if wechsel: wechsel.visible = false
 	_senken = move_toward(_senken, 1.0 if hilft else 0.0, dt * 5.0)
@@ -131,7 +148,7 @@ func _halten(o: Vector3) -> void:
 
 func _zeichne() -> void:
 	var d: Dictionary = Waffen.ARTEN.get(_waffe_art, {}); var halt: String = d.get("halt", "leer"); var t := Time.get_ticks_msec() / 1000.0
-	visible = halt != "leer" or _schlag >= 0 or _renn > 0.01 or _ding != null
+	visible = anteil > 0 or halt != "leer" or _schlag >= 0 or _renn > 0.01 or _ding != null
 	if not visible: return
 	# Durchs Zielfernrohr sieht man die Waffe nicht, das Bild dazu zeichnet hud.gd
 	if fernrohr(): visible = false; return
@@ -151,7 +168,7 @@ func _zeichne() -> void:
 				_halten(o)
 				continue
 			_hand(s, p, hd.normalized(), Vector3(-vz * 0.8, 0.6, 0).normalized(), Vector3(vz * 0.5, -1, -0.3))
-		_anwenden(); return
+		_kontakt(); return
 	var lage: Transform3D
 	if halt == "gewehr":
 		var hoch := visier()
@@ -198,6 +215,14 @@ func _zeichne() -> void:
 		elif halt == "pistole": _hand("L", lp, (wb * Vector3(-0.25, 0.1, 1)).normalized(), wb.y, Vector3(0.7, -1, -0.3))
 		else: _hand("L", lp, (wb * Vector3(-0.75, 0.15, 0.7)).normalized(), (wb * Vector3(0.6, 0.0, 0.8)).normalized(), Vector3(0.6, -1, 0.0))
 	else: _hand("L", frei, Vector3(0, 0.1, 1), Vector3(-0.8, 0.5, 0).normalized(), Vector3(0.5, -1, -0.3))
+	_kontakt()
+
+func _kontakt() -> void:
+	if anteil > 0:
+		var p := Vector3(0.095, -0.21, 0.36 + 0.16 * anteil)
+		if klinke: p.y = -0.12 - 0.05 * smoothstep(0.4, 0.7, 1 - griffzeit)
+		if verband > 0: p = Vector3(0.08, -0.24 + 0.035 * sin(verband * TAU * 3), 0.40)
+		_reichen(AUGE + p, anteil)
 	_anwenden()
 
 func fernrohr() -> bool: return _ziel > 0.9 and Waffen.ARTEN.get(_waffe_art, {}).get("zoom", 0.0) >= 40.0

@@ -269,6 +269,7 @@ func lage() -> Array:
 	if zustand.auf(&"kopf") != &"": f |= 256
 	if zustand.auf(&"weste") != &"": f |= 512
 	if schwer(): f |= 1024
+	if &"rucksack" in zustand.an: f |= 2048
 	var daten := [global_position, _blick, velocity, f, waffe]
 	if liegt: daten.append(ceili(rest))
 	elif _hilfe > 0 and is_instance_valid(_ziel) and _ziel is Mitspieler:
@@ -340,9 +341,14 @@ func _benutzen(dt: float) -> void:
 	# E: benutzen. "!" am Anfang heisst: geht gerade nicht
 	if eins == "" or eins.begins_with("!"): _halten = 0; _begonnen = false; return
 	if dauer <= 0:
-		if Input.is_action_just_pressed("benutzen"): _ziel.benutzen(self)
+		if Input.is_action_just_pressed("benutzen"):
+			haende.anfassen(_ziel is Tuer)
+			_ziel.benutzen(self)
 	elif Input.is_action_pressed("benutzen"):
-		if not _begonnen: _begonnen = true; _ziel.beginnt()
+		if not _begonnen:
+			_begonnen = true
+			if not _ziel is Mitspieler: haende.anfassen(_ziel is Tuer)
+			_ziel.beginnt()
 		_halten += dt
 		if _ziel is Mitspieler:
 			_hilfe = clampf(_halten / dauer, 0, 1)
@@ -511,6 +517,7 @@ func nachladen() -> void:
 	_laden = 0.0; ton("laden", -8)
 
 func _kaempfen(dt: float) -> void:
+	haende.verband = _hilfe
 	haende.hilft = _hilfe > 0 or _blickpause > 0
 	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
 	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
