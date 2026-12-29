@@ -17,7 +17,7 @@ static func jetzt() -> float: return Time.get_ticks_msec() / 1000.0
 func _process(dt: float) -> void:
 	_takt -= dt; if _takt > 0 or Netz.runde == null: return
 	_takt = 0.05; var w: Welt = Netz.runde.get_node("Welt"); var m := multimesh.mesh.surface_get_material(0) as ShaderMaterial
-	m.set_shader_parameter("jetzt", jetzt()); m.set_shader_parameter("haelt", lerpf(900.0, 210.0, clampf(w.sturm(), 0, 1))); m.set_shader_parameter("hell", lerpf(0.05, 1.0, w.helligkeit()))
+	m.set_shader_parameter("jetzt", jetzt()); m.set_shader_parameter("haelt", lerpf(900.0, 90.0, clampf(w.sturm() / 1.4, 0, 1))); m.set_shader_parameter("hell", lerpf(0.05, 1.0, w.helligkeit()))
 	_putzen -= 0.05
 	if _putzen <= 0:
 		_putzen = 10.0

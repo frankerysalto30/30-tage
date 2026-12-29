@@ -3,13 +3,14 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 24 · Sieben Phasen vom ersten Schutz bis zum Abflug. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 25 · Ruhigeres HUD, gemeinsames Tragen und Feinschliff. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Ruhigeres HUD, gemeinsames Tragen und Feinschliff** – Ein offenes Ziel im Bild, Details und Gruppenbedarf über J. Schnellleiste und Erfolge verblassen, die Rundeneinstellungen lassen sich aufklappen. Die Powerbank lädt die Lampe. Mit freien Händen über Rennen und Benutzen beim Tragen von Batterie oder Kanister helfen. Die Beine folgen der Blickrichtung, Spuren nutzen wieder nur das gemeinsame System.
 - **Sieben Phasen vom ersten Schutz bis zum Abflug** – Überfälle, Nachschub und Sturmschäden folgen sieben auf die Rundendauer abgestimmten Phasen. Der Funk gibt Orientierung. Der Speicherstand enthält den Zeitplan für Überfälle, Beutezüge und Abwürfe.
 - **Wartungstunnel, Tiefgarage und neue Fundorte** – Nebenbereiche verbinden den Gepäckkeller mit P2. Feuerwache, Rumpfteil, Apotheke, VIP-Gepäck, Tresor und Polizeivorrat enthalten eigene Beute. Das erste Wegenetz entsteht beim Laden, spätere Umbauten bleiben asynchron.
-- **Verletzungen behandeln und im Team helfen** – Blutung, Verstauchung, Bruch, Erfrierung und Infektion haben eigene Folgen. Rennen und Benutzen zieht Verletzte oder reicht dem Partner den gehaltenen Gegenstand, ein Verband heilt ihn. Mittelklick markiert Ziele. Gemeinsames Tragen wirkt als Nähebonus für Kanister und Batterie. Kleidung verändert die Farben der Mitspieler.
+- **Verletzungen behandeln und im Team helfen** – Blutung, Verstauchung, Bruch, Erfrierung und Infektion haben eigene Folgen. Rennen und Benutzen zieht Verletzte oder reicht dem Partner den gehaltenen Gegenstand, ein Verband heilt ihn. Mittelklick markiert Ziele. Ab Stand 25 wird die Tragehilfe ausdrücklich gestartet und endet bei mehr als 2,8 Metern Abstand. Kleidung verändert die Farben der Mitspieler.
 - **Basis ausbauen und Vorräte kennzeichnen** – Mit Rennen und Benutzen lassen sich Betten und Werkbänke ausbauen, Türen verriegeln, Lagerkisten beschriften und Lampen umstellen. Sichtbare Waren und ein mit Gas betriebenes Notstromaggregat ergänzen das Lager.
 - **Wetterfronten und Vorhersage** – Die Welt speichert Wetterwechsel mit Sonne, Schnee, Blizzard, Eisregen und Polarkälte. Der Funk meldet die nächste Front. Bei Glätte helfen Stiefel und geducktes Gehen. Vereiste Rolltore brauchen länger.
 - **Wachwechsel und Deckung** – Gegner suchen Deckung und flankieren. Reviergruppen ruhen schichtweise, nehmen Essen aus ihrem Vorrat und helfen Verletzten. Einzelne Gestrandete geben auf. Aufgabe und erlittene Angriffe werden gespeichert.
@@ -18,7 +19,7 @@ Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sit
 - **Materialsuche:** In B oder N mit Rechtsklick oder „Materialsuche starten“ ein persönliches Ziel wählen. Das HUD nennt die Fehlmenge einschließlich naher Lagerbestände. Die Lupe zeigt passende Materialien. „Alles nehmen“ bevorzugt die fehlende Menge. Nach erfolgreichem Bauen oder Herstellen verschwindet das Ziel.
 - **Rettung:** Wer helfen kann, sieht Richtung, Distanz und Restzeit. Der Verletzte sieht den Namen des Helfers und den Fortschritt. Kurzes Abrutschen beim Aufhelfen pausiert für höchstens 0,2 Sekunden.
 - **Waffen:** Munitionstyp, Warnfarbe bei wenig Schuss, Nachladetaste bei leerem Magazin und Balken während des Nachladens.
-- **Anzeige:** Vier Ringe mit Symbol, Zahl und Beschriftung. Links oben zwei offene Hauptziele und der erste Funkauftrag. J öffnet alle Ziele und Aufträge. Die Minikarte bleibt nach Norden ausgerichtet, zeigt Blickrichtung, Kurs, 5-Meter-Raster und Entfernungen zu fernen Marken. Menüflächen und Schnellplätze in Dunkelblau mit gelben Akzenten.
+- **Anzeige:** Vier Ringe mit Symbol, Zahl und Beschriftung. Links oben ein offenes Hauptziel und der erste Funkauftrag. J öffnet alle Ziele, Aufträge, Behandlungshinweise und den gemeldeten Materialbedarf der Mitspieler. Die Minikarte bleibt nach Norden ausgerichtet, zeigt Blickrichtung, Kurs, 5-Meter-Raster und Entfernungen zu fernen Marken. Menüflächen und Schnellplätze in Dunkelblau mit gelben Akzenten.
 - **Hände:** In der Ich-Perspektive hängen Gegenstände am erreichbaren Handgelenk. Die Finger öffnen sich je nach Form, die Taschenlampe liegt quer in der Hand. Schusswaffen mit eigener Haltung für Zeigefinger und Stützhand.
 - **Beutezüge:** Frühestens am zweiten Tag kann zwischen 10 und 15 Uhr eine Wache Vorräte aus einem anderen Lager stehlen. Marit meldet Ziel und Rückweg. Der Dieb trägt die Beute bis zur Ablieferung bei sich. Eine freie Wache kann bei Sichtkontakt den Dieb stellen. Der Kampf dauert maximal rund 18 Sekunden. Fällt die Wache, kann der Dieb weiter plündern. Wer selbst eingreift, kann die Aufmerksamkeit auf sich ziehen.
 - **Figuren:** Sichtbare Gewichtsverlagerung beim Anlaufen, Bremsen und seitlichen Ausweichen. Verletzte Gegner und Mitspieler unter 40 Prozent Gesundheit hinken. Das verändert die Geschwindigkeit nicht zusätzlich.
@@ -43,6 +44,14 @@ Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sit
 [Anzeige und Griff in der Gepäckausgabe](bilder/v14_spiel.jpg) (Linux, OpenGL, ohne Schatten und volumetrischen Nebel).
 
 Frühere Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg), [Lobby](bilder/v10_lobby.jpg), [Anzeige](bilder/v10_spiel.jpg), [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
+
+## Bedienung ab Stand 25
+
+- Mittelklick markiert den anvisierten Punkt als Treffpunkt oder einen Gegner als Gefahr. Im Baumodus bleibt die Taste für das Einrasten frei.
+- Die belegten Tasten für Rennen und Benutzen zusammen drücken, ab Werk Umschalt und E. Am Mitspieler mit Verband heilen, mit einem Gegenstand in der Hand diesen übergeben. Lose Munition weiter über die Kiste tauschen.
+- Wer eine Batterie oder einen Kanister trägt, kann mit leeren Händen von einem Partner unterstützt werden. Die Last bleibt im selben Inventar. Mit der Tastenkombination erneut loslassen. Bei einem am Boden liegenden Partner gedrückt halten, um ihn zu ziehen. Benutzen allein hilft auf.
+- Dieselbe Kombination wechselt an der Kiste die Beschriftung, an der Lampe die Lichtfarbe und an einer normalen Tür die Sperre. Für die Werkbank zwei Metall und für das Bett zwei Stoff bereithalten.
+- Der Zugang nach P2 ist an der Nordwand im Gepäckkeller. Der Funk nennt Wetter und aktuellen Abschnitt.
 
 ## Nächste Schritte
 1. Auf Windows Griffe, Lesbarkeit und Hilferufe auf der Minikarte bei großen Anzeigen prüfen. Zu zweit ab Tag 2 prüfen, ob Marits Hinweise verständlich sind und ob die Beutezüge auffallen. Bildrate und Wandflimmern auf dem Vorfeld prüfen.

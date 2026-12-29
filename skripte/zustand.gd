@@ -60,3 +60,4 @@ func nutze(art: StringName, warm: bool) -> void:
 	waerme = minf(waerme + w.get("waerme", 0) + (w.get("heiss", 0) if warm else 0), 100)
 	gesundheit = minf(gesundheit + w.get("gesundheit", 0) * kraft.get("heil", 1.0), 100)
 	if w.has("lampe"): lampe = 100
+	if w.has("ladung"): lampe = minf(100, lampe + w.ladung)

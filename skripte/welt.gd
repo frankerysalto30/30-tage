@@ -369,26 +369,3 @@ func licht() -> void:
 		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = clampf(st, 0.12, 1.0)
 	var wehe := load("res://materialien/schnee_draussen.tres") as ShaderMaterial
 	wehe.set_shader_parameter("leuchten", 0.42 * k * (1.0 - 0.8 * klar)); wehe.set_shader_parameter("wind", clampf(st, 0.12, 1.4)); wehe.set_shader_parameter("tag", k)
-
-var spuren: Array[MeshInstance3D] = []
-var seite := 1
-func abdruck(p: Vector3, richtung: float) -> void:
-	var m: MeshInstance3D
-	if spuren.size() < 32:
-		m = MeshInstance3D.new()
-		var form := CylinderMesh.new()
-		form.top_radius = 0.066
-		form.bottom_radius = 0.065
-		form.height = 0.005
-		form.radial_segments = 8
-		var schnee := StandardMaterial3D.new()
-		schnee.albedo_color = Color(0.42, 0.51, 0.6)
-		form.material = schnee
-		m.mesh = form
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		get_parent().add_child(m)
-	else: m = spuren.pop_front()
-	spuren.append(m)
-	seite *= -1
-	m.global_transform = Transform3D(Basis(Vector3.UP, richtung).scaled_local(Vector3(1, 1, 2.1)), p + Vector3(seite * 0.11, 0.007, 0).rotated(Vector3.UP, richtung))
-	m.reset_physics_interpolation()

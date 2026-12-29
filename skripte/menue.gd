@@ -100,10 +100,18 @@ func _runde(koop: bool) -> void:
 	_regeln_laden()
 	_neu("runde", "Neue Runde"); _text("Am letzten Tag steht das Auge des Sturms über euch. Nur dann könnt ihr fliegen. Nächte lassen sich verschlafen.")
 	var s := _kasten(500)
+	var erweitert := CheckButton.new()
+	erweitert.text = "Regeln anpassen"
+	erweitert.button_pressed = _r.beute != 1 or _r.tag != 1 or not _r.zufall
+	s.add_child(erweitert)
 	for q: Array in [["Schwierigkeit", "schwer", Regeln.SCHWER], ["Beute", "beute", Regeln.BEUTE], ["Ein Tag dauert", "tag", Regeln.TAG]]: Bedien.auswahl(s, q[0], q[2].map(func(x: Array) -> String: return x[0]), _r[q[1]], func(i: int) -> void: _r[q[1]] = i; _regelinfo())
 	var wahl := _umstandwahl(_regelinfo)
 	var h := HBoxContainer.new(); h.custom_minimum_size.y = 48; s.add_child(h); var l := Bedien.text("Besonderer Umstand"); l.size_flags_horizontal = SIZE_EXPAND_FILL; h.add_child(l); h.add_child(wahl)
 	_info = Bedien.text("", 18, Bedien.GELB); _info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _info.custom_minimum_size.y = 52; s.add_child(_info); _regelinfo()
+	var optionen := s.get_children().slice(2, s.get_child_count() - 1)
+	for feld in optionen: feld.visible = erweitert.button_pressed
+	erweitert.toggled.connect(func(an: bool) -> void:
+		for feld in optionen: feld.visible = an)
 	for t: Array in [[3, "3 Tage", "zum Ausprobieren"], [5, "5 Tage", ""], [10, "10 Tage", ""], [30, "30 Tage", "mit Speichern"]]:
 		var std: float = t[0] * [8, 12, 18][_r.tag] / 60.0 * 0.95; var b := Bedien.knopf(s, "%s   (bis zu %s%s)" % [t[1], "%d Minuten" % (int(std * 12) * 5) if std < 1.5 else "%d Stunden" % ceili(std), ", " + t[2] if t[2] else ""], func() -> void: _los(t[0], koop)); b.add_theme_font_size_override("font_size", 24)
 	if Netz.spielstand(): _text("Eine neue Runde ersetzt den gespeicherten Stand.")

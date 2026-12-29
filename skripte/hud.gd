@@ -135,6 +135,7 @@ var _glas: Control
 var _glas_text: Label
 var _glas_takt := 0.0
 func _baue_leiste() -> void:
+	_ruhe_ab = Time.get_ticks_msec() + 6500
 	var h := HBoxContainer.new(); h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); h.grow_horizontal = Control.GROW_DIRECTION_BOTH; h.grow_vertical = Control.GROW_DIRECTION_BEGIN; h.offset_bottom = -34; h.add_theme_constant_override("separation", 6); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; _wurzel.add_child(h)
 	for t: String in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]:
 		var p := Panel.new(); p.custom_minimum_size = Vector2(62, 62); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; var st := Bedien.tafel(0); st.shadow_size = 2; p.add_theme_stylebox_override("panel", st); h.add_child(p)
@@ -162,7 +163,8 @@ func _fuelle_leiste() -> void:
 var _leistenkasten: Control
 var _leistentext: Label
 var _leiste_bis := 0
-func gewaehlt() -> void: _leiste_bis = Time.get_ticks_msec() + 2500; _fuelle_leiste()
+var _ruhe_ab := 0
+func gewaehlt() -> void: _ruhe_ab = Time.get_ticks_msec() + 4000; _leiste_bis = Time.get_ticks_msec() + 2500; _fuelle_leiste()
 func _spaehen(dt: float) -> void:
 	var an: bool = sp.spaeht()
 	if an != _glas.visible: _glas.visible = an; _punkt.visible = not an; sp.haende.visible = not an
@@ -187,6 +189,11 @@ func _lies_auftraege() -> void:
 	var au: Auftraege = Netz.runde.auftraege; var t := ""
 	for a: StringName in au.laufende(): var d: Dictionary = Auftraege.LISTE[a]; t += "%s (%d von %d), für %s\n%s\n\n" % [d.titel, au.zahl(a), d.zahl, d.von, d.text]
 	if t == "": t = "Gerade nichts. Marit fragt über Funk nach Hilfe, Karin an ihrem Tisch in der Ladenzeile."
+	for f in Netz.figuren.values():
+		if is_instance_valid(f) and f.auftrag != "": t += "\n\n" + f.bezeichnung + " sucht Material\n" + f.auftrag
+	if sp.bauen.vorgemerkt != &"": t += "\n\n" + sp.bauen.titel() + " · " + sp.bauen.sammelziel()
+	if not sp.leiden.is_empty():
+		t += "\n\n" + sp.diagnose() + "\nBlutung oder Verstauchung – Verband. Bruch – verbinden und ruhen. Infektion – Antibiotika. Erfrierung – aufwärmen."
 	var ziele := PackedStringArray()
 	for q: Array in _ziele: ziele.append(("✓  " if q[2] else "–  ") + q[3] + (q[4].call() if q[4].is_valid() else ""))
 	zeige_text("Ziele und Aufträge", "\n".join(ziele) + "\n\n" + t.strip_edges(), "%d von %d erledigt" % [au.fertig.size(), Auftraege.LISTE.size()])
@@ -214,8 +221,16 @@ func _baue_wahl() -> void:
 func _erfolg(a: StringName) -> void:
 	if not is_inside_tree(): return
 	var p := PanelContainer.new(); var b := StyleBoxFlat.new(); b.bg_color = GRUND; b.border_color = GELB; b.border_width_left = 4; b.set_content_margin_all(14); b.content_margin_left = 18; p.add_theme_stylebox_override("panel", b); p.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.custom_minimum_size.x = 380; _toast.add_child(p)
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 2); p.add_child(v); var e: Array = Profil.ERFOLGE[a]; v.add_child(_text("Erfolg   + %d" % e[2], 16, GELB)); v.add_child(_text(e[0], 23)); v.add_child(_text(e[1], 16, MATT)); sp.ton("funk", -20)
-	p.modulate.a = 0; var t := create_tween(); t.tween_property(p, "modulate:a", 1.0, 0.4); t.tween_interval(5.0); t.tween_property(p, "modulate:a", 0.0, 1.0); t.tween_callback(p.queue_free)
+	var e: Array = Profil.ERFOLGE[a]
+	p.custom_minimum_size.x = 0
+	b.set_content_margin_all(9)
+	p.add_child(_text("✓  %s    +%d" % [e[0], e[2]], 17, GELB))
+	p.modulate.a = 0
+	var t := create_tween()
+	t.tween_property(p, "modulate:a", 1.0, 0.18)
+	t.tween_interval(2.2)
+	t.tween_property(p, "modulate:a", 0.0, 0.6)
+	t.tween_callback(p.queue_free)
 ## Erste Minute: wer bin ich, was ist diesmal anders
 func anfang() -> void:
 	var d: Dictionary = Figuren.HERKUNFT[sp.herkunft]; var u: Dictionary = Netz.regeln; var t: String = d.text + "\n\n" + d.suche
@@ -493,7 +508,7 @@ func _zeige_ziele(stufe: int) -> void:
 	_zielkasten.add_child(_zielkopf)
 	for z: Array in liste:
 		var l := _text(z[0], 18)
-		l.visible = _ziele.size() < 2
+		l.visible = _ziele.is_empty()
 		l.custom_minimum_size.x = 374
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_zielkasten.add_child(l)
@@ -514,7 +529,7 @@ func _pruefe_ziele() -> void:
 		if ja != q[2]: q[2] = ja; create_tween().tween_property(q[0], "modulate:a", 0.45 if ja else 1.0, 1.0)
 		q[0].text = ("✓ " if ja else "") + q[3] + (q[4].call() if q[4].is_valid() else "")
 		if not ja: offen_ += 1
-		q[0].visible = not ja and offen_ <= 2
+		q[0].visible = not ja and offen_ == 1
 		q[0].add_theme_color_override("font_color", HELL if offen_ == 1 else MATT)
 	_zielkopf.text = _zieltext(_ziele.size(), _ziele.size() - offen_)
 	_material.visible = sp.bauen.vorgemerkt != &"" or not sp.leiden.is_empty()
@@ -575,7 +590,11 @@ func zeige_text(titel: String, text: String, unten := "") -> void:
 	_blatt_v.add_child(_text("E oder Esc  Schließen", 18, MATT)); _blatt.visible = true; _maus_frei()
 
 func _process(dt: float) -> void:
-	if sp == null: return
+	if sp == null or not is_instance_valid(Netz.runde): return
+	if is_instance_valid(_leistenkasten):
+		var aktiv := Time.get_ticks_msec() < _ruhe_ab or sp._laden >= 0 or sp.haende.aktion > 0
+		_leistenkasten.modulate.a = move_toward(_leistenkasten.modulate.a, 1.0 if aktiv else 0.19, dt * (7.0 if aktiv else 0.85))
+		_leistentext.modulate.a = move_toward(_leistentext.modulate.a, 1.0 if aktiv else 0.0, dt * 4)
 	if _danach and not offen() and sp.bedienbar and Netz.runde.laeuft: (_danach.pop_front() as Callable).call()
 	_hilfe.visible = Einstellungen.hilfe and not offen() and not Netz.runde.vorbei; _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
 	if sp.wohl and not offen() and sp.lebt: _wahlhinweis.text = "\n".join(sp.wohl.keys().map(func(g: StringName) -> String: return "%s  noch %d Std." % [Kochstelle.GERICHTE[g][0], ceili(sp.wohl[g] - sp.welt.stunde)]) + ([_wahlhinweis.text] if _wahlhinweis.text else []))

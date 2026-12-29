@@ -542,3 +542,10 @@ func host_reichen(von: int, an: int, a: StringName) -> void:
 		return
 	if a == &"verband": Netz.an(an, "verband")
 	else: Netz.an(an, "bekommen", [[a]])
+
+func host_tragen(von: int, an: int, aktiv: bool) -> void:
+	if not partner(von, an): return
+	var ziel: Node3D = Netz.ich if an == Netz.id() else Netz.figuren.get(an)
+	if aktiv and not (ziel.schwer() if ziel is Spieler else ziel.schwer): return
+	Netz.an(von, "tragen", [an if aktiv else 0])
+	Netz.an(an, "tragen", [von if aktiv else 0])

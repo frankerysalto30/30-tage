@@ -254,7 +254,7 @@ var _an_tuer := 0.0
 func _an_der_tuer(t: Tuer, dt: float) -> bool:
 	if t.offen: return false
 	_an_tuer += dt
-	if t.riegel > 0:
+	if t.riegel > 0 or t.sperre:
 		if _an_tuer > 1.1: _an_tuer = 0; t.schlag(randf_range(6, 11) * _r.get("tuer", 1.0), self); Netz.zeige("gegnerhieb", [str(name), 0.8])
 	elif _an_tuer > (2.8 if t.tor else 0.5): _an_tuer = 0; t.host_stelle(1, true, self)
 	return true

@@ -22,7 +22,7 @@ const ARTEN := {
 	&"feuerzeug": {"name": "Feuerzeug", "kg": 0.05, "modell": "feuerzeug", "info": "Halb voll. Damit zündest du das Feuer an."},
 	&"klebeband": {"name": "Panzertape", "kg": 0.3, "modell": "klebeband_neu", "info": "Zum Abdichten der kaputten Scheibe."},
 	&"multitool": {"name": "Multitool", "kg": 0.25, "modell": "multitool", "info": "Damit lassen sich Sitzbänke zerlegen."},
-	&"powerbank": {"name": "Powerbank", "kg": 0.35, "modell": "powerbank", "info": "Noch zwei Striche."},
+	&"powerbank": {"name": "Powerbank", "kg": 0.35, "modell": "powerbank", "info": "Restladung für die Taschenlampe. Auch zum Tauschen.", "nutzen": "Lampe laden", "wirkung": {"ladung": 55}},
 	&"buch": {"name": "Taschenbuch", "kg": 0.4, "modell": "buch", "info": "Lesestoff oder Brennstoff. Brennt kurz."},
 	&"golfschlaeger": {"name": "Golfschläger", "kg": 0.6, "modell": "golfschlaeger", "info": "Eisen 7. Liegt gut in der Hand.", "nutzen": "Ziehen"},
 	&"messer": {"name": "Jagdmesser", "kg": 0.3, "modell": "=waffe_messer", "info": "Schnell und leise. Von hinten tödlich.", "nutzen": "Ziehen"},

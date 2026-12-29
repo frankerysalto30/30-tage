@@ -2,6 +2,7 @@ class_name Mitspieler
 extends StaticBody3D
 ## Die Figur eines anderen Spielers, so wie man sie von aussen sieht. Bekommt ihre Lage 20-mal pro Sekunde.
 
+var schwer := false
 var auftrag := ""
 var kleid := -1
 var id := 0
@@ -42,6 +43,7 @@ func lage(l: Array) -> void:
 	rest = clampi(int(l[5]), 0, int(Spieler.VERBLUTEN)) if liegt and l.size() > 5 else 0
 	hilft = int(l[6]) if lebt and not liegt and l.size() >= 8 else 0
 	fortschritt = clampi(int(l[7]), 0, 100) if hilft else 0
+	schwer = (f & 1024) != 0
 	auftrag = str(l[8]).left(110) if l.size() > 8 else ""
 	if kleid != (f & 896):
 		kleid = f & 896
@@ -81,11 +83,17 @@ func benutzen(sp: Node) -> void:
 
 func zusatz(sp: Node) -> String:
 	if liegt: return "Ziehen (halten)"
+	if sp.in_hand == &"" and sp.tragpartner == id: return "Loslassen"
+	if sp.in_hand == &"" and schwer: return "Mittragen"
 	if sp.in_hand == &"verband": return "Verbinden"
 	if sp.in_hand == &"" or Beute.daten(sp.in_hand).has("patronen"): return ""
 	return Beute.daten(sp.in_hand).name + " übergeben"
 func aendern(sp: Node) -> void:
-	if liegt or not sp.inventar.hat(sp.in_hand): return
+	if liegt: return
+	if sp.in_hand == &"" and (schwer or sp.tragpartner == id):
+		Netz.bitte(Netz.runde, "tragen", [id, sp.tragpartner != id])
+		return
+	if not sp.inventar.hat(sp.in_hand): return
 	var a: StringName = sp.in_hand
 	sp.inventar.weg(a)
 	Netz.bitte(Netz.runde, "reichen", [id, a])

@@ -11,14 +11,11 @@ Erledigtes hier löschen und in [FORTSCHRITT.md](FORTSCHRITT.md) eintragen. Alle
 - [ ] **Herausforderung des Tages:** am Datum hängende feste Beute und Umstände mit eigener Bestleistung.
 
 ## Grafik
-- Wände in Halle und Dienstgang sind noch eintönig: Schilder, Kabel, Rohre, Schäden, Farbzonen.
-- Hangar und Winterdienst sind sehr dunkel und leer.
 - Nebel draußen verschluckt viel Tiefe.
 
 ## Weitere Ideen
 - Automaten zum Aufbrechen oder Spielen, Gepäckwagen als fahrbare Kiste
 - Gruppen, die sich untereinander bekämpfen oder verbünden
-- Größere Belagerungsnächte mit Vorbereitung
 - Zweites, größeres Flugzeug
 - Waffencontainer jede Runde an anderer Stelle
 - Leistung messen und verbessern, sobald Rückmeldung von echten PCs da ist

@@ -7,6 +7,10 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	sp.zustand.lampe = 22
+	sp.zustand.nutze(&"powerbank", false)
+	ok(is_equal_approx(sp.zustand.lampe, 77.0), "Powerbank liefert Restladung")
+	sp.zustand.lampe = 100
 	var tageplan = []
 	for tag_nr in [1, 4, 8, 13, 18, 23, 28, 30]: tageplan.append(w.abschnitt(tag_nr, 30))
 	ok(tageplan == [0, 1, 2, 3, 4, 5, 6, 6] and w.abschnitt(5, 5) == 6, "Sieben Phasen und kurze Runden")
@@ -218,7 +222,7 @@ func _initialize() -> void:
 		var rand: Array = mini._rand(mini._mitte() + richtung * 1000)
 		ok(rand[1] and Rect2(0, 0, mini.size.x, mini.size.y - 36).has_point(rand[0]), "Fernziel bleibt im Kartenfeld")
 	hud._pruefe_ziele()
-	ok(hud._ziele.filter(func(q: Array) -> bool: return q[0].visible).size() <= 2, "Kompakte Ziele")
+	ok(hud._ziele.filter(func(q: Array) -> bool: return q[0].visible).size() <= 1, "Ein aktives Ziel, Rest im Tagebuch")
 	hud._lies_auftraege()
 	ok(hud._blatt.visible, "Vollständige Liste erreichbar")
 	hud.schliesse()

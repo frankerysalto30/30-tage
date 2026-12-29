@@ -103,3 +103,10 @@ Deutsch, kurze Namen, dichte Zeilen, ein Kommentar dort, wo das Warum nicht klar
 
 ## Koffertest
 Bei „Alles nehmen“ können sämtliche Funde ans Kleidungsmodell oder in den Munitionsvorrat wandern. Ein weiterhin leerer Rucksack ist dann korrekt. Vor und nach R je Sorte zählen, einschließlich Kofferresten, angezogener Kleidung und Patronen. Zusätzlich prüfen, dass wirklich Beute entnommen wurde.
+
+## Hinweise vom 29. Dezember 2026
+
+- Die Szenenänderungen in terminal.gd und nebenbereiche.gd werden vor der Beuteverteilung aufgebaut. Behälternamen sind Teil des Speicherpfads. Die Kellerwand wird für die Verbindung nach P2 in zwei Teile geteilt. Für alle Kisten prüft etappe3 die Erreichbarkeit über das Wegenetz.
+- Beim schnellen Rundenwechsel gab es unter Linux nach dem Lobby-Test vereinzelt einen Prozessabbruch trotz null Spielfehlern. Seit Stand 23 wird das erste Netz beim Laden synchron berechnet. Umbauten bleiben asynchron. Drei lokale Wiederholungen mit der Änderung waren erfolgreich. Die genaue Ursache ist unbestätigt.
+- In der Positionsmeldung sind 128, 256 und 512 Kleidungsmerkmale und 1024 eine schwere Last. Der optionale Eintrag 8 enthält das Materialziel. Beide Rechner sollten denselben Build haben. Der Koop-Test ab Stand 25 prüft zusätzlich Behandlung, Materialbedarf, gemeinsames Tragen und Ziehen.
+- Der GitHub-Lauf 19 stoppte im Speichertest. Der gleiche Test lief mit dem Folgestand erfolgreich durch. Lauf 20 enthält die Änderungen aus 19. Ab 24 merkt sich der Host zusätzlich anstehende Ereignisse. Alte Speicherstände verwenden Vorgaben.

@@ -188,8 +188,12 @@ func _physics_process(dt: float) -> void:
 	if schmerzfrei <= 0:
 		if leiden.has("Bruch"): tempo *= 0.60
 		elif leiden.has("Verstauchung") or leiden.has("Erfrierung"): tempo *= 0.82
-	if inventar.hat(&"batterie") or inventar.hat(&"kanister"):
-		if zusammen(): tempo *= 1.09
+	if tragpartner:
+		var partner = Netz.figuren.get(tragpartner)
+		if not is_instance_valid(partner) or partner.liegt or not partner.lebt or liegt or partner.global_position.distance_to(global_position) > 2.8 or (not schwer() and not partner.schwer):
+			tragpartner = 0
+		elif schwer(): tempo = minf(tempo * 1.13, RENNEN)
+		else: tempo *= 0.96
 	tempo *= 1.0 - (0.07 if zustand.auf(&"fuesse") != &"" else 0.15) * inventar.gewicht() / inventar.max_kg
 	var ziel := (Basis(Vector3.UP, _blick.x) * Vector3(r.x, 0, r.y)) * tempo
 	var zug := 1.0 - exp(-(11.0 if is_on_floor() else 2.0) * dt)
@@ -234,7 +238,6 @@ func _physics_process(dt: float) -> void:
 		_schritt += v * dt
 		_schwank = lerpf(_schwank, minf(v / RENNEN, 1), 0.1)
 		if _schritt > (1.45 if not _rennt else 2.15):
-			if not welt.drinnen(global_position): welt.abdruck(global_position, _blick.x)
 			_schritt = 0; ton(Ton.schritt(global_position), -26.0 if ducken else (-10.0 if _rennt else -15.0), 0.12)
 	else: _schwank = lerpf(_schwank, 0.0, 0.1)
 	var p := minf(_schritt / (1.45 if not _rennt else 2.15), 1.0) * PI
@@ -242,12 +245,13 @@ func _physics_process(dt: float) -> void:
 	beine.visible = lebt and not liegt and _blick.y < -0.55
 	beine.set_process(beine.visible)
 	if beine.visible:
-		beine.rotation.y = _blick.x
+		beine.rotation.y = _blick.x - rotation.y
+		beine.position = Vector3(0, 0, 0.37 if ducken else 0.62 + clampf(kamera.fov - 72, 0, 28) * 0.012).rotated(Vector3.UP, beine.rotation.y)
 		beine.tempo = velocity
 		beine.ducken = 1.0 if ducken else 0.0
 		beine.verletzt = zustand.gesundheit < 35
 	haende.last = clampf(inventar.gewicht() / inventar.max_kg, 0, 1)
-	haende.hinkt = zustand.gesundheit < 35
+	haende.hinkt = zustand.gesundheit < 35 or (schmerzfrei <= 0 and (leiden.has("Verstauchung") or leiden.has("Bruch")))
 	haende.gehen = clampf(v / RENNEN, 0, 1); haende.rennt = _rennt; haende.umsehen(_blick, dt)
 
 func _hunger() -> void: zustand.hunger = {10: 0.75, 30: 0.5}.get(Netz.tage, 1.0) * kr("hunger") * float(welt.regel("hunger", 1.0))
@@ -258,6 +262,7 @@ func lage() -> Array:
 	if zustand.auf(&"jacke") != &"": f |= 128
 	if zustand.auf(&"kopf") != &"": f |= 256
 	if zustand.auf(&"weste") != &"": f |= 512
+	if schwer(): f |= 1024
 	var daten := [global_position, _blick, velocity, f, waffe]
 	if liegt: daten.append(ceili(rest))
 	elif _hilfe > 0 and is_instance_valid(_ziel) and _ziel is Mitspieler:
@@ -293,9 +298,10 @@ func _benutzen(dt: float) -> void:
 		hud.zeige_bau(); return
 	if _ziel == null: hud.zeige_hinweis("", "", 0.0, false); return
 	var eins: String = _ziel.hinweis(self); var zwei: String = _ziel.zweit(self)
-	if _ziel.has_method("zusatz") and _ziel.zusatz(self) != "":
+	var alternativ: String = _ziel.zusatz(self) if _ziel.has_method("zusatz") else ""
+	if alternativ != "":
 		if Input.is_action_pressed("rennen"):
-			eins = _ziel.zusatz(self)
+			eins = alternativ
 			hud.zeige_hinweis(eins, "", 0, false)
 			_halten = 0
 			_begonnen = false
@@ -304,7 +310,8 @@ func _benutzen(dt: float) -> void:
 				Netz.bitte(Netz.runde, "ziehen", [_ziel.id])
 			elif Input.is_action_just_pressed("benutzen") and not eins.begins_with("!") : _ziel.aendern(self)
 			return
-		eins += "   ·   " + Einstellungen.taste("rennen") + " + " + Einstellungen.taste("benutzen") + "  " + _ziel.zusatz(self).trim_prefix("!")
+		if eins.is_empty(): eins = "!" + _ziel.bezeichnung if _ziel is Mitspieler else "!Ausbau"
+		eins += "   ·   " + Einstellungen.taste("rennen") + " + " + Einstellungen.taste("benutzen") + "  " + alternativ.trim_prefix("!")
 	var flink := (0.7 if &"handschuhe" in zustand.an else 1.0) * kr("such")
 	var dauer: float = _ziel.dauer() * flink; var zerlegen_ := ZERLEGEN * flink
 	var anteil := _halten / dauer if dauer > 0 else 0.0
@@ -426,7 +433,7 @@ func benutze_hand() -> void:
 	elif d.has("nutzen"):
 		nutze(a)
 		_abkling = 0.5
-		if d.has("wirkung") and in_hand == a:
+		if d.has("wirkung") and in_hand == a and a not in [&"powerbank", &"batterien"]:
 			haende.pflege = d.wirkung.has("gesundheit") and not d.wirkung.has("satt")
 			haende.aktion = 1.0
 	else: meldung("%s: %s" % [d.name, d.info])
@@ -650,6 +657,9 @@ func nutze(art: StringName) -> void:
 		return
 	if art == &"decke": inventar.weg(art); ton("zerlegen", -12); netz_bekommen([&"stoff", &"stoff"]); return
 	if not Beute.daten(art).has("wirkung"): return
+	if art in [&"powerbank", &"batterien"] and zustand.lampe >= 99.95:
+		meldung("Taschenlampe voll")
+		return
 	var warm := welt.feuer_nah(global_position)
 	behandeln(art)
 	zustand.nutze(art, warm); inventar.weg(art)
@@ -809,3 +819,10 @@ func zusammen() -> bool:
 	for f in Netz.figuren.values():
 		if is_instance_valid(f) and f.lebt and not f.liegt and f.global_position.distance_to(global_position) < 2.8: return true
 	return false
+
+var tragpartner := 0
+func schwer() -> bool:
+	return inventar.hat(&"batterie") or inventar.hat(&"kanister")
+func netz_tragen(id: int) -> void:
+	tragpartner = id
+	if id: meldung("Ihr tragt zusammen. Bleibt dicht beieinander.")

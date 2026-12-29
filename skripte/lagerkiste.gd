@@ -26,7 +26,6 @@ func merken() -> Dictionary:
 func erinnern(d: Dictionary) -> void:
 	fach = clampi(d.get("fach", 0), 0, NAMEN.size() - 1)
 	super(d)
-	_auslegen()
 func _auslegen() -> void:
 	titel = NAMEN[fach]
 	if not schild:
