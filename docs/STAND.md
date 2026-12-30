@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 31 · Wegweiser und Licht für das Terminal. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 32 · Sichtkontakt, Schusslinien und Anmarsch der Gruppen. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Sichtkontakt, Schusslinien und Anmarsch der Gruppen** – Überfälle berücksichtigen beide Spieler. Gruppen betreten den Flughafen über freie Zugänge und suchen nach Sichtverlust an der letzten Spur. Schützen weichen Kameraden aus und teilen sich beim Vorrücken auf.
 - **Wegweiser und Licht für das Terminal** – 13 beidseitige Schilder gliedern die Bereiche nach Farbe und Kürzel. Gates, Fracht und Lounge haben eigenes Arbeitslicht und zusätzliche Spuren der letzten Schicht.
 - **Feuerstöße, Hülsen und Magazinwechsel** – Jede Waffenklasse reagiert anders. K dreht die Waffe zum Prüfen. Teilvolle Wechselmagazine laden schneller nach, Kälte bewegt die Hände. Lokale Hülsen verschwinden nach kurzer Zeit.
 - **Greifen, Helfen und sichtbares Gepäck** – Die linke Hand greift beim Benutzen vor und drückt Türklinken herunter. Beim Helfen geht der Partner in die Hocke. Der aufgesetzte Rucksack folgt dem Brustkorb.

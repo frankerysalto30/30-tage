@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 32 – Sichtkontakt, Schusslinien und Anmarsch der Gruppen
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Überfälle berücksichtigen beide Spieler. Gruppen betreten den Flughafen über freie Zugänge und suchen nach Sichtverlust an der letzten Spur. Schützen weichen Kameraden aus und teilen sich beim Vorrücken auf.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 31 – Wegweiser und Licht für das Terminal
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - 13 beidseitige Schilder gliedern die Bereiche nach Farbe und Kürzel. Gates, Fracht und Lounge haben eigenes Arbeitslicht und zusätzliche Spuren der letzten Schicht.

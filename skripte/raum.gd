@@ -459,12 +459,18 @@ func laerm(ort: Vector3, weite: float, von: Gegner = null) -> void:
 func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array = []) -> void:
 	var tore := get_tree().get_nodes_in_group("eingang")
 	if tore.is_empty() or not Netz.host(): return
-	var figuren := Netz.alle_figuren(); var ziel: Vector3 = figuren[zufall.randi() % figuren.size()].global_position
-	# Wer im Keller haust, wird oft nicht gefunden: sie suchen die Hallen darueber ab
-	if ziel.y < -2.0 and zufall.randf() < 0.6: ziel = Vector3(ziel.x, 0, clampf(ziel.z, -7, 30)); Netz.melde.call_deferred("Über euch sind Schritte. Vielleicht gehen sie vorbei.")
-	# dort herein, wo gerade niemand direkt danebensteht
-	tore.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(ziel) > b.global_position.distance_to(ziel))
-	var t: Node3D = tore[zufall.randi() % mini(2, tore.size())]
+	var figuren := Netz.alle_figuren()
+	var t: Node3D
+	var beste := -INF
+	# Weder am Host noch am Gast sichtbar aus dem Nichts erscheinen.
+	for tor: Node3D in tore:
+		var wert := einlass(tor.global_position, figuren)
+		if wert > beste:
+			beste = wert
+			t = tor
+	if t == null or beste < 0: return
+	var ziel := Vector3(-5, 0, 15) if gruppe == &"security" else Vector3(-8, 0, 3)
+	if gruppe == &"gestrandete": ziel = Vector3(8, 0, 1)
 	for i in zahl:
 		var g: Gegner = Netz.erzeuge("gegner", gruppe, t.global_position + Vector3(zufall.randf_range(-0.8, 0.8), 0.05, zufall.randf_range(-0.8, 0.8)), t.rotation.y, {"variante": zufall.randi() % 20, "rang": raenge[i] if i < raenge.size() else (&"" if waffen else _rang(gruppe, i)), "waffe": waffen[i % waffen.size()] if waffen else Gegner.wuerfle_waffe(gruppe, zufall, $Welt.tag())})
 		g.suche(ziel, true)
@@ -571,3 +577,14 @@ func host_tragen(von: int, an: int, aktiv: bool) -> void:
 	if aktiv and not (ziel.schwer() if ziel is Spieler else ziel.schwer): return
 	Netz.an(von, "tragen", [an if aktiv else 0])
 	Netz.an(an, "tragen", [von if aktiv else 0])
+
+func einlass(ort: Vector3, figuren: Array) -> float:
+	var abstand := 100.0
+	for f in figuren:
+		if not f.lebt: continue
+		var d := ort.distance_to(f.global_position)
+		if d < 12: return -1
+		var blick := PhysicsRayQueryParameters3D.create(f.global_position + Vector3.UP * 1.55, ort + Vector3.UP * 1.2, 33)
+		if d < 42 and get_world_3d().direct_space_state.intersect_ray(blick).is_empty(): return -1
+		abstand = minf(abstand, d)
+	return abstand

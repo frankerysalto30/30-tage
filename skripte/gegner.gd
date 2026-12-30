@@ -146,7 +146,9 @@ func _wahrnehmen(dt: float) -> void:
 	for f in Netz.alle_figuren():
 		if not f.lebt or f.liegt: continue
 		var s := _sieht(f)
-		if s > beste: beste = s; if zustand != Z.KAEMPFT or _ziel == null or f == _ziel or s > 0.6: _ziel = f
+		if s > beste:
+			beste = s
+			_ziel = f
 		if f.laut > 0 and zustand != Z.KAEMPFT and f.global_position.distance_to(global_position) < f.laut: hoert(f.global_position, f.laut)
 	if beste > 0:
 		_sicht_da = true; _letzter = _ziel.global_position; _blind = 0; argwohn = minf(argwohn + dt * beste * (3.2 if zustand == Z.SUCHT else 1.9), 1)
@@ -261,9 +263,14 @@ func _an_der_tuer(t: Tuer, dt: float) -> bool:
 
 ## Naechster Schritt eines Ueberfalls: weiter suchen oder abziehen
 func _weiter() -> void:
-	var f := Netz.alle_figuren().filter(func(x: Node3D) -> bool: return x.lebt)
-	if f.is_empty() or randf() < 0.3: zustand = Z.FLIEHT; _warte = 25; _nav.target_position = _start
-	else: suche(f[randi() % f.size()].global_position + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6)))
+	# Ohne Sichtkontakt nur die letzte Spur absuchen.
+	if randf() < 0.3 or _start.distance_to(global_position) > 85:
+		zustand = Z.FLIEHT
+		_warte = 25
+		_nav.target_position = _start
+	else:
+		var richtung := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU)
+		suche(_letzter + richtung * randf_range(3, 8))
 
 # Nur der Host simuliert den Kampf. Das Spielerziel bleibt davon getrennt.
 var rivale: Gegner
@@ -339,7 +346,7 @@ func _rivalentreffer(w: Dictionary, schuss: bool) -> void:
 func _kampf(dt: float) -> Array:
 	if _ziel == null or not is_instance_valid(_ziel) or not _ziel.lebt or _ziel.liegt: zustand = Z.SUCHT; argwohn = 0.6; suche(_letzter); return [0.0, Vector3.ZERO]
 	if _blind > 6: argwohn = 0.7; suche(_letzter, true); return [0.0, Vector3.ZERO]
-	var zu := _ziel.global_position - global_position; var d := zu.length(); zu.y = 0; var w: Dictionary = Waffen.ARTEN[waffe]
+	var zu := (_ziel.global_position if _sicht_da else _letzter) - global_position; var d := zu.length(); zu.y = 0; var w: Dictionary = Waffen.ARTEN[waffe]
 	if _warnung > 0:
 		_warnung -= dt
 		if _blind > 0.7: _warnung = 0; _gewarnt = false; argwohn = 0.3; zustand = Z.STREIFT; _unterwegs = false; _warte = 3.0   # umgekehrt: laufen lassen
@@ -357,7 +364,14 @@ func _kampf(dt: float) -> Array:
 		geduckt = _sicht_da and fmod(Time.get_ticks_msec() / 1000.0 + variante, 7.0) < 3.0 and d > 7
 		if _sicht_da and _pause <= 0:
 			_pause = w.dauer * randf_range(1.6, 2.6) if _salve > 0 else randf_range(1.0, 2.1); _salve = _salve - 1 if _salve > 0 else (randi_range(1, 3) if not w.get("auto", false) else randi_range(3, 6))
-			if d < w.weite: _feuere(w, d)
+			if d < w.weite:
+				if schussbahn_frei(_ziel.global_position):
+					_feuere(w, d)
+				else:
+					_pause = 0.36
+					_salve = 0
+					zielpunkt = global_position + zu.normalized().cross(Vector3.UP) * _seite * 1.8
+					ausweichzeit = 0.7
 		if ausweichzeit > 0:
 			_nav.target_position = zielpunkt
 			return [LAEUFT if global_position.distance_to(zielpunkt) > 0.6 else 0.0, zu]
@@ -528,6 +542,21 @@ func deckung(zu: Vector3) -> void:
 			return
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"):
 		if g != self and g.gruppe == gruppe and g.zustand == Z.KAEMPFT and g._ziel == _ziel:
-			zielpunkt = global_position + quer * _seite * 4 + zu.normalized() * 1.5
+			if g.global_position.distance_to(global_position) > 14: continue
+			# Einer hält die Position, der andere nähert sich seitlich.
+			if str(name) < str(g.name) or g.ausweichzeit > 0: return
+			var abstand := 2.5 if gruppe == &"security" else 4.0
+			zielpunkt = global_position + quer * _seite * abstand + zu.normalized() * (0.0 if gruppe == &"security" else 1.5)
 			ausweichzeit = 1.6
 			return
+
+static func in_linie(von: Vector3, auf: Vector3, person: Vector3) -> bool:
+	var strecke := auf - von
+	var t := (person - von).dot(strecke) / maxf(strecke.length_squared(), 0.001)
+	return t > 0 and t < 1 and person.distance_squared_to(von + strecke * t) < 0.36
+
+func schussbahn_frei(auf: Vector3) -> bool:
+	for g: Gegner in get_tree().get_nodes_in_group("gegner"):
+		if g == self or g.gruppe != gruppe or g.leben <= 0 or g.geduckt: continue
+		if in_linie(global_position, auf, g.global_position): return false
+	return true
