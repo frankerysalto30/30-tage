@@ -3,10 +3,11 @@
 Zuletzt geändert: 30. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 42 · Koop beim Bergen, Helfen und Reparieren. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 43 · Absprachen und Rivalität der Gruppen. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Absprachen und Rivalität der Gruppen** – Gruppen erinnern sich an eure Hilfe, teilen Vorräte und reagieren auf Angriffe und Waffenruhe.
 - **Koop beim Bergen, Helfen und Reparieren** – Neue gemeinsame Handgriffe, gezielte Übergaben und sichtbare Verletzungen erleichtern die Zusammenarbeit.
 - **Sturmfolgen im Terminal** – Fensterschäden, Stromausfälle, übernommene Lager und Kampfspuren verändern den Flughafen und bleiben im gemeinsamen Spielstand.
 - **Spuren der Evakuierung** – Notlager, gesicherte Wache, Flugzeugwrack und Fahrzeugkolonne mit einem zurückgelassenen Bus erzählen von der Evakuierung.

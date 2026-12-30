@@ -15,6 +15,7 @@ func _ready() -> void:
 	var f := CollisionShape3D.new(); var b := BoxShape3D.new(); b.size = masse; f.shape = b; f.position.y = masse.y / 2; add_child(f)
 	if lager != &"": add_to_group("lager")
 func host_nimm(id: int, was: Array) -> void:
+	if lager != &"" and not was.is_empty(): Netz.runde.get_node("Abkommen").bruch(lager)
 	if lager == Tausch.FREMD: Netz.runde.bruch()
 	super(id, was)
 func host_oeffne(id: int, leise := false) -> void:
@@ -28,3 +29,22 @@ func _aufgehen(frisch: bool) -> void:
 func hinweis(sp: Node) -> String:
 	if offen and inhalt.is_empty(): return "!%s ist leer" % titel if lager == &"" else "!Heute leer. Morgen legen sie wieder etwas hinein"
 	return super(sp)
+
+func zusatz(_sp: Node) -> String:
+	if lager not in [&"arbeiter", &"security"]: return ""
+	if Netz.runde.friede(lager): return "!Waffenruhe · Entnehmen bricht den Pakt"
+	return "Dosensuppe für eine Waffenruhe anbieten" if _sp.inventar.hat(&"suppe") else "!Friedensangebot braucht Dosensuppe"
+
+func aendern(sp: Node) -> void:
+	if lager in [&"arbeiter", &"security"] and sp.inventar.weg(&"suppe"):
+		Netz.bitte(self, "angebot")
+
+func host_angebot(id: int) -> void:
+	var sp = Netz.ich if id == Netz.id() else Netz.figuren.get(id)
+	if not is_instance_valid(sp) or lager not in [&"arbeiter", &"security"] or Netz.runde.friede(lager) or not Netz.runde.revier_lebt(lager) or sp.global_position.distance_to(global_position) > 4:
+		Netz.an(id, "bekommen", [[&"suppe"]])
+		return
+	inhalt.append(&"suppe")
+	geaendert.emit()
+	Netz.stand(self)
+	Netz.runde.get_node("Abkommen").helfen(lager, false)

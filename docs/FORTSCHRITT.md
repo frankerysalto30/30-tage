@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 43 – Absprachen und Rivalität der Gruppen
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Gruppen erinnern sich an eure Hilfe, teilen Vorräte und reagieren auf Angriffe und Waffenruhe.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-30 · Codex · 42 – Koop beim Bergen, Helfen und Reparieren
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Neue gemeinsame Handgriffe, gezielte Übergaben und sichtbare Verletzungen erleichtern die Zusammenarbeit.

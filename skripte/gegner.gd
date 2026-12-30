@@ -300,7 +300,7 @@ func ablassen() -> void:
 		_warte = 0
 
 func _duell(dt: float) -> Array:
-	if not is_instance_valid(rivale) or rivale.is_queued_for_deletion() or rivale.zustand != Z.DUELL or friedlich() or rivale.friedlich():
+	if not is_instance_valid(rivale) or rivale.is_queued_for_deletion() or rivale.zustand != Z.DUELL or (friedlich() and rivale.friedlich()) or rivale.aufgegeben:
 		ablassen()
 		return [0.0, Vector3.ZERO]
 	var zu := rivale.global_position - global_position
@@ -409,6 +409,8 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 	if not kopf: schaden *= _r.get("panzer", 0.72 if gruppe == &"security" else 1.0)
 	if rang in [&"brecher", &"anfuehrer"] and lahm < 6: lahm *= 0.4   # so leicht bringt die nichts aus dem Tritt
 	if id > 0 and gruppe == Tausch.FREMD and revier: Netz.runde.bruch()
+	if id > 0 and revier and not verrat: Netz.runde.get_node("Abkommen").bruch(gruppe)
+	elif id > 0 and revier and friedlich(): Netz.runde.get_node("Abkommen").bruch(gruppe)
 	if id > 0: verrat = true
 	ruht = false
 	aufgegeben = false
@@ -419,11 +421,11 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 	Netz.zeige("ruf", [str(name), 0]); argwohn = 1; _letzter = global_position - richtung * 4
 	for f in Netz.alle_figuren(): if (f.id if f is Mitspieler else 1) == id: _ziel = f; _letzter = f.global_position
 	if lahm > 1: zustand = Z.BETAEUBT; _lahm = lahm; _g.schlaeft = lahm > 3; return
-	if id > 0 and gruppe == &"gestrandete" and rang == &"" and leben < 13 and randf() < 0.45:
+	if id > 0 and revier and rang == &"" and leben < 13 and (leben <= 6 or randf() < 0.45):
 		aufgegeben = true
 		zustand = Z.WACHT
 		argwohn = 0
-		Netz.melde("Gestrandeter: „Ich gebe auf!“")
+		Netz.melde("%s: „Ich gebe auf! Habt ihr einen Verband?“" % GRUPPEN[gruppe].name)
 		return
 	if rang != &"anfuehrer" and leben < GRUPPEN[gruppe].leben * 0.35 and randf() > GRUPPEN[gruppe].mut: zustand = Z.FLIEHT; _warte = 14; _nav.target_position = _start; return
 	if id == 0: suche(global_position + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3)))
@@ -459,14 +461,15 @@ func _stirbt(id: int, stoss := Vector3.ZERO, schaden := 30.0) -> void:
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)
 
 # ---------- Zeigen und Netz ----------
-func zeichen() -> int: return (256 if _g.verletzt else 0) | (1 if geduckt else 0) | (2 if zustand in [Z.KAEMPFT, Z.DUELL] and ist_schuetze() else 0) | (4 if _g.schlaeft else 0) | (8 if ahnungslos() else 0) | (roundi(argwohn * 15) << 4)
+func zeichen() -> int: return (512 if aufgegeben else 0) | (256 if _g.verletzt else 0) | (1 if geduckt else 0) | (2 if zustand in [Z.KAEMPFT, Z.DUELL] and ist_schuetze() else 0) | (4 if _g.schlaeft else 0) | (8 if ahnungslos() else 0) | (roundi(argwohn * 15) << 4)
 func lage(e: Array) -> void:
 	if _netzlage.is_empty(): global_position = e[1]
-	_netzlage = e; var f: int = e[3]; geduckt = f & 1; _g.schlaeft = f & 4; zustand = Z.WACHT if f & 8 else Z.KAEMPFT; argwohn = ((f >> 4) & 15) / 15.0; _g.verletzt = (f & 256) != 0; velocity = e[4]
+	_netzlage = e; var f: int = e[3]; aufgegeben = (f & 512) != 0; geduckt = f & 1; _g.schlaeft = f & 4; zustand = Z.WACHT if f & 8 else Z.KAEMPFT; argwohn = ((f >> 4) & 15) / 15.0; _g.verletzt = (f & 256) != 0; velocity = e[4]
 func _folge(dt: float) -> void:
 	if _netzlage.is_empty(): return
 	global_position = global_position.lerp(_netzlage[1], 1 - exp(-9 * dt)); rotation.y = lerp_angle(rotation.y, _netzlage[2], 1 - exp(-9 * dt)); _zeigen(dt)
 func _zeigen(dt: float) -> void:
+	collision_layer = 24 if aufgegeben else 16
 	if Netz.host(): _g.verletzt = leben < GRUPPEN[gruppe].leben * _r.get("leben", 1.0) * 0.4
 	if Netz.host() and zustand != Z.BETAEUBT: _g.schlaeft = ruht and ahnungslos() and not aufgegeben
 	_g.tempo = Vector3(velocity.x, 0, velocity.z); _g.ducken = move_toward(_g.ducken, 1.0 if geduckt else 0.0, dt * 4); _g.zielen = zustand in [Z.KAEMPFT, Z.DUELL]
@@ -573,3 +576,25 @@ func schussbahn_frei(auf: Vector3) -> bool:
 		if g == self or g.gruppe != gruppe or g.leben <= 0 or g.geduckt: continue
 		if in_linie(global_position, auf, g.global_position): return false
 	return true
+
+
+func hinweis(sp: Node) -> String:
+	if not aufgegeben: return ""
+	return "Verbinden und gehen lassen" if sp.inventar.hat(&"verband") else "Verschonen · kurze Waffenruhe"
+func beginnt() -> void: pass
+func dauer() -> float: return 1.2
+func zweit(_sp: Node) -> String: return ""
+func benutzen(sp: Node) -> void:
+	if aufgegeben: Netz.bitte(self, "schonen", [sp.inventar.weg(&"verband")])
+func host_schonen(id: int, verbinden: bool) -> void:
+	var sp = Netz.ich if id == Netz.id() else Netz.figuren.get(id)
+	if not aufgegeben or not is_instance_valid(sp) or sp.global_position.distance_to(global_position) > 3 or not sp.lebt or sp.liegt:
+		if verbinden: Netz.an(id, "bekommen", [[&"verband"]])
+		return
+	aufgegeben = false
+	verrat = false
+	leben = 36 if verbinden else maxf(leben, 15)
+	_ziel = null
+	_unterwegs = false
+	zustand = Z.STREIFT
+	Netz.runde.get_node("Abkommen").helfen(gruppe, verbinden)

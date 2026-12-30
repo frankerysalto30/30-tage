@@ -72,6 +72,9 @@ func _ready() -> void:
 	var spuren := preload("res://skripte/sturmspuren.gd").new()
 	spuren.name = "Sturmspuren"
 	add_child(spuren)
+	var vertrag := preload("res://skripte/abkommen.gd").new()
+	vertrag.name = "Abkommen"
+	add_child(vertrag)
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
@@ -127,7 +130,7 @@ func _rang(g: StringName, i: int) -> StringName:
 	var l: Array = {&"gestrandete": [&"laeufer", &"laeufer", &"brandstifter"], &"arbeiter": [&"brecher", &"brecher", &"brandstifter"], &"security": [&"laeufer", &"schild", &"schild"]}[g]
 	return l[zufall.randi() % l.size()]
 func _tisch() -> Tausch: return get_tree().get_first_node_in_group("tausch")
-func friede(g: StringName) -> bool: return g == Tausch.FREMD and _tisch() != null and _tisch().ruhe()
+func friede(g: StringName) -> bool: return (has_node("Abkommen") and $Abkommen.ruhe(g)) or (g == Tausch.FREMD and _tisch() != null and _tisch().ruhe())
 func bruch() -> void: if _tisch(): _tisch().bruch()
 func revier_lebt(g: StringName) -> bool: return get_tree().get_nodes_in_group("gegner").any(func(x: Gegner) -> bool: return x.gruppe == g and x.heimisch())
 ## Flugzeugteile und Kerosin liegen jede Runde woanders
@@ -139,6 +142,7 @@ func _verstecken(alle: Array) -> void:
 ## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
 func _neuer_tag() -> void:
 	$Sturmspuren.morgens()
+	$Abkommen.morgens()
 	sturmschaden()
 	$Elin.morgens($Welt.tag())
 	var w: Welt = $Welt
