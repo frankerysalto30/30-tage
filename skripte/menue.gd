@@ -46,6 +46,7 @@ func _k(t: String, f: Callable) -> Button: var b := Bedien.knopf(_seite, t, f); 
 
 func start() -> void:
 	Netz.suchen(false); _neu("start"); var s := Netz.spielstand()
+	if Netz.aus_kopie: _meldung.text = "Letzte Sicherung wird verwendet. Der aktuelle Spielstand ist nicht lesbar."
 	if s: _k("Weiterspielen   (Tag %d von %d)" % [int((s.stand["Welt"].stunde - 7.0) / 24.0) + 1, s.tage], func() -> void: _weiter(s))
 	_k("Neue Runde", _runde.bind(false)); _k("Zusammen spielen", _zusammen); _k("Deine Figur:  %s" % Figuren.HERKUNFT[_figur()].name, _figuren); _k("Logbuch und Erfolge", _logbuch); _k("Einstellungen", _einstellungen); _k("Beenden", func() -> void: Einstellungen.speichern(); get_tree().quit())
 	Bedien.primaer(_seite.get_child(0) as Button)

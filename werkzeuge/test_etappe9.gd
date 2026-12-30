@@ -346,4 +346,77 @@ func _initialize() -> void:
 	for q: Vector3 in r.HINTEN: ok(weg(Vector3(0, 0, 12), q) < 1.0, "Posten %s erreichbar" % q)
 	sp.zustand.gesundheit = 100; await schau(sp, Vector3(-4, 0.02, 14), Vector3(-4, 1.2, 20)); var g: Node = n.erzeuge("gegner", &"security", Vector3(-4, 0.05, 21), 0.0, {"waffe": &"pistole", "revier": true, "posten": r.HINTEN}); g.revier = true; g._warte = 30.0
 	ok(await bis(func() -> bool: return g._warnung > 0, 25), "Security warnt zuerst (Zustand %d, Argwohn %.1f, sieht %.1f, laeuft %s)" % [g.zustand, g.argwohn, g._sieht(sp), n.runde.laeuft]); await warte(2.5); ok(sp.zustand.gesundheit > 95, "Waehrend der Warnung faellt kein Schuss (%d)" % sp.zustand.gesundheit); sp.global_position = Vector3(0, 0.05, 2); await warte(2.0); ok(g._warnung <= 0 and g.zustand != 3 and sp.zustand.gesundheit > 95, "Wer umkehrt, wird in Ruhe gelassen (Zustand %d)" % g.zustand)
+	await langlauf()
 	print("Ergebnis: %d Fehler" % fehler); n.verlassen(); quit(1 if fehler else 0)
+
+# Eine komplette Spieluhr mit echter Weltsimulation, ohne Kampf oder manuelle Eingaben.
+func langlauf() -> void:
+	var sp = await neu(30)
+	var r := current_scene
+	var w = sp.welt
+	ruhe()
+	var regel = load("res://skripte/ansturm.gd")
+	var zufall := RandomNumberGenerator.new()
+	zufall.seed = 35
+	var phasen := {}
+	var elin = r.get_node("Elin")
+	var versorgt = load("res://skripte/zustand.gd").new()
+	var schutzlos = load("res://skripte/zustand.gd").new()
+	versorgt.an.assign([&"jacke", &"pullover", &"muetze", &"stiefel", &"handschuhe"])
+	versorgt.hunger = sp.zustand.hunger
+	schutzlos.hunger = versorgt.hunger
+	var rationen := 0
+	var tage := 0
+	var sicher := true
+	var fensterstunden := 0
+	var handel = get_first_node_in_group("tausch")
+	handel.host_tausche(1, 0, [], 1)
+	ok(handel.frei(0), "Kostenloser Tausch abgelehnt")
+	var bestand: int = sp.inventar.anzahl(&"suppe")
+	handel.host_tausche(1, 0, [&"suppe"], 0)
+	ok(handel.frei(0) and sp.inventar.anzahl(&"suppe") == bestand + 1, "Tageswechsel erstattet Ware")
+	for tag in range(1, 31):
+		w.stunde = 7.0 + 24 * (tag - 1)
+		if tag > 1: r._neuer_tag()
+		phasen[w.phase()] = true
+		if w.tag() == tag: tage += 1
+		for stunde in 24:
+			w.stunde = 7.0 + 24 * (tag - 1) + stunde
+			if w.auge(): fensterstunden += 1
+			# Vier Stunden im Freien, acht Stunden Schlaf, sonst 15 Grad am Feuer.
+			var unterwegs := stunde >= 5 and stunde < 9
+			if versorgt.satt < 45 and not unterwegs and stunde < 16:
+				versorgt.nutze(&"suppe", true)
+				rationen += 1
+			versorgt.vergehen(1, w.draussen() if unterwegs else 15, stunde >= 16, stunde == 5)
+			schutzlos.vergehen(1, w.draussen())
+			sicher = sicher and is_finite(w.draussen()) and w.sturm() >= 0 and regel.naechster(w.stunde, 1, zufall) >= w.stunde + 12
+		if tag == 14:
+			n.sichern()
+			var s: Dictionary = n.spielstand()
+			ok(s.get("tage") == 30 and s.stand.Elin.stand == elin.VERLETZT, "Tag 14 und Begegnung gesichert")
+			if not s.is_empty():
+				s.stand.erase("Elin")
+				s.erase("zeitplan")
+				sp = await neu(30, s)
+				r = current_scene
+				w = sp.welt
+				elin = r.get_node("Elin")
+				ruhe()
+				ok(w.tag() == 14 and elin.visible, "Älterer Spielstand ohne Elin und Zeitplan")
+	ok(versorgt.gesundheit > 0 and schutzlos.gesundheit == 0 and rationen > 0 and rationen <= 50, "30 Tage mit Kleidung und Feuer, %d vorgegebene Rationen. Ohne Schutz erfroren." % rationen)
+	ok(tage == 30 and phasen.size() == 7 and sicher and fensterstunden == 8, "720 Stunden, sieben Phasen und acht Stunden Flugfenster")
+	ok(regel.staerke(6,1,3,4,1) == 2 and regel.staerke(6,2,3,4,1) == 4 and regel.staerke(4,0,0,2,1) == 0, "Angriffe zählen aktive Figuren und vorhandene Gegner")
+	w.stunde = 29 * 24 + 12
+	var fl = get_first_node_in_group("flugzeug")
+	sp.inventar.leeren()
+	for teil in fl.TEILE: fl.host_einbau(1, teil)
+	for kanister in fl.bedarf(): fl.host_einbau(1, &"kanister")
+	ok(w.auge() and fl.reichweite() >= fl.ZIEL and fl.zweit(sp).begins_with("Starten"), "Flugbereit an Tag 30")
+	n.sichern()
+	var defekt := FileAccess.open(n.DATEI, FileAccess.WRITE)
+	defekt.store_8(0)
+	defekt.close()
+	ok(n.spielstand().get("tage") == 30 and n.aus_kopie, "Sicherungskopie nach Schreibabbruch")
+	n.loeschen()
+	ok(n.spielstand().is_empty(), "Gelöschter Lauf bleibt gelöscht")

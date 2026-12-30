@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 35 – Ansturm, Handel und sichere Spielstände
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Die Gruppengröße folgt den noch aktiven Spielern. Die letzte gültige Sicherung bleibt als Reserve erhalten. Getestet sind unter anderem die 30-Tage-Uhr, Laden alter Stände ohne Elin, Handel beim Tageswechsel und ein abgebrochener Schreibvorgang.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 34 – Ruhigeres Sichtfeld und kompakter Vorratsüberblick
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Beim Zielen weichen Ziele und Schnellleiste. Das Startmenü hebt die nächste Aktion hervor. Freie Traglast, Essen, Verbände und Batterien stehen neben dem Inventar. Elins Anliegen bleibt über J abrufbar.

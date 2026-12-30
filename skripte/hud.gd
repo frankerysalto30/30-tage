@@ -276,6 +276,11 @@ func oeffne_wahl() -> void:
 	if d and sp.zaehler.get("andenken", 0) == 0: var t := _text(d.suche, 18, MATT); t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _wahl_v.add_child(t)
 	var rt := Regeln.text(Netz.regeln); if rt: _wahl_v.add_child(_text("Diese Runde: " + rt, 18, MATT))
 	_wahl_v.add_child(_text("%s oder Esc  Schließen" % Einstellungen.taste("wahl"), 18, MATT)); _wahl.visible = true; _maus_frei()
+func _im_gepaeck(preis: Dictionary) -> bool:
+	for art in preis:
+		if sp.inventar.anzahl(art) < preis[art]: return false
+	return true
+
 func oeffne_haendler(t: Besucher) -> void:
 	if offen() or not sp.bedienbar: return
 	for x in _bauliste.get_children(): _bauliste.remove_child(x); x.queue_free()
@@ -284,8 +289,9 @@ func oeffne_haendler(t: Besucher) -> void:
 		var n := {}; for a: StringName in l[i][1]: n[a] = n.get(a, 0) + 1
 		var name_ := " und ".join(n.keys().map(func(a: StringName) -> String: return ("%d × " % n[a] if n[a] > 1 else "") + Beute.daten(a).name))
 		var q := _bauknopf(name_, l[i][0], "Schon getauscht." if i in t.genutzt else Beute.daten(l[i][1][0]).info, func() -> void:
-			var weg := []; for a: StringName in l[i][0]: for j in l[i][0][a]: weg.append(a); sp.inventar.weg(a)
-			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg]), l[i][1][0]); q.disabled = q.disabled or i in t.genutzt; _bauliste.add_child(q)
+			var weg := []; for a: StringName in l[i][0]: for j in l[i][0][a]:
+				if sp.inventar.weg(a): weg.append(a)
+			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg]), l[i][1][0]); q.disabled = q.disabled or i in t.genutzt or not _im_gepaeck(l[i][0]); _bauliste.add_child(q)
 	_bauliste.add_child(_text("Er bleibt nur ein paar Stunden.     E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
 
 func oeffne_kochen(k: Kochstelle) -> void:
@@ -687,12 +693,16 @@ func oeffne_tausch(t: Tausch) -> void:
 			else: Netz.bitte(au, "annehmen", [x]); meldung("Auftrag angenommen: " + d.titel))
 		var m := _text("%d abgeben" % habe.size() if habe else ("läuft" if laeuft else "Annehmen"), 18, GELB if habe or not laeuft else MATT); kn.get_child(0).get_child(0).add_child(m); kn.disabled = laeuft and habe.is_empty(); _bauliste.add_child(kn)
 	_bauliste.add_child(_text("Heute im Tausch", 24)); var l := t.heute()
+	var angebotstag := sp.welt.tag()
 	for i in l.size():
 		var n := {}; for a: StringName in l[i][1]: n[a] = n.get(a, 0) + 1
 		var name_ := " und ".join(n.keys().map(func(a: StringName) -> String: return ("%d × " % n[a] if n[a] > 1 else "") + Beute.daten(a).name))
 		var q := _bauknopf(name_, l[i][0], "Heute schon getauscht." if not t.frei(i) else Beute.daten(l[i][1][0]).info, func() -> void:
-			var weg := []; for a: StringName in l[i][0]: for j in l[i][0][a]: weg.append(a); sp.inventar.weg(a)
-			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg])); q.disabled = q.disabled or not t.frei(i); _bauliste.add_child(q)
+			var weg := []
+			for a: StringName in l[i][0]:
+				for j in l[i][0][a]:
+					if sp.inventar.weg(a): weg.append(a)
+			schliesse(); sp.ton("nehmen"); Netz.bitte(t, "tausche", [i, weg, angebotstag])); q.disabled = q.disabled or not t.frei(i) or not _im_gepaeck(l[i][0]); _bauliste.add_child(q)
 	_bauliste.add_child(_text("E oder Esc  Schließen", 18, MATT)); _bau.visible = true; _maus_frei()
 func _bauknopf(name_: String, kosten: Dictionary, info: String, tu: Callable, bild: StringName = &"") -> Button:
 	var b := Button.new(); b.custom_minimum_size.y = 80; b.focus_mode = Control.FOCUS_NONE; b.disabled = not sp.bauen.reicht(kosten); b.pressed.connect(tu)

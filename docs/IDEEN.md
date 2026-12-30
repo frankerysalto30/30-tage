@@ -10,6 +10,10 @@ Erledigtes hier löschen und in [FORTSCHRITT.md](FORTSCHRITT.md) eintragen. Alle
 - [ ] **Eigene Regeln** mit Reglern (Gegnerzahl, Kälte, Hunger, Beute, Tageslänge), angepasste Erfahrung.
 - [ ] **Herausforderung des Tages:** am Datum hängende feste Beute und Umstände mit eigener Bestleistung.
 
+## Nächster Spieltest
+- Bei Elins Nachtschicht auf Verständlichkeit und Folgen achten. In einer zweiten Runde den anderen Weg wählen.
+- Materialgeräusche und die Lautstärke des Windes direkt vor und nach dem Vernageln vergleichen.
+
 ## Grafik
 - Nebel draußen verschluckt viel Tiefe.
 

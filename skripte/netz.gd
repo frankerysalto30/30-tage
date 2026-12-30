@@ -201,6 +201,10 @@ func verlassen() -> void:
 	if not multiplayer.multiplayer_peer is OfflineMultiplayerPeer: multiplayer.multiplayer_peer.close(); multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	lobby = false; plan = {}; _wartet.clear(); _leeren(); namen = {}
 func _leeren() -> void:
+	# Bis zum Szenenwechsel kann noch ein Physikschritt anstehen.
+	if is_instance_valid(runde) and runde.is_inside_tree():
+		runde.laeuft = false
+		runde.process_mode = Node.PROCESS_MODE_DISABLED
 	dabei.clear(); weg.clear(); zaehler = 0; figuren = {}; runde = null; ich = null
 func _zum_menue(text: String) -> void:
 	verlassen(); get_tree().paused = false; get_tree().change_scene_to_file("res://szenen/menue.tscn")
@@ -324,6 +328,7 @@ func bitte(objekt: Node, was: String, daten := []) -> void:
 @rpc("any_peer", "reliable") func _bitte(p: String, was: String, daten: Array) -> void:
 	var k := _knoten(p)
 	if k and not k.is_queued_for_deletion() and k.has_method("host_" + was): k.callv("host_" + was, [multiplayer.get_remote_sender_id()] + daten)
+	elif was == "tausche" and daten.size() >= 2: an(multiplayer.get_remote_sender_id(), "bekommen", [daten[1]])
 	elif was == "schuss_legen": an(multiplayer.get_remote_sender_id(), "schuss_zurueck", daten)
 	elif was == "einlagern": an(multiplayer.get_remote_sender_id(), "bekommen", [daten[0]])
 	elif was in ["lege", "nachlegen"]: an(multiplayer.get_remote_sender_id(), "bekommen", [[daten[0]]])  # Ziel ist weg: Ding zurueck
@@ -395,14 +400,43 @@ func sichern() -> void:
 	for z: int in figuren: if namen.has(z) and is_instance_valid(figuren[z]) and figuren[z].letzter_stand: gesichert[namen[z]] = figuren[z].letzter_stand
 	var s := schnappschuss(); s["zeitplan"] = runde.zeitplan(); s["figuren"] = gesichert; s["host"] = namen.get(1, ""); s["format"] = FORMAT
 	var f := FileAccess.open(DATEI + ".neu", FileAccess.WRITE)
-	if f == null: return
-	f.store_var(s); f.close(); DirAccess.rename_absolute(DATEI + ".neu", DATEI)
+	if f == null:
+		melde("Spielstand kann nicht geschrieben werden.")
+		return
+	f.store_var(s)
+	f.flush()
+	var fehler := f.get_error()
+	f.close()
+	if fehler != OK or _lesen(DATEI + ".neu").is_empty():
+		melde("Speichern fehlgeschlagen. Der letzte Spielstand bleibt bestehen.")
+		return
+	if not _lesen(DATEI).is_empty():
+		if DirAccess.copy_absolute(DATEI, DATEI + ".vorher") != OK:
+			melde("Sicherungskopie fehlgeschlagen. Bitte freien Speicher prüfen.")
+			return
+	if DirAccess.rename_absolute(DATEI + ".neu", DATEI) != OK:
+		melde("Spielstand konnte nicht ersetzt werden.")
+var aus_kopie := false
 func spielstand() -> Dictionary:
-	var f := FileAccess.open(DATEI, FileAccess.READ)
+	aus_kopie = false
+	var jetzt := _lesen(DATEI)
+	if not jetzt.is_empty(): return jetzt
+	var kopie := _lesen(DATEI + ".vorher")
+	aus_kopie = not kopie.is_empty()
+	return kopie
+
+func _lesen(pfad_: String) -> Dictionary:
+	var f := FileAccess.open(pfad_, FileAccess.READ)
 	if f == null: return {}
-	var s: Variant = f.get_var(); return s if s is Dictionary and s.get("format", 0) == FORMAT else {}
+	if f.get_length() < 8: return {}
+	var s: Variant = f.get_var()
+	if not s is Dictionary or s.get("format", 0) != FORMAT: return {}
+	if not s.has_all(["stand","dyn","weg","tage","figuren","host","zaehler"]): return {}
+	if not s.stand is Dictionary or not s.stand.get("Welt") is Dictionary or not s.stand.Welt.has("stunde"): return {}
+	return s
 func loeschen() -> void:
-	if FileAccess.file_exists(DATEI): DirAccess.remove_absolute(DATEI)
+	for datei in [DATEI, DATEI + ".vorher", DATEI + ".neu"]:
+		if FileAccess.file_exists(datei): DirAccess.remove_absolute(datei)
 ## Gaeste schicken ihren Rucksack regelmaessig, damit der Host ihn mitspeichern kann
 @rpc("any_peer", "reliable") func _figurstand(d: Dictionary) -> void:
 	var z := multiplayer.get_remote_sender_id(); if figuren.has(z): figuren[z].letzter_stand = d

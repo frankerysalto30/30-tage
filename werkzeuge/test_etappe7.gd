@@ -38,7 +38,12 @@ func _initialize() -> void:
 	var von := func(a: StringName) -> Node: var l := get_nodes_in_group("besucher").filter(func(b: Node) -> bool: return b.get_meta("art") == a and not b.is_queued_for_deletion()); return l[0] if l else null
 	var hd: Node = von.call(&"haendler"); 
 	for a: StringName in hd.heute()[0][0]: for i in hd.heute()[0][0][a]: gib(sp, [a])
-	hd.benutzen(sp); ok(sp.hud._bau.visible, "Haendler oeffnet sein Angebot"); await bild("haendler7"); sp.hud.schliesse(); hd.host_tausche(1, 0, []); ok(0 in hd.genutzt and &"haendler" in pr.erfolge, "Getauscht")
+	hd.benutzen(sp); ok(sp.hud._bau.visible, "Haendler oeffnet sein Angebot"); await bild("haendler7"); sp.hud.schliesse(); hd.host_tausche(1, 0, [])
+	ok(0 not in hd.genutzt, "Ohne Bezahlung bleibt das Angebot offen")
+	var kosten35: Array = []
+	for ding35 in hd.heute()[0][0]:
+		for stueck35 in hd.heute()[0][0][ding35]: kosten35.append(ding35)
+	hd.host_tausche(1, 0, kosten35); ok(0 in hd.genutzt and &"haendler" in pr.erfolge, "Getauscht")
 	var vi: Node = von.call(&"verirrt"); gib(sp, [&"verband"]); vi.benutzen(sp); await warte(0.2); ok(r.auftraege.spuren and &"retter" in pr.erfolge and von.call(&"verirrt") == null, "Verirrte versorgt, Teile auf dem Plan"); sp.hud.schliesse()
 	var wi: Node3D = von.call(&"winker"); sp.global_position = wi.global_position + Vector3(6, 0.1, 0); await warte(0.6); ok(e.winker == 1 and von.call(&"winker") == null and r.find_children("*", "StaticBody3D", true, false).any(func(x: Node) -> bool: return x.get("kennung") == "winker1"), "Der Winker verschwindet und laesst etwas da")
 	var tk: Node = r.get_node(NodePath(e.daten[&"telefon"][0])); ok(e._klingel != null and &"telefon" in tk.inhalt, "Telefon klingelt im Koffer"); tk.host_oeffne(1); await warte(0.7); ok(not e.laeuft(&"telefon") and e._klingel == null, "  und hoert auf"); tk.host_nimm(1, [&"telefon"]); ok(&"telefon" in pr.erfolge, "  Telefon gefunden")

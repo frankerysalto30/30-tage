@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 34 · Ruhigeres Sichtfeld und kompakter Vorratsüberblick. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 35 · Ansturm, Handel und sichere Spielstände. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Ansturm, Handel und sichere Spielstände** – Die Gruppengröße folgt den noch aktiven Spielern. Die letzte gültige Sicherung bleibt als Reserve erhalten. Getestet sind unter anderem die 30-Tage-Uhr, Laden alter Stände ohne Elin, Handel beim Tageswechsel und ein abgebrochener Schreibvorgang.
 - **Ruhigeres Sichtfeld und kompakter Vorratsüberblick** – Beim Zielen weichen Ziele und Schnellleiste. Das Startmenü hebt die nächste Aktion hervor. Freie Traglast, Essen, Verbände und Batterien stehen neben dem Inventar. Elins Anliegen bleibt über J abrufbar.
 - **Elins Nachtschicht und 19 Fundgeschichten** – Am Gate entscheidet ihr gemeinsam über Elins Schicksal. Hilfe oder Diebstahl verändert Vorräte, den späteren Angriff und den Schluss. 19 Fundstücke haben zusätzliche persönliche Beilagen im Logbuch.
 - **Sichtkontakt, Schusslinien und Anmarsch der Gruppen** – Überfälle berücksichtigen beide Spieler. Gruppen betreten den Flughafen über freie Zugänge und suchen nach Sichtverlust an der letzten Spur. Schützen weichen Kameraden aus und teilen sich beim Vorrücken auf.
@@ -54,7 +55,11 @@ Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sit
 
 Frühere Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_bauen.jpg), [Lobby](bilder/v10_lobby.jpg), [Anzeige](bilder/v10_spiel.jpg), [Karte](bilder/v3_karte.jpg) (Stand Version 3), [Gegner](bilder/v5_leute.jpg), [Tower](bilder/v6_tow2.jpg), [Neue Runde](bilder/v7_runde.jpg), [Hund](bilder/v8_hund.jpg), [Lager](bilder/v8_lager.jpg), [Schneeraupe](bilder/v8_raupe.jpg)
 
-## Bedienung ab Stand 25
+## Bedienung ab Stand 35
+
+- F8 blendet Bildrate und Bildzeiten ein. K prüft die Waffe. Zielen und Schießen brechen die Bewegung ab. Die Taste ist frei belegbar.
+- Elin liegt ab Tag 3 einer langen Runde zwischen den Schaltern bei Gate A. E halten verbraucht einen Verband. Umschalt und E nimmt ihre Tasche. Im Koop gilt die erste Entscheidung für beide. Der aktuelle Bedarf steht unter J.
+- Vergleich der Gepäckausgabe [vorher](bilder/v27_vorher.jpg) und [nachher](bilder/v27_nachher.jpg). Dazu [Startmenü](bilder/v34_start.jpg), [Spielansicht](bilder/v34_hud.jpg) und [Rucksack](bilder/v34_inventar.jpg). Aufnahmen mit der OpenGL-Kompatibilitätsansicht unter Linux bei abgeschalteten Schatten.
 
 - Mittelklick markiert den anvisierten Punkt als Treffpunkt oder einen Gegner als Gefahr. Im Baumodus bleibt die Taste für das Einrasten frei.
 - Die belegten Tasten für Rennen und Benutzen zusammen drücken, ab Werk Umschalt und E. Am Mitspieler mit Verband heilen, mit einem Gegenstand in der Hand diesen übergeben. Lose Munition weiter über die Kiste tauschen.
@@ -63,6 +68,8 @@ Frühere Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_
 - Der Zugang nach P2 ist an der Nordwand im Gepäckkeller. Der Funk nennt Wetter und aktuellen Abschnitt.
 
 ## Nächste Schritte
+- Spieltest ab Gate A mit beiden Rollen. Für Flackern Standort, Blickrichtung, Grafikstufe und F8-Werte notieren. Die bisherigen Bildvergleiche belegen kein fehlerfreies Bewegtbild.
+- Die Testuhr durchläuft alle 720 Spielstunden samt Tageswechseln und Laden an Tag 14. Es gibt keinen durchgehend von Menschen gespielten 30-Tage-Test.
 1. Auf Windows Griffe, Lesbarkeit und Hilferufe auf der Minikarte bei großen Anzeigen prüfen. Zu zweit ab Tag 2 prüfen, ob Marits Hinweise verständlich sind und ob die Beutezüge auffallen. Bildrate und Wandflimmern auf dem Vorfeld prüfen.
 2. Prüfen, ob die Duelle oft genug vorkommen und ob die Lautstärke mit Kopfhörern passt. Fraktionskämpfe sind bisher auf eine Wache gegen einen Dieb pro Beutezug beschränkt.
 
@@ -72,5 +79,5 @@ Frühere Bilder: [Rucksack und Kiste](bilder/v10_kiste.jpg), [Bauen](bilder/v10_
 - **Leistung unbekannt.** In der Gepäckausgabe rund 5800 Zeichenaufrufe je Bild, im ganzen Flughafen 33 Lichter mit Schatten. Ruckelt es, dort ansetzen.
 - Koop übers Internet wurde mit zwei nachgebauten Routern und mit den echten Vermittlungsdiensten geprüft, aber nicht zwischen zwei echten Haushalten.
 - Bei manchen Anschlüssen (jedes Ziel bekommt einen eigenen Port, etwa Mobilfunk) kann der Beitritt scheitern. Das Spiel sagt es dann. Abhilfe: der andere eröffnet das Spiel.
-- Die Geräusche sind berechnet, noch niemand hat zurückgemeldet, wie sie klingen.
+- Wind, Träger, Stoff und Verschluss sind bearbeitete, generierte Effekte. Lautstärke und Raumwirkung mit Kopfhörern am Windows-PC prüfen.
 - Das Spiel ist nicht signiert, deshalb kann Windows beim ersten Start warnen.

@@ -95,6 +95,7 @@ func _fuss(hier: String) -> void:
 	_schrift(Vector2(x, y + 27), "5 m", 13, Bedien.HELL)
 
 func _draw() -> void:
+	if not is_instance_valid(Netz.runde): return
 	var m := _mass(); var s := get_theme_default_font(); var hell := Bedien.HELL; var matt := Bedien.MATT; var gelb := Bedien.GELB
 	if klein:
 		_belegt.clear()

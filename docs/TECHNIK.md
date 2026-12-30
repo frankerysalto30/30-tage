@@ -110,3 +110,11 @@ Bei „Alles nehmen“ können sämtliche Funde ans Kleidungsmodell oder in den 
 - Beim schnellen Rundenwechsel gab es unter Linux nach dem Lobby-Test vereinzelt einen Prozessabbruch trotz null Spielfehlern. Seit Stand 23 wird das erste Netz beim Laden synchron berechnet. Umbauten bleiben asynchron. Drei lokale Wiederholungen mit der Änderung waren erfolgreich. Die genaue Ursache ist unbestätigt.
 - In der Positionsmeldung sind 128, 256 und 512 Kleidungsmerkmale und 1024 eine schwere Last. Der optionale Eintrag 8 enthält das Materialziel. Beide Rechner sollten denselben Build haben. Der Koop-Test ab Stand 25 prüft zusätzlich Behandlung, Materialbedarf, gemeinsames Tragen und Ziehen.
 - Der GitHub-Lauf 19 stoppte im Speichertest. Der gleiche Test lief mit dem Folgestand erfolgreich durch. Lauf 20 enthält die Änderungen aus 19. Ab 24 merkt sich der Host zusätzlich anstehende Ereignisse. Alte Speicherstände verwenden Vorgaben.
+
+## Stände 26 bis 35
+
+- Spielstände bleiben bei Format 2. Beim Speichern wird die neue Datei vor dem Ersetzen eingelesen. Die vorige gültige Datei bleibt als spielstand.dat.vorher erhalten. Beim regulären Löschen werden auch Reserve und temporäre Datei entfernt. Das Startmenü meldet den Rückgriff auf die Kopie.
+- Elin ist ein fester, merkbarer Knoten. Auf älteren Spielständen ohne den Knoten wird der Begegnungstag beim Laden geprüft. Der Host entscheidet über Hilfe und Verbrauch des Schutzes. Reisezeit und Dialoge werden auf kurze Runden umgerechnet.
+- Beim Handel im Test die Bezahlung ins Inventar legen. Kleidung über netz_bekommen kann direkt angezogen werden. Bei der Prüfung der Belohnung auch angezogene Kleidung mitzählen.
+- Beim Verlassen die alte Runde vor dem Trennen der Verweise deaktivieren. Eine bereits vorgemerkte Kartenzeichnung kann später eintreffen. Prüfprotokolle auch nach der Ergebniszeile auf Skriptfehler kontrollieren.
+- test_etappe9.gd prüft Uhr, Tagesereignisse, Rettungsfenster, Spielstände und Wiederherstellung. Kampf, Hunger und Laufwege werden dabei nicht 30 Tage lang in Echtzeit gespielt. test_koop.gd prüft unter anderem die Versorgung am Gate durch den Gast.

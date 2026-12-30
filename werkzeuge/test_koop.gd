@@ -68,6 +68,8 @@ func _host() -> void:
 	# Der Gast wirft eine Brandflasche und handelt mit Karin
 	r._besetzen(&"gestrandete", 1); for g_ in get_nodes_in_group("gegner"): g_.set_physics_process(false)
 	ok(await auf("brand") and get_node_count_in_group("brand") == 1, "Brandflasche des Gastes brennt auch hier"); ok(await auf("ruhe") and r.friede(&"gestrandete"), "Waffenruhe, die der Gast ausgehandelt hat")
+	var elin35 = r.get_node("Elin")
+	ok(await bis(func() -> bool: return elin35.stand == elin35.VERSORGT, 20), "Host sieht Elins Versorgung durch den Gast")
 	# Tuer des Gastes, dann gemeinsamer Abflug
 	ok(await auf("tuer") and r.get_node("Waende/TuerDienst").offen, "Tuer, die der Gast geoeffnet hat, ist auch hier offen")
 	var fl: Node = get_nodes_in_group("flugzeug")[0]; var w: Node = r.get_node("Welt"); w.fenster = 2; w.stunde = 24.0 + 9.0; n.stand(w); sp.global_position = Vector3(-39.5, 0.05, -28.4)
@@ -123,7 +125,21 @@ func _gast() -> void:
 	await auf("schlafen"); await warte(1.2); sp.zustand.waerme = 100; sp.zustand.gesundheit = 60; sp.schlafen(null); ok(await bis(func() -> bool: return r.get_node("Welt").tag() == 2, 30), "  Gast: Tag 2"); await warte(0.5); ok(not sp.schlaeft and sp.lebt, "  Gast: aufgewacht, Waerme %d" % sp.zustand.waerme)
 	sp.inventar.leeren(); sp.inventar.hinzu(&"molotow"); sp.nimm_waffe(&"molotow"); sp._blick = Vector2(0, -0.3); await process_frame; sp._wirf(&"molotow"); ok(await bis(func() -> bool: return get_node_count_in_group("brand") == 1), "  Gast: Brandflasche brennt"); zeichen("brand")
 	var ta: Node = get_first_node_in_group("tausch"); ok(await bis(func() -> bool: return ta.offen()), "  Gast: Karin ist da"); n.bitte(ta, "friede", [[&"suppe", &"suppe", &"suppe"]]); ok(await bis(func() -> bool: return r.friede(&"gestrandete")), "  Gast: Waffenruhe"); zeichen("ruhe")
-	n.bitte(ta, "tausche", [1, []]); ok(await bis(func() -> bool: return not ta.frei(1) and sp.inventar.inhalt.size() + sp.patronen.values().max() > 0), "  Gast: getauscht (%s)" % str(ta.heute()[1][1]))
+	var preis35: Array = []
+	var handel35: Array = ta.heute()[1]
+	for a35 in handel35[0]:
+		for stueck35 in handel35[0][a35]: preis35.append(a35)
+	var ware35: StringName = handel35[1][0]
+	var davor35: int = sp.inventar.anzahl(ware35) + sp.patronen.get(ware35, 0) + sp.zustand.an.count(ware35)
+	n.bitte(ta, "tausche", [1, preis35, sp.welt.tag()]); ok(await bis(func() -> bool: return not ta.frei(1) and sp.inventar.anzahl(ware35) + sp.patronen.get(ware35, 0) + sp.zustand.an.count(ware35) > davor35), "  Gast: getauscht (%s)" % str(ta.heute()[1][1]))
+	var elin35 = r.get_node("Elin")
+	ok(await bis(func() -> bool: return elin35.visible), "  Gast: Elin liegt am Gate")
+	sp.global_position = elin35.global_position + Vector3.RIGHT
+	sp.velocity = Vector3.ZERO
+	sp.inventar.hinzu(&"verband")
+	await warte(0.65)
+	elin35.benutzen(sp)
+	ok(await bis(func() -> bool: return elin35.stand == elin35.VERSORGT), "  Gast: Elin versorgt")
 	r.get_node("Waende/TuerDienst").benutzen(sp); ok(await bis(func() -> bool: return r.get_node("Waende/TuerDienst").offen), "  Gast: Tuer offen"); zeichen("tuer")
 	var fl: Node = get_nodes_in_group("flugzeug")[0]; sp.inventar.leeren(); sp.global_position = Vector3(-38.0, 0.05, -28.4)
 	for a: StringName in fl.TEILE.keys() + [&"kanister", &"kanister", &"kanister", &"kanister", &"kanister"]: sp.inventar.hinzu(a); fl.benutzen(sp)

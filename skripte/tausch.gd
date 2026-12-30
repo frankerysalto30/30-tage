@@ -52,13 +52,24 @@ static func essen(sp: Node) -> Array:
 
 # ---- Entscheidet der Host ----
 func host_friede(id: int, gegeben: Array) -> void:
+	if gegeben.size() != ESSEN or not gegeben.all(func(a: Variant) -> bool: return a is StringName and Beute.ARTEN.has(a) and Beute.daten(a).get("wirkung", {}).get("satt", 0) >= 8): return
 	if not offen(): Netz.an(id, "bekommen", [gegeben]); return
 	ruhe_bis = maxf(_welt().stunde, ruhe_bis) + RUHE; Netz.stand(self); Netz.melde("Waffenruhe mit den Gestrandeten, zwei Tage lang.")
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.gruppe == FREMD: g.beruhigen()
-func host_tausche(id: int, i: int, gegeben: Array) -> void:
+func host_tausche(id: int, i: int, gegeben: Array, tag := -1) -> void:
+	if i < 0 or i >= ZAHL: return
+	if not gegeben.all(func(a: Variant) -> bool: return a is StringName and Beute.ARTEN.has(a)): return
+	if tag != -1 and tag != _welt().tag():
+		Netz.an(id, "bekommen", [gegeben])
+		Netz.an(id, "meldung", ["Karins Angebot hat gewechselt. Du hast deine Ware zurück."])
+		return
+	var angebot: Array = heute()[i]
+	if Rucksackfenster.zaehle(gegeben) != angebot[0]:
+		Netz.an(id, "bekommen", [gegeben])
+		return
 	if _tag != _welt().tag(): _tag = _welt().tag(); genutzt = []
 	if not offen() or i in genutzt: Netz.an(id, "bekommen", [gegeben]); return
-	genutzt.append(i); Netz.stand(self); Netz.an(id, "bekommen", [heute()[i][1]])
+	genutzt.append(i); Netz.stand(self); Netz.an(id, "bekommen", [angebot[1]])
 ## Jemand hat die Gestrandeten angegriffen oder bestohlen
 func bruch() -> void:
 	if not Netz.host(): return

@@ -69,7 +69,10 @@ func host_versorge(id: int, a: StringName) -> void:
 	Netz.an(id, "text", [v[0], v[1], "Die Flugzeugteile stehen jetzt auf eurem Lageplan. Dazu gibt es etwas aus der Manteltasche."]); Netz.an(id, "bekommen", [[[&"schokolade", &"munition"], [&"suppe", &"gas"], [&"muetze", &"tee"], [&"batterien", &"batterien", &"leuchtpunkt"]][saat % 4]])
 	r.auftraege.spuren = true; Netz.stand(r.auftraege); Netz.an_alle("erfolg", [&"retter"]); r.ereignisse.beende(&"verirrt")
 func host_tausche(id: int, i: int, gegeben: Array) -> void:
-	if i in genutzt: Netz.an(id, "bekommen", [gegeben]); return
+	if not gegeben.all(func(a: Variant) -> bool: return a is StringName and Beute.ARTEN.has(a)): return
+	if i < 0 or i >= 5 or i in genutzt or Rucksackfenster.zaehle(gegeben) != heute()[i][0]:
+		Netz.an(id, "bekommen", [gegeben])
+		return
 	genutzt.append(i); Netz.stand(self); Netz.an(id, "bekommen", [heute()[i][1]]); Netz.an(id, "erfolg", [&"haendler"])
 func merken() -> Dictionary: return {"g": genutzt}
 func erinnern(d: Dictionary) -> void: genutzt = d.g

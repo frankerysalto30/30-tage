@@ -338,14 +338,14 @@ func _besuch() -> void:
 	if not laeuft or vorbei: return
 	var w: Welt = $Welt; var tag := w.tag()
 	if _besuch_um < 0: _besuch_um = (tag - 1) * 24.0 + (zufall.randf_range(13.0, 16.0) if tag == 1 else zufall.randf_range(9.0, 21.0)); if _besuch_um < w.stunde: _besuch_um += 24.0
-	if w.schnell or w.auge() or w.regel("besuch", 1.0) <= 0: return
+	if w.schnell or w.auge() or w.tag() == w.fenster_tag() or w.regel("besuch", 1.0) <= 0: return
 	if w.phase() == 4 and not _angekuendigt and _besuch_um - w.stunde < 1:
 		_angekuendigt = true
 		Netz.melde("Marit: Mehrere Leute am Zaun. Ihr habt noch etwa eine Stunde.")
 		_besuch_um = maxf(_besuch_um, w.stunde + 0.75)
 	if w.stunde < _besuch_um: return
 	_angekuendigt = false
-	_besuch_um = floorf(_besuch_um / 24.0) * 24.0 + 24.0 + zufall.randf_range(9.0, 21.0) if $Welt.regel("besuch", 1.0) >= 1.0 else maxf(_besuch_um, w.stunde) + zufall.randf_range(9.0, 14.0)
+	_besuch_um = preload("res://skripte/ansturm.gd").naechster(w.stunde, w.regel("besuch", 1.0), zufall)
 	var wer: StringName = [&"gestrandete", &"gestrandete", &"arbeiter", &"security"][zufall.randi() % clampi(tag, 1, 4)]
 	if friede(wer): wer = &"arbeiter"
 	# Das letzte Flugfenster bleibt frei. Ein kleiner Trupp kommt vor dem letzten Tag.
@@ -475,6 +475,13 @@ func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array 
 			beste = wert
 			t = tor
 	if t == null or beste < 0: return
+	var aktive := 0
+	for figur in figuren:
+		if figur.lebt and not figur.liegt: aktive += 1
+	var draussen := 0
+	for g_: Gegner in get_tree().get_nodes_in_group("gegner"):
+		if not g_.revier and not g_.aufgegeben and not g_.is_queued_for_deletion(): draussen += 1
+	zahl = preload("res://skripte/ansturm.gd").staerke(zahl, aktive, draussen, $Welt.phase(), Netz.regeln.get("schwer", 1))
 	zahl = $Elin.abfangen(zahl)
 	var ziel := Vector3(-5, 0, 15) if gruppe == &"security" else Vector3(-8, 0, 3)
 	if gruppe == &"gestrandete": ziel = Vector3(8, 0, 1)
