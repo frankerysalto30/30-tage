@@ -78,7 +78,7 @@ func einrichten(s: Spieler) -> void:
 	_meldung = _text("", 24); _schatten(_meldung); _meldung.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_meldung.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _meldung.offset_top = -240; _meldung.offset_bottom = -196; _meldung.modulate.a = 0; _wurzel.add_child(_meldung)
 	_hilfe = _text("", 19, HELL); _hilfetext(); _schatten(_hilfe)
-	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 0; _hilfe.offset_right = 0; _hilfe.offset_top = -172; _hilfe.offset_bottom = -142; _wurzel.add_child(_hilfe)
+	_hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _hilfe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _hilfe.offset_left = 0; _hilfe.offset_right = 0; _hilfe.offset_top = -172; _hilfe.offset_bottom = -142; _wurzel.add_child(_hilfe); _unterlegen(_hilfe)
 	create_tween().tween_property(_hilfe, "modulate:a", 0.0, 2.0).set_delay(14.0)
 	_baue_wahl(); _baue_werte(); _baue_kampf(); _baue_leiste(); _baue_ziele(); _baue_text(); _baue_rucksack(); _baue_baumenue(); _baue_schwarz(); _baue_ende(); _baue_pause()
 	sp.inventar.geaendert.connect(_rucksack.fuelle)
@@ -86,6 +86,22 @@ func einrichten(s: Spieler) -> void:
 	sp.welt.strom_weg.connect(func() -> void: meldung("Die Notbeleuchtung ist ausgefallen."))
 
 func _text(s: String, g := 22, f := HELL) -> Label: return Bedien.text(s, g, f)
+func _unterlegen(l: Label) -> void:
+	var basis := Bedien.tafel(0)
+	basis.bg_color = Color("091722cf")
+	basis.set_border_width_all(0)
+	basis.shadow_size = 0
+	basis.content_margin_left = 14
+	basis.content_margin_right = 14
+	l.add_theme_stylebox_override("normal", basis)
+	l.add_theme_constant_override("outline_size", 0)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.anchor_left = 0.5
+	l.anchor_right = 0.5
+	l.offset_left = 0
+	l.offset_right = 0
+
 func _schatten(l: Label) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.65)); l.add_theme_constant_override("outline_size", 7)
 
@@ -126,8 +142,12 @@ func zeige_bau() -> void:
 
 func meldung(t: String) -> void:
 	_meldung.text = t
+	_meldung.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_meldung.offset_left = 260
+	_meldung.offset_right = -260
+	_meldung.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	if _mtween: _mtween.kill()
-	_mtween = create_tween(); _mtween.tween_property(_meldung, "modulate:a", 1.0, 0.12); _mtween.tween_interval(2.4); _mtween.tween_property(_meldung, "modulate:a", 0.0, 0.6)
+	_mtween = create_tween(); _mtween.tween_property(_meldung, "modulate:a", 1.0, 0.12); _mtween.tween_interval(clampf(t.length() * 0.052, 2.4, 7.5)); _mtween.tween_property(_meldung, "modulate:a", 0.0, 0.6)
 
 # ---------- Schnellleiste und Fernglas ----------
 var _leiste6: Array = []
@@ -142,7 +162,7 @@ func _baue_leiste() -> void:
 		var i := TextureRect.new(); i.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7); i.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; i.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; i.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; i.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(i)
 		var k := _text(t, 15, MATT); k.position = Vector2(6, 2); p.add_child(k)
 		var z := _text("", 16); _schatten(z); z.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT); z.grow_horizontal = Control.GROW_DIRECTION_BEGIN; z.grow_vertical = Control.GROW_DIRECTION_BEGIN; z.offset_right = -6; z.offset_bottom = -3; p.add_child(z); _leiste6.append([p, i, z, st])
-	_leistenkasten = h; _leistentext = _text("", 18); _schatten(_leistentext); _leistentext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _leistentext.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _leistentext.offset_top = -136; _leistentext.offset_bottom = -110; _wurzel.add_child(_leistentext)
+	_leistenkasten = h; _leistentext = _text("", 18); _schatten(_leistentext); _leistentext.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _leistentext.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE); _leistentext.offset_top = -136; _leistentext.offset_bottom = -110; _wurzel.add_child(_leistentext); _unterlegen(_leistentext)
 	_glas = ColorRect.new(); var gm := ShaderMaterial.new(); gm.shader = load("res://materialien/fernglas.gdshader"); _glas.material = gm; _glas.set_anchors_preset(Control.PRESET_FULL_RECT); _glas.mouse_filter = Control.MOUSE_FILTER_IGNORE; _glas.visible = false; _wurzel.add_child(_glas); _wurzel.move_child(_glas, 0)
 	_glas_text = _text("", 24); _schatten(_glas_text); _glas_text.set_anchors_and_offsets_preset(Control.PRESET_CENTER); _glas_text.grow_horizontal = Control.GROW_DIRECTION_BOTH; _glas_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; _glas_text.offset_top = 90; _glas.add_child(_glas_text)
 func _fuelle_leiste() -> void:
@@ -159,7 +179,7 @@ func _fuelle_leiste() -> void:
 	if a != &"":
 		var d := Beute.daten(a); was = "%s     " % d.name + ("Linksklick  %s     " % {&"lampe": "Ein und aus", &"fernglas": "Durchsehen"}.get(a, d.get("nutzen", "")) if d.has("nutzen") or a in [&"lampe", &"fernglas"] else "")
 	elif sp.waffe != &"" and Time.get_ticks_msec() < _leiste_bis: was = Beute.daten(sp.waffe).name + "     "
-	_leistentext.text = was + "%s  Auf den Boden legen" % Einstellungen.taste("weglegen") if was and not offen() and sp.bedienbar and not sp.liegt else ""
+	_leistentext.text = was + "%s  Ablegen" % Einstellungen.taste("weglegen") if was and not offen() and sp.bedienbar and not sp.liegt else ""
 var _leistenkasten: Control
 var _leistentext: Label
 var _leiste_bis := 0
@@ -188,6 +208,9 @@ func _zeige_auftraege() -> void:
 func _lies_auftraege() -> void:
 	var au: Auftraege = Netz.runde.auftraege; var t := ""
 	for a: StringName in au.laufende(): var d: Dictionary = Auftraege.LISTE[a]; t += "%s (%d von %d), für %s\n%s\n\n" % [d.titel, au.zahl(a), d.zahl, d.von, d.text]
+	var elin = Netz.runde.get_node_or_null("Elin")
+	if elin and elin.visible:
+		t += "Gate A · " + elin.hinweis(sp).trim_prefix("!") + "\n\n"
 	if t == "": t = "Gerade nichts. Marit fragt über Funk nach Hilfe, Karin an ihrem Tisch in der Ladenzeile."
 	for f in Netz.figuren.values():
 		if is_instance_valid(f) and f.auftrag != "": t += "\n\n" + f.bezeichnung + " sucht Material\n" + f.auftrag
@@ -592,11 +615,12 @@ func zeige_text(titel: String, text: String, unten := "") -> void:
 func _process(dt: float) -> void:
 	if sp == null or not is_instance_valid(Netz.runde): return
 	if is_instance_valid(_leistenkasten):
-		var aktiv := Time.get_ticks_msec() < _ruhe_ab or sp._laden >= 0 or sp.haende.aktion > 0
-		_leistenkasten.modulate.a = move_toward(_leistenkasten.modulate.a, 1.0 if aktiv else 0.19, dt * (7.0 if aktiv else 0.85))
+		var aktiv := not sp.zielt() and (Time.get_ticks_msec() < _ruhe_ab or sp._laden >= 0 or sp.haende.aktion > 0)
+		_leistenkasten.modulate.a = move_toward(_leistenkasten.modulate.a, 1.0 if aktiv else (0.0 if sp.zielt() else 0.19), dt * (7.0 if aktiv else 0.85))
+		_leistentext.visible = not offen() and not _leistentext.text.is_empty()
 		_leistentext.modulate.a = move_toward(_leistentext.modulate.a, 1.0 if aktiv else 0.0, dt * 4)
 	if _danach and not offen() and sp.bedienbar and Netz.runde.laeuft: (_danach.pop_front() as Callable).call()
-	_hilfe.visible = Einstellungen.hilfe and not offen() and not Netz.runde.vorbei; _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
+	_hilfe.visible = Einstellungen.hilfe and not sp.zielt() and not sp.spaeht() and not sp.liegt and not _hzeile.visible and not (_leistentext.visible and _leistentext.modulate.a > 0.1) and not offen() and not Netz.runde.vorbei; _wahlhinweis.text = "%s  Neue Stärke aussuchen" % Einstellungen.taste("wahl") if sp.offene_wahl > 0 and not offen() and sp.lebt else ""
 	if sp.wohl and not offen() and sp.lebt: _wahlhinweis.text = "\n".join(sp.wohl.keys().map(func(g: StringName) -> String: return "%s  noch %d Std." % [Kochstelle.GERICHTE[g][0], ceili(sp.wohl[g] - sp.welt.stunde)]) + ([_wahlhinweis.text] if _wahlhinweis.text else []))
 	var an_ := minf(Einstellungen.anzeige, 1.0 if _rucksack.visible or _bau.visible else 1.3)
 	var zielgroesse := _wurzel.get_viewport_rect().size / an_
@@ -617,7 +641,7 @@ func _process(dt: float) -> void:
 	var pfeil := "steigt" if z.trend > 1 and z.waerme < 100 else ("fällt schnell" if z.trend < -9 else ("fällt" if z.trend < -1 else "hält sich"))
 	_grad.text = "Gefühlt %d °C     /     Wärme %s" % [roundi(z.gefuehlt), pfeil]
 	_ortsanzeige(dt); if Engine.get_process_frames() % 2 == 0: _weiser.queue_redraw()
-	_zielrahmen.visible = not offen(); _wertekasten.visible = not offen()
+	_zielrahmen.visible = not offen() and not sp.zielt() and not sp.spaeht() and not sp.liegt; _wertekasten.visible = not offen()
 	_uhr.visible = not offen(); _mini.visible = _uhr.visible and sp.lebt and Einstellungen.minimap
 	# Solange noch niemand dazugekommen ist, steht der Code immer im Bild
 	var allein := Netz.code_raum != "" and Netz.namen.size() < 2; _wahlhinweis.offset_top = 422 if allein else 394

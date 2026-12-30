@@ -14,8 +14,11 @@ func _ready() -> void:
 	var v := GradientTexture2D.new(); v.fill_to = Vector2(1, 0); var g := Gradient.new(); g.offsets = [0.0, 0.42, 1.0]; g.colors = [Color(0.01, 0.015, 0.02, 0.94), Color(0.01, 0.015, 0.02, 0.55), Color(0.01, 0.015, 0.02, 0.1)]; v.gradient = g
 	var s := TextureRect.new(); s.texture = v; s.set_anchors_preset(PRESET_FULL_RECT); s.stretch_mode = TextureRect.STRETCH_SCALE; s.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; add_child(s)
 	var schnee := CPUParticles2D.new(); schnee.amount = 130; schnee.lifetime = 9; schnee.preprocess = 9; schnee.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE; schnee.emission_rect_extents = Vector2(1300, 10); schnee.position = Vector2(700, -20); schnee.direction = Vector2(0.5, 1); schnee.spread = 12; schnee.gravity = Vector2.ZERO; schnee.initial_velocity_min = 90; schnee.initial_velocity_max = 210; schnee.scale_amount_min = 1.0; schnee.scale_amount_max = 3.6; schnee.color = Color(0.9, 0.94, 1, 0.4); add_child(schnee)
+	var abschnitt := Bedien.rubrik("Terminal  01     /     Nordküste")
+	abschnitt.position = Vector2(124, 80)
+	add_child(abschnitt)
 	var t := Bedien.text("30 TAGE", 104); t.position = Vector2(118, 96); add_child(t)
-	var u := Bedien.text("Der Sturm hört nicht auf. Der Flughafen auch nicht.", 24, Bedien.MATT); u.position = Vector2(124, 226); add_child(u)
+	var u := Bedien.text("Das nächste Flugfenster liegt im Auge des Sturms.", 24, Bedien.MATT); u.position = Vector2(124, 226); add_child(u)
 	_grund = Panel.new(); var gs := StyleBoxFlat.new(); gs.bg_color = Color(0.012, 0.018, 0.025, 0.72); gs.set_corner_radius_all(4); _grund.add_theme_stylebox_override("panel", gs); _grund.mouse_filter = MOUSE_FILTER_IGNORE; add_child(_grund)
 	_seite = VBoxContainer.new(); _seite.position = Vector2(122, 306); _seite.custom_minimum_size.x = 560; _seite.add_theme_constant_override("separation", 10); add_child(_seite)
 	_meldung = Bedien.text("", 22, Bedien.GELB); _meldung.set_anchors_and_offsets_preset(PRESET_BOTTOM_LEFT); _meldung.offset_left = 124; _meldung.offset_top = -92; _meldung.custom_minimum_size.x = 900; add_child(_meldung)
@@ -45,6 +48,7 @@ func start() -> void:
 	Netz.suchen(false); _neu("start"); var s := Netz.spielstand()
 	if s: _k("Weiterspielen   (Tag %d von %d)" % [int((s.stand["Welt"].stunde - 7.0) / 24.0) + 1, s.tage], func() -> void: _weiter(s))
 	_k("Neue Runde", _runde.bind(false)); _k("Zusammen spielen", _zusammen); _k("Deine Figur:  %s" % Figuren.HERKUNFT[_figur()].name, _figuren); _k("Logbuch und Erfolge", _logbuch); _k("Einstellungen", _einstellungen); _k("Beenden", func() -> void: Einstellungen.speichern(); get_tree().quit())
+	Bedien.primaer(_seite.get_child(0) as Button)
 func _weiter(s: Dictionary) -> void:
 	_neu("weiter", "Weiterspielen"); _k("Allein", func() -> void: Netz.neu(s.tage, s)); _k("Mit Mitspielern", func() -> void: Treffpunkt.vorbereiten(); _lobby_auf({"regeln": s.get("regeln", {}), "tage": s.tage, "stand": int((s.stand["Welt"].stunde - 7.0) / 24.0) + 1})); _k("Zurück", start)
 func _figur() -> StringName: return Profil.herkunft if Figuren.HERKUNFT.has(Profil.herkunft) else &"durchreise"

@@ -3,8 +3,8 @@ extends Panel
 ## Eine Kachel im Rucksack, in einer Kiste, auf einem Kleiderfeld oder auf einem Schnellplatz.
 ## Zeichnet sich selbst und meldet Klicks, Ziehen und Fallenlassen an das Rucksackfenster.
 
-const LEER := Color(1, 1, 1, 0.035)
-const VOLL := Color(1, 1, 1, 0.075)
+const LEER := Color("132433cc")
+const VOLL := Color("253948f5")
 var fenster: Rucksackfenster
 var bereich: StringName          # rucksack, kiste, tracht, leiste
 var index := 0
@@ -30,7 +30,7 @@ func setze(a: StringName, n: int) -> void: art = a; zahl = n; _malen()
 func _malen() -> void:
 	_still.bg_color = Color(1, 1, 1, 0.17) if _ueber and art != &"" else (VOLL if art != &"" else LEER)
 	_still.set_border_width_all(2 if _ziel else 1); _still.border_width_bottom = 3 if art != &"" and not matt else (2 if _ziel else 1)
-	_still.border_color = Bedien.GELB if _ziel else (Color(Beute.STUFENFARBE[Beute.stufe(art)], 0.9) if art != &"" and not matt else Color(1, 1, 1, 0.09))
+	_still.border_color = Bedien.GELB if _ziel or (_ueber and art != &"") else (Bedien.EIS if gesucht else Color("415765") if art != &"" and not matt else Color(1, 1, 1, 0.09))
 	queue_redraw()
 
 func _draw() -> void:

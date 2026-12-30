@@ -40,23 +40,23 @@ func einrichten(s: Spieler, h: CanvasLayer) -> void:
 	_balken = ProgressBar.new(); _balken.show_percentage = false; _balken.custom_minimum_size.y = 6; _balken.step = 0.01
 	var b1 := StyleBoxFlat.new(); b1.bg_color = Color(1, 1, 1, 0.1); _balken_farbe = StyleBoxFlat.new(); _balken.add_theme_stylebox_override("background", b1); _balken.add_theme_stylebox_override("fill", _balken_farbe); v.add_child(_balken)
 	var h2 := HBoxContainer.new(); h2.add_theme_constant_override("separation", 26); h2.size_flags_vertical = Control.SIZE_EXPAND_FILL; v.add_child(h2)
-	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 6); h2.add_child(tv); tv.add_child(Bedien.text("Angezogen", 17, Bedien.MATT))
+	var tv := VBoxContainer.new(); tv.add_theme_constant_override("separation", 6); h2.add_child(tv); tv.add_child(Bedien.rubrik("Kleidung"))
 	_tracht = VBoxContainer.new(); _tracht.add_theme_constant_override("separation", 6); tv.add_child(_tracht)
 	var gv := VBoxContainer.new(); gv.add_theme_constant_override("separation", 6); h2.add_child(gv); _waerme = Bedien.text("", 17, Bedien.MATT); gv.add_child(_waerme); _links = _gitter(gv)
 	var k := HBoxContainer.new(); k.add_theme_constant_override("separation", 8); v.add_child(k)
-	_klein(k, "Sortieren", sortiere_rucksack); _klein(k, "Gleiches in Kisten legen  (Q)", func() -> void: sp.einlagern())
+	_klein(k, "Sortieren", sortiere_rucksack); _klein(k, "Gleiches einlagern  (%s)" % Einstellungen.taste("einlagern"), func() -> void: sp.einlagern())
 	# Kiste
 	var c := Bedien.kasten(0); reihe.add_child(c[0]); _rechts_kasten = c[0]; var w: VBoxContainer = c[1]; c[0].custom_minimum_size.y = 790
-	_rtitel = Bedien.text("", 30); w.add_child(_rtitel); w.add_child(Bedien.text("Klick nimmt eins, Umschalt + Klick alle davon", 17, Bedien.MATT)); _rechts = _gitter(w)
+	_rtitel = Bedien.text("", 30); w.add_child(_rtitel); w.add_child(Bedien.text("Klick   Eins nehmen    ·    Umschalt   Stapel", 17, Bedien.MATT)); _rechts = _gitter(w)
 	var r := GridContainer.new(); r.columns = 2; r.add_theme_constant_override("h_separation", 8); r.add_theme_constant_override("v_separation", 8); w.add_child(r)
-	_knopf_alles = _klein(r, "Alles nehmen  (R)", nimm_alles); _knopf_ordnen = _klein(r, "Kiste sortieren", sortiere_kiste)
-	_knopf_lager = _klein(r, "Gleiches ablegen  (Q)", func() -> void: sp.einlagern_in(kiste)); _knopf_material = _klein(r, "Baumaterial ablegen", func() -> void: sp.einlagern_in(kiste, 4))
+	_knopf_alles = _klein(r, "Alles nehmen  (%s)" % Einstellungen.taste("alles"), nimm_alles); _knopf_ordnen = _klein(r, "Kiste sortieren", sortiere_kiste)
+	_knopf_lager = _klein(r, "Gleiches ablegen  (%s)" % Einstellungen.taste("einlagern"), func() -> void: sp.einlagern_in(kiste)); _knopf_material = _klein(r, "Baumaterial ablegen", func() -> void: sp.einlagern_in(kiste, 4))
 	# Was gerade unter der Maus liegt
 	var d := Bedien.kasten(380); d[0].custom_minimum_size.y = 790; reihe.add_child(d[0]); _blatt = d[1]
 	# Schnellplaetze
 	var u := VBoxContainer.new(); u.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM); u.grow_horizontal = Control.GROW_DIRECTION_BOTH; u.grow_vertical = Control.GROW_DIRECTION_BEGIN; u.offset_bottom = -14; u.add_theme_constant_override("separation", 5); u.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(u)
 	_reihe = HBoxContainer.new(); _reihe.alignment = BoxContainer.ALIGNMENT_CENTER; _reihe.add_theme_constant_override("separation", 6); u.add_child(_reihe)
-	_hilfe = Bedien.text("Auf einen Schnellplatz ziehen, oder Maus darüber und 1 bis 0 drücken.     Neben das Fenster ziehen oder G  Auf den Boden legen     Rechtsklick  Alles Weitere", 17, Bedien.MATT); _hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; u.add_child(_hilfe)
+	_hilfe = Bedien.text("1–0   Schnellplatz zuweisen        Ziehen   Verschieben        Rechtsklick   Aktionen", 17, Bedien.MATT); _hilfe.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; u.add_child(_hilfe)
 	_menue = PopupMenu.new(); _menue.add_theme_font_size_override("font_size", 20); add_child(_menue); _menue.id_pressed.connect(_gewaehlt)
 
 func _klein(v: Control, t: String, k: Callable) -> Button:
@@ -236,7 +236,23 @@ func _hinweise() -> void:
 		_blatt.add_child(t)
 		_blatt.add_child(Bedien.text("Die Lupe markiert gesuchtes Material.", 16, Bedien.MATT))
 	else:
-		_blatt.add_child(Bedien.text("Wähle einen Gegenstand für Details.", 17, Bedien.MATT))
+		_blatt.add_child(Bedien.rubrik("Vorräte"))
+		var platz := maxf(0, sp.inventar.max_kg - sp.inventar.gewicht())
+		_blatt.add_child(Bedien.text("%s frei" % Beute.kg(platz), 29, ROT if platz < 1 else Bedien.HELL))
+		var essen := 0
+		for a in sp.inventar.inhalt:
+			if Beute.daten(a).get("wirkung", {}).get("satt", 0) > 0: essen += 1
+		for zeile in [["Proviant", essen], ["Verbände", sp.inventar.anzahl(&"verband")], ["Batterien", sp.inventar.anzahl(&"batterien")]]:
+			var reihe := HBoxContainer.new()
+			var name_ := Bedien.text(zeile[0], 19, Bedien.MATT)
+			name_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			reihe.add_child(name_)
+			reihe.add_child(Bedien.text(str(zeile[1]), 20, Bedien.HELL if zeile[1] else Bedien.GELB))
+			_blatt.add_child(reihe)
+		if sp.inventar.hat(&"lampe"):
+			_blatt.add_child(Bedien.text("Taschenlampe   %d %%" % ceili(sp.zustand.lampe), 19))
+		_blatt.add_child(HSeparator.new())
+		_blatt.add_child(Bedien.text("Für Details auf ein Objekt zeigen.", 17, Bedien.MATT))
 func _zeige(art: StringName) -> void:
 	_leere_blatt(); var d := Beute.daten(art); var st := Beute.stufe(art)
 	_blatt.add_child(bild(art, 170)); _blatt.add_child(Bedien.text(d.name, 27)); _blatt.add_child(Bedien.text(["Gewöhnlich", "Brauchbar", "Selten", "Sehr selten"][st], 17, Beute.STUFENFARBE[st].lightened(0.15)))

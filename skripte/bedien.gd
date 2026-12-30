@@ -39,7 +39,7 @@ static func text(s: String, g := 22, f := HELL) -> Label:
 	if g >= 28: l.add_theme_font_override("font", FETT)
 	l.add_theme_font_size_override("font_size", g); l.add_theme_color_override("font_color", f); l.mouse_filter = Control.MOUSE_FILTER_IGNORE; return l
 static func kasten(breite: float) -> Array:
-	var p := PanelContainer.new(); var b := tafel(26); b.bg_color = GRUND; p.add_theme_stylebox_override("panel", b); p.custom_minimum_size = Vector2(breite, 720)
+	var p := PanelContainer.new(); var b := tafel(26); b.bg_color = GRUND; b.border_width_top = 3; b.border_color = Color("395361"); p.add_theme_stylebox_override("panel", b); p.custom_minimum_size = Vector2(breite, 720)
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", 12); p.add_child(v)
 	return [p, v]
 static func knopf(v: Control, t: String, k: Callable) -> Button:
@@ -89,3 +89,19 @@ static func _tasten(v: Control) -> void:
 		var h := HBoxContainer.new(); v.add_child(h); var l := text(t[1], 20); l.size_flags_horizontal = Control.SIZE_EXPAND_FILL; h.add_child(l)
 		var b: Button = load("res://skripte/tastenknopf.gd").new(); b.aktion = t[0]; b.custom_minimum_size = Vector2(190, 40); h.add_child(b)
 	knopf(v, "Alle Tasten zurücksetzen", func() -> void: Einstellungen.tasten_zurueck(); v.get_tree().call_group("tastenknopf", "zeige"))
+
+static func rubrik(titel: String) -> Label:
+	var l := text(titel.to_upper(), 16, EIS)
+	l.add_theme_font_override("font", FETT)
+	return l
+
+static func primaer(knopf_: Button) -> void:
+	for zustand: String in ["normal", "hover", "pressed"]:
+		var haut := knopf_.get_theme_stylebox(zustand).duplicate() as StyleBoxFlat
+		if not haut: continue
+		haut.bg_color = GELB if zustand == "normal" else Color("ffda85")
+		haut.border_color = GELB
+		knopf_.add_theme_stylebox_override(zustand, haut)
+	for farbe: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		knopf_.add_theme_color_override(farbe, GRUND)
+	knopf_.add_theme_font_override("font", FETT)

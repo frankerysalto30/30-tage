@@ -3,10 +3,11 @@
 Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 33 · Elins Nachtschicht und 19 Fundgeschichten. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 34 · Ruhigeres Sichtfeld und kompakter Vorratsüberblick. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Ruhigeres Sichtfeld und kompakter Vorratsüberblick** – Beim Zielen weichen Ziele und Schnellleiste. Das Startmenü hebt die nächste Aktion hervor. Freie Traglast, Essen, Verbände und Batterien stehen neben dem Inventar. Elins Anliegen bleibt über J abrufbar.
 - **Elins Nachtschicht und 19 Fundgeschichten** – Am Gate entscheidet ihr gemeinsam über Elins Schicksal. Hilfe oder Diebstahl verändert Vorräte, den späteren Angriff und den Schluss. 19 Fundstücke haben zusätzliche persönliche Beilagen im Logbuch.
 - **Sichtkontakt, Schusslinien und Anmarsch der Gruppen** – Überfälle berücksichtigen beide Spieler. Gruppen betreten den Flughafen über freie Zugänge und suchen nach Sichtverlust an der letzten Spur. Schützen weichen Kameraden aus und teilen sich beim Vorrücken auf.
 - **Wegweiser und Licht für das Terminal** – 13 beidseitige Schilder gliedern die Bereiche nach Farbe und Kürzel. Gates, Fracht und Lounge haben eigenes Arbeitslicht und zusätzliche Spuren der letzten Schicht.

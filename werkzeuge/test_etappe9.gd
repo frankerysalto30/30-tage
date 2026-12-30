@@ -7,6 +7,10 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var pack34 = sp.hud._rucksack
+	pack34._hinweise()
+	ok(pack34._blatt.get_child(0).text == "VORRÄTE" and pack34._blatt.get_child(1).text.contains("frei"), "Vorräte und verfügbare Traglast")
+	ok(opt.taste("pruefen") != "", "Waffenprüfung frei belegbar")
 	var e33 = r.get_node("Elin")
 	var stand33 = e33.merken()
 	e33.morgens(e33.termin(3))
