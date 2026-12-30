@@ -162,3 +162,5 @@ License: GPL-2+
  Public License version 2 can be found in "/usr/share/common-licenses/GPL-2".
 
 Eigene Spielgeräusche (zugwind, traeger, stoff, verschluss) mit OpenAI Sound für dieses Projekt erzeugt und für Godot bearbeitet.
+Originalmusik für die Sturmsequenzen (sturm.ogg) mit OpenAI Sound für dieses Projekt erzeugt und für Godot bearbeitet.
+Marits elf deutsche Funksprüche (marit00 bis marit10) mit OpenAI Sound und einer fiktiven Stimme für dieses Spiel erzeugt, geschnitten und gefiltert.

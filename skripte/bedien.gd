@@ -68,6 +68,7 @@ static func _spiel(v: Control) -> void:
 	regler(v, "Mausempfindlichkeit", 0.2, 3.0, e.maus, func(w: float) -> void: e.maus = w)
 	regler(v, "Lautstärke", 0.0, 1.0, e.laut, func(w: float) -> void: e.laut = w; e.anwenden())
 	regler(v, "Musik", 0.0, 1.0, e.musik, func(w: float) -> void: e.musik = w; e.anwenden())
+	schalter(v, "Marits Funkstimme", e.funkstimme, func(w: bool) -> void: e.funkstimme = w)
 	regler(v, "Kopfbewegung beim Gehen", 0.0, 1.0, e.wackeln, func(w: float) -> void: e.wackeln = w)
 	schalter(v, "Ducken umschalten statt halten", e.ducken_schalten, func(w: bool) -> void: e.ducken_schalten = w)
 	schalter(v, "Maus oben und unten vertauschen", e.umgekehrt, func(w: bool) -> void: e.umgekehrt = w)

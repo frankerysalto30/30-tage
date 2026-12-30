@@ -11,6 +11,7 @@ var vollbild := true
 var sichtfeld := 72.0
 var hell := 1.0               # Helligkeit
 var wackeln := 1.0            # Kopfbewegung beim Gehen
+var funkstimme := true
 var musik := 0.8
 var umgekehrt := false        # Maus oben und unten vertauscht
 var ducken_schalten := false  # einmal druecken statt halten
@@ -20,7 +21,7 @@ var hilfe := true             # Tastenhilfe unten
 var minimap := true
 var anzeige := 1.0            # Groesse der Bildschirmanzeige
 var tasten := {}              # Aktion -> eigene Taste
-const WERTE := ["ruhiges_bild", "maus", "laut", "stufe", "vollbild", "name_", "sichtfeld", "hell", "wackeln", "musik", "umgekehrt", "ducken_schalten", "bilder", "schaerfe", "hilfe", "minimap", "anzeige", "tasten"]
+const WERTE := ["funkstimme", "ruhiges_bild", "maus", "laut", "stufe", "vollbild", "name_", "sichtfeld", "hell", "wackeln", "musik", "umgekehrt", "ducken_schalten", "bilder", "schaerfe", "hilfe", "minimap", "anzeige", "tasten"]
 const BILDER := [0, 60, 90, 144, -1]
 ## Was sich umlegen laesst, in dieser Reihenfolge
 const AKTIONEN := [["vor", "Vorwärts"], ["zurueck", "Rückwärts"], ["links", "Links"], ["rechts", "Rechts"], ["springen", "Springen"], ["rennen", "Rennen"], ["ducken", "Ducken"], ["benutzen", "Benutzen"], ["zerlegen", "Zerlegen"], ["bauen", "Bauen"], ["rucksack", "Rucksack"], ["lampe", "Taschenlampe"], ["alles", "Nachladen, alles nehmen"], ["plan", "Lageplan"], ["auftraege", "Aufträge"], ["wahl", "Stärke wählen"], ["fernglas", "Fernglas"], ["einlagern", "In Kisten einlagern"], ["herstellen", "Herstellen"], ["weglegen", "Auf den Boden legen"], ["haende_frei", "Hände frei"], ["pruefen", "Waffe prüfen"], ["platz1", "Schnellplatz 1"], ["platz2", "Schnellplatz 2"], ["platz3", "Schnellplatz 3"], ["platz4", "Schnellplatz 4"], ["platz5", "Schnellplatz 5"], ["platz6", "Schnellplatz 6"], ["platz7", "Schnellplatz 7"], ["platz8", "Schnellplatz 8"], ["platz9", "Schnellplatz 9"], ["platz10", "Schnellplatz 10"]]

@@ -419,5 +419,5 @@ func _warnung() -> void:
 	_gewarnt = dann
 	var sp = get_parent().get_node("Spieler")
 	sp.ton("funk", -17)
-	var rat: String = ["", "", "", "Sucht einen windgeschützten Rückweg.", "Die Tore frieren zu.", "Legt Brennstoff bereit."][naechste]
-	sp.meldung("Marit · Startfenster schließt um 16 Uhr." if auge() else "Marit · %s ab %02d Uhr. %s" % [HIMMEL[naechste], int(dann) % 24, rat])
+	if auge(): get_parent().get_node("Verbindung").funk(5)
+	else: get_parent().get_node("Verbindung").funk(naechste - 1, "   ·   %02d Uhr" % (int(dann) % 24))

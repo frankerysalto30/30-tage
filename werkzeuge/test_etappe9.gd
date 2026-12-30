@@ -7,6 +7,19 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var stimme45 = r.get_node("Verbindung")
+	ok(stimme45.SPRUECHE.size() == 11 and stimme45.SPRUECHE.all(func(clip): return clip.get_length() > 2.5), "Alle elf deutschen Funksprüche geladen")
+	stimme45.test = false
+	stimme45.funk(2)
+	ok(stimme45.untertitel.text.contains("Blizzard") and stimme45.stimme.stream == stimme45.SPRUECHE[2], "Text und Aufnahme stimmen überein")
+	stimme45.stimme.stop()
+	stimme45.test = true
+	stimme45.rest = 0
+	var v45 = r.get_node("Verbindung")
+	var alt45 = v45.merken()
+	v45.erinnern({"team":{"Mia":[3,2,1,0],"Finn":[1,1,1,1]}})
+	ok(v45.summe() == [4,3,2,1] and v45.signalton.stream.get_length() > 19, "Teamrückblick und Musik")
+	v45.erinnern(alt45)
 	for t44 in range(1, 31):
 		ok(w.abschnitt(t44, 30) == (6 if t44 == 30 else floori((t44-1)/5.0)), "Sturmphase an Tag %d" % t44)
 	ok(w.wechsel() > w.stunde and w.wechsel() <= w.stunde + 6, "Wettervorlauf")

@@ -75,6 +75,9 @@ func _ready() -> void:
 	var vertrag := preload("res://skripte/abkommen.gd").new()
 	vertrag.name = "Abkommen"
 	add_child(vertrag)
+	var verbindung := preload("res://skripte/verbindung.gd").new()
+	verbindung.name = "Verbindung"
+	add_child(verbindung)
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
@@ -353,15 +356,19 @@ func _besuch() -> void:
 	var w: Welt = $Welt; var tag := w.tag()
 	if _besuch_um < 0: _besuch_um = (tag - 1) * 24.0 + (zufall.randf_range(13.0, 16.0) if tag == 1 else zufall.randf_range(9.0, 21.0)); if _besuch_um < w.stunde: _besuch_um += 24.0
 	if w.schnell or w.auge() or w.tag() == w.fenster_tag() or w.regel("besuch", 1.0) <= 0: return
-	if w.phase() == 4 and not _angekuendigt and _besuch_um - w.stunde < 1:
+	if w.phase() in [2, 4, 5] and not _angekuendigt and _besuch_um - w.stunde < 1:
 		_angekuendigt = true
-		Netz.melde("Marit: Mehrere Leute am Zaun. Ihr habt noch etwa eine Stunde.")
+		Netz.zeige("spannung", [20.0])
+		Netz.zeige("durchsage")
 		_besuch_um = maxf(_besuch_um, w.stunde + 0.75)
 	if w.stunde < _besuch_um: return
 	_angekuendigt = false
 	_besuch_um = preload("res://skripte/ansturm.gd").naechster(w.stunde, w.regel("besuch", 1.0), zufall)
 	var wer: StringName = [&"gestrandete", &"gestrandete", &"arbeiter", &"security"][zufall.randi() % clampi(tag, 1, 4)]
-	if friede(wer): wer = &"arbeiter"
+	if friede(wer):
+		var gruppen := LAGER.keys().filter(func(g): return not friede(g))
+		if gruppen.is_empty(): return
+		wer = gruppen[zufall.randi() % gruppen.size()]
 	# Das letzte Flugfenster bleibt frei. Ein kleiner Trupp kommt vor dem letzten Tag.
 	if w.phase() == 6:
 		if tag != w.fenster_tag(): ueberfall(wer, 2, [], [&"laeufer"])
@@ -417,6 +424,8 @@ func host_aufhelfen(von: int, ziel_id: int) -> void:
 	if not is_instance_valid(helfer) or not is_instance_valid(ziel): return
 	if not helfer.lebt or helfer.liegt or not ziel.lebt or not ziel.liegt: return
 	if helfer.global_position.distance_to(ziel.global_position) > 2.8: return
+	$Verbindung.rettungen += 1
+	Netz.stand($Verbindung)
 	Netz.an(ziel_id, "aufhelfen", [Netz.namen.get(von, "")])
 
 func host_fallen(_id: int, art: StringName, ort: Vector3, v: Vector3) -> void: Netz.erzeuge("ding", art, ort, randf() * TAU, {"v": v})
@@ -497,6 +506,10 @@ func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array 
 		if not g_.revier and not g_.aufgegeben and not g_.is_queued_for_deletion(): draussen += 1
 	zahl = preload("res://skripte/ansturm.gd").staerke(zahl, aktive, draussen, $Welt.phase(), Netz.regeln.get("schwer", 1))
 	zahl = $Elin.abfangen(zahl)
+	if zahl > 0:
+		$Verbindung.angriffe += 1
+		Netz.stand($Verbindung)
+		Netz.zeige("spannung", [18.0])
 	var ziel := Vector3(-5, 0, 15) if gruppe == &"security" else Vector3(-8, 0, 3)
 	if gruppe == &"gestrandete": ziel = Vector3(8, 0, 1)
 	for i in zahl:
@@ -598,7 +611,7 @@ func host_ziehen(von: int, an: int) -> void:
 	var b = Netz.ich if an == Netz.id() else Netz.figuren.get(an)
 	if not b.liegt: return
 	var jetzt := Time.get_ticks_msec()
-	if jetzt - b.get_meta("griff", -1000) > 250 or b.get_meta("retter", 0) != von:
+	if jetzt - b.get_meta("griff", -1000) > 450 or b.get_meta("retter", 0) != von:
 		b.set_meta("seit", jetzt)
 	b.set_meta("griff", jetzt)
 	b.set_meta("retter", von)
@@ -649,3 +662,8 @@ func zeige_zuwurf(a: Vector3, b: Vector3, art: StringName) -> void:
 		ding.global_position = a.lerp(b, t) + Vector3.UP * sin(PI * t) * 0.45
 		ding.rotation.x = TAU * t, 0.0, 1.0, clampf(a.distance_to(b) / 12, 0.2, 0.55))
 	tw.tween_callback(ding.queue_free)
+
+func zeige_spannung(sekunden: float) -> void:
+	$Verbindung.druck = clampf(sekunden, 0, 22)
+func zeige_durchsage() -> void:
+	$Verbindung.funk(1)

@@ -107,6 +107,7 @@ func kr(was: String) -> float: return kraft.get(was, 0.0 if was in Figuren.PLUS 
 func beginne() -> void:
 	herkunft = Profil.herkunft; _neu_rechnen(); if not Figuren.HERKUNFT.has(herkunft): return
 	zaehler["saat"] = randi() % 100000; var d: Dictionary = Figuren.HERKUNFT[herkunft]; netz_bekommen(d.gepaeck); Netz.bitte(Netz.runde.ereignisse, "andenken", [herkunft]); hud.anfang()
+	Netz.runde.get_node("Verbindung").anfang()
 func lerne(s: StringName) -> void:
 	if offene_wahl <= 0 or not Figuren.STAERKEN.has(s) or staerken.count(s) >= Figuren.STAERKEN[s][3]: return
 	offene_wahl -= 1; staerken.append(s); _neu_rechnen(); ton("nehmen", -8); meldung("Neue Stärke: " + Figuren.STAERKEN[s][0]); Netz.figurstand()
@@ -871,7 +872,7 @@ func netz_ziehen(p: Vector3, hoch := false) -> void:
 	if liegt and global_position.distance_to(p) < 3:
 		gehoben = hoch
 		zugziel = p
-		gezogen = 0.25
+		gezogen = 0.4 if hoch else 0.25
 func netz_verband() -> void:
 	behandeln(&"verband")
 	zustand.gesundheit = minf(100, zustand.gesundheit + 45)

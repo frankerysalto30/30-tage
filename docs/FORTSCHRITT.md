@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 45 – Die letzte Verbindung
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Elf deutsche Funkzeilen für Marit und die neue Originalmusik sind lokal im Spiel enthalten. Die Vorschau der Linie 7 führte zu zusätzlichen Details an Front, Spiegeln und Rädern. Für die Bergung wurde die Toleranz bei ausbleibenden Paketen erhöht. Zwei zusätzliche Koop-Durchläufe und die abschließende Gesamtprüfung haben Wurf, Tragen, Absetzen und Wiederbelebung bestanden.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-30 · Codex · 44 – Der Sturm zieht auf
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Sieben Abschnitte verändern Wetter, Versorgung und Bedrohung. Die Vorhersage kündigt die nächste Gefahr an.

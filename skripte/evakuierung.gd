@@ -50,6 +50,7 @@ func _kolonne() -> void:
 	var bus := Node3D.new()
 	bus.name = "Linie7"
 	bus.position = p
+	_busdetails(bus)
 	add_child(bus)
 	bau.block(p + Vector3(0,1.48,0),Vector3(9.4,2.36,2.55),BLECH)
 	bau.block(p + Vector3(0,1.97,0),Vector3(9.43,1.02,2.59),GLAS,false)
@@ -121,3 +122,56 @@ func _brief(kennung: String, p: Vector3) -> void:
 	z.kennung = kennung
 	z.position = p
 	add_child(z)
+
+func _beschlag(bus: Node3D, p: Vector3, mass: Vector3, farbe: Color, winkel := 0.0) -> void:
+	var m := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = mass
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = farbe
+	mat.roughness = 0.67
+	b.material = mat
+	m.mesh = b
+	m.position = p
+	m.rotation.x = winkel
+	m.visibility_range_end = 31
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bus.add_child(m)
+
+func _busdetails(bus: Node3D) -> void:
+	var grau := Color("63717a")
+	var weiss := Color("dce6ee")
+	_beschlag(bus, Vector3(-4.75,2.4,0), Vector3(0.09,0.31,2.54), GUMMI)
+	_beschlag(bus, Vector3(-4.75,1.8,0), Vector3(0.07,0.92,0.055), grau)
+	_beschlag(bus, Vector3(-4.79,0.81,0), Vector3(0.12,0.38,1.36), GUMMI)
+	for i in 3:
+		_beschlag(bus, Vector3(-4.86,0.7+i*0.105,0), Vector3(0.03,0.03,1.28), grau)
+	var ziel := Label3D.new()
+	ziel.font = Bedien.FETT
+	ziel.text = "07    HÖVIK"
+	ziel.modulate = Color("ffc264")
+	ziel.font_size = 52
+	ziel.pixel_size = 0.004
+	ziel.position = Vector3(-4.81,2.4,0)
+	ziel.rotation.y = -PI/2
+	ziel.visibility_range_end = 27
+	bus.add_child(ziel)
+	for s in [-1,1]:
+		_beschlag(bus, Vector3(-4.8,0.84,s*0.99), Vector3(0.13,0.26,0.51), grau)
+		_beschlag(bus, Vector3(-4.88,0.86,s*0.95), Vector3(0.04,0.14,0.3), weiss)
+		_beschlag(bus, Vector3(-4.88,0.86,s*1.17), Vector3(0.04,0.14,0.09), FARBE)
+		_beschlag(bus, Vector3(-4.79,1.62,s*0.61), Vector3(0.038,0.039,1.03), GUMMI, 0.29)
+		_beschlag(bus, Vector3(-4.6,2.25,s*1.45), Vector3(0.07,0.07,0.46), GUMMI)
+		_beschlag(bus, Vector3(-4.6,2.04,s*1.65), Vector3(0.16,0.45,0.15), GUMMI)
+		_beschlag(bus, Vector3(-4.6,2.29,s*1.65), Vector3(0.18,0.07,0.19), weiss)
+		_beschlag(bus, Vector3(-3.92+s*0.25,1.79,1.375), Vector3(0.4,0.94,0.035), Color("314350"))
+		for x in [-3.1,2.8]:
+			var huegel := MeshInstance3D.new()
+			var schnee := SphereMesh.new()
+			schnee.radial_segments = 12
+			schnee.rings = 5
+			schnee.material = preload("res://materialien/schnee_draussen.tres")
+			huegel.mesh = schnee
+			huegel.position = Vector3(x+0.32,0,s*1.24)
+			huegel.scale = Vector3(2.1,0.54,0.82)
+			bus.add_child(huegel)

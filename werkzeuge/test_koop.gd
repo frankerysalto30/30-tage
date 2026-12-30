@@ -48,6 +48,11 @@ func _host() -> void:
 	m.aendern(sp)
 	ok(await auf("versorgung"), "Gast sieht Materialbedarf und erhält Verband")
 	sp.bauen.vormerken(&"")
+	sp.inventar.hinzu(&"suppe")
+	sp.in_hand = &"suppe"
+	await schau(sp, Vector3(1, 0.05, 7.6), m.global_position + Vector3.UP)
+	sp._weglegen()
+	ok(await auf("gefangen"), "Gast fängt die geworfene Suppe")
 	sp.netz_bekommen([&"pistole", &"munition"])
 	sp.nimm_waffe(&"pistole")
 	sp.magazin[&"pistole"] = 0
@@ -93,13 +98,24 @@ func _gast() -> void:
 	sp.waehle(-1)
 	gastziel.aendern(sp)
 	ok(await bis(func() -> bool: return sp.zustand.gesundheit > 60 and gastziel.auftrag.contains("Werkbank")), "  Gast: Behandlung und Materialliste")
+	var dosen45: int = sp.inventar.anzahl(&"suppe")
 	zeichen("versorgung")
+	ok(await bis(func() -> bool: return sp.inventar.anzahl(&"suppe") == dosen45 + 1), "  Gast: genau eine Dose gefangen")
+	zeichen("gefangen")
 	ok(await bis(func() -> bool: return gastziel.liegt), "  Gast: sieht Host am Boden")
 	ok(await bis(func() -> bool: return gastziel.rest > 0 and sp.hud._rettung.visible and sp.hud._rettung.text.contains(" m")), "  Gast: Entfernung und Restzeit sichtbar")
 	await schau(sp, Vector3(2.6, 0.05, 7.6), Vector3(1, 0.3, 7.6))
 	await warte(0.35)
 	n.bitte(r, "ziehen", [1])
 	ok(await bis(func() -> bool: return gastziel.global_position.x > 1.12, 3), "  Gast: zieht den Host")
+	# Wie beim Halten im Spiel weiter greifen, bis der Host das Tragen bestätigt.
+	var griff_bis := Time.get_ticks_msec() + 3000
+	while not gastziel.oben and Time.get_ticks_msec() < griff_bis:
+		n.bitte(r, "ziehen", [1])
+		await warte(0.10)
+	ok(gastziel.oben, "  Gast: hebt den Host hoch")
+	ok(await bis(func() -> bool: return not gastziel.oben, 2), "  Gast: setzt den Host ab")
+	await warte(0.45)
 	await schau(sp, Vector3(2.5, 0.05, 7.6), gastziel.global_position + Vector3.UP * 0.3)
 	ok(await bis(func() -> bool: return sp._ziel == gastziel, 2), "  Gast: Host im Blick")
 	taste(KEY_E, true)

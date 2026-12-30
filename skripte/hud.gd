@@ -748,7 +748,7 @@ func ende(wie: String, km := 0) -> void:
 	var hu: Hund = Netz.runde.hund()
 	if wie in ["entkommen", "knapp", "eis"] and hu and hu.zahm(): Profil.erfolg(&"hund_flucht"); text += "\n\nBamse schläft auf dem Sitz des Kopiloten. Er kennt die Strecke." if wie != "eis" else "\n\nBamse liegt auf seiner Decke zwischen euch und schaut nach vorn, als hätte er den Weg ausgesucht."
 	_ende_v.add_child(_text(kopf, 44 if kopf.length() < 30 else 34, GELB if wie in ["entkommen", "knapp", "eis"] else HELL))
-	for t: Array in [[text, 22, HELL], ["%d Behälter durchsucht, %d Dinge zerlegt, %d gebaut, %d Gegner besiegt. Notizen im Logbuch: %d von %d." % [z.koffer, z.zerlegt, z.gebaut, z.besiegt, Logbuch.notizen.size(), Geschichte.NOTIZEN.size()], 19, MATT]]: var l := _text(t[0], t[1], t[2]); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ende_v.add_child(l)
+	for t: Array in [[text, 22, HELL], [Netz.runde.get_node("Verbindung").ende(wie, sp) + " · %d/%d Notizen" % [Logbuch.notizen.size(), Geschichte.NOTIZEN.size()], 19, MATT]]: var l := _text(t[0], t[1], t[2]); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; _ende_v.add_child(l)
 	var gi := GridContainer.new(); gi.columns = 2; gi.add_theme_constant_override("h_separation", 40); gi.add_theme_constant_override("v_separation", 2); _ende_v.add_child(gi); var ges := 0
 	for q: Array in abrechnung: ges += q[1]; gi.add_child(_text(q[0], 18, MATT)); gi.add_child(_text("%+d" % q[1], 18))
 	gi.add_child(_text("Erfahrung", 20, GELB)); gi.add_child(_text("+%d" % ges, 20, GELB))

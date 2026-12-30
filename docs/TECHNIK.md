@@ -118,3 +118,11 @@ Bei „Alles nehmen“ können sämtliche Funde ans Kleidungsmodell oder in den 
 - Beim Handel im Test die Bezahlung ins Inventar legen. Kleidung über netz_bekommen kann direkt angezogen werden. Bei der Prüfung der Belohnung auch angezogene Kleidung mitzählen.
 - Beim Verlassen die alte Runde vor dem Trennen der Verweise deaktivieren. Eine bereits vorgemerkte Kartenzeichnung kann später eintreffen. Prüfprotokolle auch nach der Ergebniszeile auf Skriptfehler kontrollieren.
 - test_etappe9.gd prüft Uhr, Tagesereignisse, Rettungsfenster, Spielstände und Wiederherstellung. Kampf, Hunger und Laufwege werden dabei nicht 30 Tage lang in Echtzeit gespielt. test_koop.gd prüft unter anderem die Versorgung am Gate durch den Gast.
+
+## Stände 36 bis 45
+
+- Die zusätzlichen Felder der Spielerlage sind optional. Bit 4096 zeigt angehobene Verletzte, 8192 das Anlegen eines Verbands und 16384 den Träger. Feld 9 ist der relative Pfad bei gemeinsamer Arbeit. Der Host prüft Distanz und Sichtlinie vor Bergung und Wurf.
+- Die Sturmabschnitte wechseln in der langen Runde an Tag 6, 11, 16, 21, 26 und 30. Kurze Runden skalieren die Tage. Schäden, Lagerwechsel, Ruf und Teamstatistik liegen in merkbaren Knoten.
+- Marits elf Funksprüche sind lokal als Ogg-Dateien enthalten. Ohne Stimme bleiben die Texte erhalten. Bei der Kopfhörerprobe im Windows-Build auf das Verhältnis zwischen Sprache, Musik und Wind achten.
+- Für den Praxistest die Rollen tauschen. G gezielt auf einen stehenden Partner richten, Umschalt und E beim Bergen halten. An einem vereisten Tor gemeinsam E halten. Ein zweites Mal mit anderem Gastgeber prüfen.
+- Der Test mit dem Raumcode kann unter gleichzeitiger Last die Verbindung verlieren. Bei einem Abbruch das Protokoll behalten und das Programm über sh werkzeuge/pruefen.sh treffpunkt einzeln wiederholen. Die automatische Veröffentlichung führt die Programme hintereinander aus.
