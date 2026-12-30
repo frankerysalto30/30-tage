@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 33 – Elins Nachtschicht und 19 Fundgeschichten
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Am Gate entscheidet ihr gemeinsam über Elins Schicksal. Hilfe oder Diebstahl verändert Vorräte, den späteren Angriff und den Schluss. 19 Fundstücke haben zusätzliche persönliche Beilagen im Logbuch.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 32 – Sichtkontakt, Schusslinien und Anmarsch der Gruppen
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Überfälle berücksichtigen beide Spieler. Gruppen betreten den Flughafen über freie Zugänge und suchen nach Sichtverlust an der letzten Spur. Schützen weichen Kameraden aus und teilen sich beim Vorrücken auf.

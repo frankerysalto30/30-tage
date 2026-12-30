@@ -155,7 +155,7 @@ func _logbuch() -> void:
 	for r: Dictionary in Logbuch.runden.slice(0, 6): v.add_child(Bedien.text("%d-Tage-Runde:  Tag %d,  %s,  %d besiegt" % [r.tage, r.tag, r.ende, r.besiegt], 20))
 	v.add_child(Bedien.text("Notizen", 22, Bedien.GELB))
 	for k: String in Geschichte.NOTIZEN:
-		if k in Logbuch.notizen: var l := Bedien.text(Geschichte.NOTIZEN[k][1], 19, Bedien.MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.visible = false; Bedien.knopf(v, Geschichte.NOTIZEN[k][0], func() -> void: l.visible = not l.visible); v.add_child(l)
+		if k in Logbuch.notizen: var l := Bedien.text(Geschichte.lesetext(k), 19, Bedien.MATT); l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; l.visible = false; Bedien.knopf(v, Geschichte.NOTIZEN[k][0], func() -> void: l.visible = not l.visible); v.add_child(l)
 		else: v.add_child(Bedien.text("   Noch nicht gefunden", 19, Color(Bedien.MATT, 0.5)))
 	_k("Zurück", start)
 func _einstellungen() -> void:

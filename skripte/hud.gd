@@ -706,6 +706,9 @@ func ende(wie: String, km := 0) -> void:
 		"knapp": kopf = "Entkommen, zu Fuß"; kurz = "Entkommen, zu Fuß"; text = "Nach %d Kilometern hustet erst der linke Motor, dann der rechte. Ihr setzt auf dem Eis auf, hart, aber in einem Stück. Am Horizont brennt Licht. Den Rest geht ihr zu Fuß.\n\nMarit hat Suppe gemacht." % km
 		"abgestuerzt": kopf = "%d von %d Kilometern" % [km, Flugzeug.ZIEL]; kurz = "Abgestürzt nach %d km" % km; text = "Unter euch ist nur Eis, und der Tank ist leer. Marit ruft noch lange auf Kanal 7.\n\nTipp: Mehr Kanister. Und lasst schwere Rucksäcke zurück, jedes Kilo kostet Strecke."
 		_: kopf = "Tag %d. %s." % [tag, "Du bist " + sp.zustand.grund if Netz.allein() else "Keiner von euch ist mehr auf den Beinen"]; kurz = sp.zustand.grund.capitalize() if Netz.allein() and sp.zustand.grund else "Gestorben"; text = _rat()
+	if wie in ["entkommen", "knapp", "eis"] and Netz.runde.has_node("Elin"):
+		var nachwort: String = Netz.runde.get_node("Elin").nachwort()
+		if nachwort != "": text += " " + nachwort
 	Logbuch.runde(Netz.tage, tag, kurz, z.besiegt); var stufe_vor := Profil.stufe(); var abrechnung := Profil.runde_ende(tag, wie, z, Netz.runde.auftraege.fertig.size(), Netz.regeln, Netz.namen.size() - 1)
 	if wie in ["entkommen", "knapp", "eis"] and z.get("andenken", 0) and Figuren.HERKUNFT.has(sp.herkunft): text += "\n\n" + Figuren.HERKUNFT[sp.herkunft].ende
 	var hu: Hund = Netz.runde.hund()

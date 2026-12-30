@@ -63,3 +63,33 @@ static func funk(tag: int, fenster: int) -> String:
 		for f: Array in FUNK: if a >= f[0] - 0.001: t = f[1]
 		if tag == fenster - 1: t = FUNK[8][1]
 	return t.format({"tage": fenster - 1, "rest": fenster - tag, "km": Flugzeug.ZIEL})
+
+# Beilagen an den Fundorten. Auch nach der Runde im Logbuch lesbar.
+const BEILAGEN := {
+	"busse": ["Abriss einer Fahrkarte", "Sitz 14 ist durchgestrichen. Darunter zweimal in Kinderschrift „Papa steht lieber“. Auf der Rückseite hat jemand eine Lehne und zwei Räder an den Sitz gemalt."],
+	"marit1": ["Kassette, Seite B", "Ein Junge liest die Fußballergebnisse vor. Nach jedem Verein lässt er eine Pause. Erst ganz am Ende hört man im Rauschen seinen Vater die Tabelle korrigieren."],
+	"ove1": ["Unter dem Bordbuch", "Drei Striche pro Start, einer pro Landung. Oben steht „Wie oft muss ich dich bitten, Ove?“ Die letzte Zeile ist eine Entschuldigung für den tiefen Überflug bei der Hochzeit."],
+	"security1": ["Diensttausch", "Maja übernimmt meine Nacht. Ich nehme dafür ihre beiden Sonntage. Wenn ich es bis zur Entbindung schaffe, heißt die Kleine Maja.\n\nMit Bleistift ergänzt · 3120 Gramm."],
+	"security2": ["Fundbüro", "Der Ring ist wieder bei der Dame aus Bergen. Sie hatte ihn vor dem Abtasten in meinen Handschuh gesteckt. Ich hab ihr versprochen, im Bericht steht kein Wort davon."],
+	"fracht1": ["Wiegeschein", "Kiste 44 hat nachts sechs Kilo verloren. Heute früh hat es darin miaut. Wer auch immer das Futter holt, soll bitte die Waage wieder auf null stellen."],
+	"fracht2": ["Foto aus der Fahrerkabine", "Vier Männer stehen bis zur Hüfte im Schnee. Nur ihre Mützen sind bunt. Auf der Rückseite steht „August, unser bester Sommer bisher“."],
+	"laden1": ["Quittung über 0 Kronen", "Ein Paar Kinderschuhe, Größe 28. Die alten stehen gewaschen im Regal bei den Souvenirs. Für das nächste Kind, dessen Füße über Nacht gewachsen sind."],
+	"laden2": ["Bestellblock", "Am Fenster sitzt jeden Morgen ein Mann und bestellt für zwei. Heute hat er gefragt, ob ich zehn Minuten Pause machen kann. Der zweite Kaffee war für mich."],
+	"karin": ["Zwischen den Münzen", "Bitte keine weiteren Eheringe. Ich habe vierzehn Stück in der Schublade und weiß nur noch bei neun, wem ich sie zurückgeben muss."],
+	"jonas": ["Auf einem Stück Packpapier", "Wenn ich mit dem Stapler zweimal hupe, drückst du auf Aufnahme. Dann hört Mama, wie der Motor wieder läuft. Sag ihr bloß nicht, wie wir ihn anbekommen haben."],
+	"bamse": ["Hundeschule", "Prüfung abgebrochen. Bamse hat die vermisste Person gefunden, ist bei ihr eingeschlafen und hat die Suchmannschaft erst beim Öffnen der Brotdose auf sich aufmerksam gemacht."],
+	"winter1": ["Streubuch", "Nach jedem Räumen ist da eine neue schmale Spur. Heute bin ich ihr gefolgt. Auf dem Parkplatz fährt eine Frau mit ihrem Enkel Schlitten. Ich lasse die Ecke ab jetzt aus."],
+	"zoll": ["Im Umschlag für Wertsachen", "Eine trockene Bohne in Watte. Die Großmutter hat sie aus ihrem Garten mitgegeben. Ich habe sie am Fenster eingepflanzt. Falls Sie wiederkommen, fragen Sie nach Arne."],
+	"keller1": ["Anhänger 064", "Der rote Koffer kam viermal auf demselben Band vorbei. Beim fünften Mal saß ein Mädchen darauf. Sie wollte sehen, wo ihr Vater arbeitet."],
+	"turm1": ["Rand des Wachbuchs", "Jeden Abend um sechs blinkt das Küchenlicht drüben am Hang dreimal. Heute habe ich mit der Landebahn geantwortet. Dafür kriege ich bestimmt Ärger."],
+	"bord": ["Serviette aus Reihe 6", "Die Frau am Gang hat mir das Stricken beigebracht. Von hier bis zur Landung sollte es ein Schal werden. Inzwischen reicht er über beide Sitzreihen."],
+	"lounge": ["Eintrag ohne Datum", "Wir haben den Flügel zum Fenster gerollt, damit der Mann unten auf dem Vorfeld uns spielen sehen kann. Er dirigiert mit den beiden Leuchtstäben."],
+	"gate": ["Verlorene Postkarte", "Liebe Liv, ich bin zum ersten Mal geflogen. Beim Start hat ein fremder Mann meine Hand gehalten. Beim Landen habe ich seine gehalten. Er fliegt auch zum ersten Mal."]
+}
+
+static func lesetext(kennung: String) -> String:
+	var text: String = NOTIZEN[kennung][1]
+	if BEILAGEN.has(kennung):
+		var blatt: Array = BEILAGEN[kennung]
+		text += "\n\n" + blatt[0] + "\n" + blatt[1]
+	return text

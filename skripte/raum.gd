@@ -56,6 +56,10 @@ func _ready() -> void:
 	var ankunft := preload("res://skripte/ankunft.gd").new()
 	ankunft.name = "Ankunft"
 	add_child(ankunft)
+	var elin := preload("res://skripte/elin.gd").new()
+	elin.name = "Elin"
+	elin.position = Vector3(28.7, 0, -6.4)
+	add_child(elin)
 	var anbau := preload("res://skripte/nebenbereiche.gd").new()
 	anbau.name = "Nebenbereiche"
 	add_child(anbau)
@@ -126,6 +130,7 @@ func _verstecken(alle: Array) -> void:
 ## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
 func _neuer_tag() -> void:
 	sturmschaden()
+	$Elin.morgens($Welt.tag())
 	var w: Welt = $Welt
 	if w.phase() != Welt.abschnitt(w.tag() - 1, Netz.tage):
 		Netz.melde(Welt.ABSCHNITTE[w.phase()] + " · " + Welt.RAT[w.phase()])
@@ -139,6 +144,7 @@ func _neuer_tag() -> void:
 func _fortsetzen() -> void:
 	laeuft = false; var s := Netz.laden; Netz.laden = {}
 	Netz.einlesen(s); $Welt.regeln_lesen()
+	if not s.stand.has(Netz.pfad($Elin)): $Elin.morgens($Welt.tag())
 	var plan: Dictionary = s.get("zeitplan", {})
 	_besuch_um = plan.get("besuch", -1.0)
 	_abwurf_tag = plan.get("abwurf", 0)
@@ -469,6 +475,7 @@ func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array 
 			beste = wert
 			t = tor
 	if t == null or beste < 0: return
+	zahl = $Elin.abfangen(zahl)
 	var ziel := Vector3(-5, 0, 15) if gruppe == &"security" else Vector3(-8, 0, 3)
 	if gruppe == &"gestrandete": ziel = Vector3(8, 0, 1)
 	for i in zahl:
