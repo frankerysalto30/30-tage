@@ -39,6 +39,9 @@ func schrift(eltern: Node3D, t: String, p: Vector3, groesse: float, farbe: Color
 	return l
 
 func _ready() -> void:
+	_wandbelag()
+	_ostwand()
+	_boden()
 	var raum := get_parent()
 	for teil in ["SchildKasten", "Gepaeckausgabe", "GepaeckausgabeHinten"]:
 		raum.get_node("Schilder/" + teil).hide()
@@ -89,8 +92,82 @@ func _process(dt: float) -> void:
 	var w: Welt = get_parent().get_node("Welt")
 	if w.strom == strom: return
 	strom = w.strom
+	panorama.set_shader_parameter("strom",1.0 if strom else 0.0)
 	for namefeld: Label3D in get_parent().get_node("Terminalspuren").felder:
 		namefeld.modulate = WEISS if strom else Color("91a0a5")
 	for l in status: l.text = "HV 217    OSLO     /     GESTRANDET" if strom else "NOTSTROM    /    BAND GESPERRT"
 	for kind in get_children():
 		if kind is SpotLight3D: kind.light_energy = 2.9 if strom else 0.4
+
+var panorama := ShaderMaterial.new()
+
+func _ostwand() -> void:
+	var wand := Node3D.new()
+	wand.name = "Fjord"
+	wand.position = Vector3(12.93, 3.13, -0.5)
+	wand.rotation.y = -PI/2
+	add_child(wand)
+	platte(wand,Vector3.ZERO,Vector3(10.98,3.10,0.095),NACHT)
+	var leinwand := MeshInstance3D.new()
+	var bild := QuadMesh.new()
+	bild.size = Vector2(10.8,2.97)
+	panorama.shader = preload("res://materialien/fjord.gdshader")
+	panorama.set_shader_parameter("papier",preload("res://texturen/rauschen.png"))
+	bild.material = panorama
+	leinwand.mesh = bild
+	leinwand.position.z = 0.055
+	leinwand.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wand.add_child(leinwand)
+	var namefeld := schrift(wand,"H Ø V I K",Vector3(-3.12,0.58,0.075),0.69,WEISS)
+	namefeld.shaded = false
+	schrift(wand,"N O R D N O R G E",Vector3(-3.12,-0.01,0.075),0.19,WEISS)
+	for s in [-1,1]:
+		platte(wand, Vector3(0,1.52*s,0.067), Vector3(10.98,0.045,0.045),Color("8a999d"))
+	# Im Dunkeln bleibt nur die matte Oberfläche der Reklame.
+	for x in [-3.6, 3.6]:
+		var l := OmniLight3D.new()
+		l.position = Vector3(x,-0.5,0.68)
+		l.light_color = Color("ffc496") if x>0 else Color("8ed6dd")
+		l.omni_range = 4.5
+		l.light_energy = 1.25
+		l.set_meta("kraft",1.25)
+		l.light_specular = 0.24
+		wand.add_child(l)
+		l.add_to_group("strom")
+
+static var _schatten: ShaderMaterial
+static func stand(eltern: Node3D, mass: Vector2) -> MeshInstance3D:
+	if _schatten == null:
+		_schatten = ShaderMaterial.new()
+		_schatten.shader = preload("res://materialien/standschatten.gdshader")
+	var flaeche := PlaneMesh.new()
+	flaeche.size = mass
+	flaeche.material = _schatten
+	var m := MeshInstance3D.new()
+	m.mesh = flaeche
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position.y = 0.009
+	m.visibility_range_end = 24
+	m.visibility_range_end_margin = 6
+	m.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	eltern.add_child(m)
+	return m
+
+func _boden() -> void:
+	var groessen := {"Sitzreihe":Vector2(3.5,1.45), "Gepaeckwagen":Vector2(1.05,1.62), "Infotresen":Vector2(4.4,1.72), "Papierkorb":Vector2(0.88,0.88), "Palette":Vector2(1.7,1.5)}
+	for m in get_parent().get_node("Moebel").get_children():
+		for typ: String in groessen:
+			if str(m.name).begins_with(typ) and absf(m.position.y)<0.05:
+				stand(m,groessen[typ])
+				break
+
+func _wandbelag() -> void:
+	var wand := ShaderMaterial.new()
+	wand.shader = preload("res://materialien/terminalwand.gdshader")
+	wand.set_shader_parameter("farbe",preload("res://texturen/wand_farbe.jpg"))
+	wand.set_shader_parameter("normale",preload("res://texturen/wand_normal.jpg"))
+	wand.set_shader_parameter("orm",preload("res://texturen/wand_orm.jpg"))
+	wand.set_shader_parameter("rauschen",preload("res://texturen/rauschen.png"))
+	for teil in get_parent().get_node("Waende").get_children():
+		if teil is MeshInstance3D and teil.material_override == preload("res://materialien/wand_welt.tres"):
+			teil.material_override = wand

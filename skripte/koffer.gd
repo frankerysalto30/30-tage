@@ -17,6 +17,7 @@ const KLEIDER := [Color(0.13, 0.17, 0.25), Color(0.36, 0.35, 0.33), Color(0.30, 
 	set(w): steht = w; _neu()
 
 var _deckel: Node3D
+var _schatten: MeshInstance3D
 var _kipp: Node3D
 var _form: CollisionShape3D
 var _auslage: Node3D
@@ -55,6 +56,9 @@ func _bauen() -> void:
 	_form = CollisionShape3D.new(); _form.set_meta("gebaut", true)
 	var b := BoxShape3D.new(); b.size = m; _form.shape = b
 	add_child(_form, false, INTERNAL_MODE_BACK)
+	if not Engine.is_editor_hint():
+		_schatten = preload("res://skripte/ankunft.gd").stand(self,Vector2(m.x,m.z)*1.8)
+		_schatten.set_meta("gebaut",true)
 	_stellung(1.0 if steht else 0.0)
 
 ## 1 = steht auf den Rollen, 0 = liegt flach
@@ -65,6 +69,9 @@ func _stellung(t: float) -> void:
 	var kante := Vector3(0, 0, m.z / 2 + 0.058)
 	_kipp.transform = Transform3D(Basis(Vector3.RIGHT, w), Vector3.ZERO)
 	_kipp.position = kante - _kipp.basis * kante
+	if is_instance_valid(_schatten):
+		_schatten.position.z = _kipp.position.z + sin(w)*m.y*0.5
+		_schatten.scale.z = lerpf(1.0,m.y/m.z,t)
 	_form.transform = _kipp.transform * Transform3D(Basis(), Vector3(0, m.y / 2, 0))
 
 func _auslegen() -> void:

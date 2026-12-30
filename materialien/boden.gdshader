@@ -7,6 +7,7 @@ uniform sampler2D rauschen : filter_linear_mipmap, repeat_enable;
 uniform sampler2D schnee : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 loch = vec3(4.0, 0.0, -9.0);
 uniform float verwehung = 0.0;
+global uniform float tageslicht;
 varying vec3 welt;
 void vertex() { welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -38,11 +39,28 @@ void fragment() {
 	float randlicht = (1.0 - smoothstep(-0.2,0.17,rand)) * halle;
 	kontakt = max(kontakt,randlicht * 0.68);
 	c *= 1.0 - kontakt * 0.36;
-	float rauh = mix(clamp(o.g + dreck * 0.22 + 0.08, 0.0, 1.0), 0.06, nass);
+	// Licht aus den 2,6 m breiten Fensterfeldern der Gepäckhalle.
+	float saal = halle*(1.-smoothstep(12.5,13.,abs(welt.x)))*(1.-smoothstep(8.5,9.,abs(welt.z)));
+	float tiefe = welt.z+9.;
+	float strebe = abs(fract((welt.x-tiefe*0.41)/2.6+0.5)-0.5)*2.6;
+	float weich = 0.095 + 0.048*max(0.,tiefe);
+	float feld = smoothstep(0.,weich,strebe)*(1.-smoothstep(5.5,10.5,tiefe));
+	float licht = feld*(1.-0.65*(1.-smoothstep(0.,0.55,abs(tiefe-5.8))));
+	// Die Lichtfelder spiegeln sich nur bei passendem Blickwinkel im Schmelzwasser.
+	vec3 blick = normalize(CAMERA_POSITION_WORLD-welt);
+	float weg = tiefe/max(0.01,blick.z);
+	vec2 spiegel = vec2(welt.x-weg*blick.x,weg*blick.y) + (r.rg-0.5)*0.15 + (fein-0.5)*0.095;
+	float rahmen = abs(fract(spiegel.x/2.6+0.5)-0.5)*2.6;
+	float glas = smoothstep(0.01,0.18,rahmen)*smoothstep(0.0,0.2,abs(spiegel.y-3.1));
+	glas *= (1.-smoothstep(4.65,5.25,spiegel.y))*(1.-smoothstep(12.5,13.,abs(spiegel.x)))*smoothstep(0.05,0.18,blick.z);
+	float feuchte = smoothstep(0.29,0.72,r.g*0.65+fein*0.28+0.18*fenster);
+	EMISSION = vec3(0.46,0.74,0.98)*tageslicht*saal*(0.085*licht*c+glas*feuchte*0.105)*(1.-kontakt)*(1.-sn);
+	c *= mix(1.,0.73+0.34*licht,saal*tageslicht);
+	float rauh = mix(clamp(o.g + dreck * 0.22 + 0.08, 0.0, 1.0), 0.19, max(nass,feuchte*saal*0.76));
 	ALBEDO = mix(c, texture(schnee, welt.xz / 1.5).rgb, sn);
 	ROUGHNESS = mix(max(rauh, 0.16 + 0.18 * smoothstep(8.0, 30.0, length(VERTEX))), 0.85, sn);
 	SPECULAR = 0.5;
 	AO = o.r * (1.0 - kontakt * 0.65);
 	NORMAL_MAP = texture(normale, uv).rgb;
-	NORMAL_MAP_DEPTH = mix(0.8, 0.15, max(nass, sn));
+	NORMAL_MAP_DEPTH = mix(0.52, 0.15, max(nass, sn));
 }

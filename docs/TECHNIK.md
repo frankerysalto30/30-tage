@@ -126,3 +126,9 @@ Bei „Alles nehmen“ können sämtliche Funde ans Kleidungsmodell oder in den 
 - Marits elf Funksprüche sind lokal als Ogg-Dateien enthalten. Ohne Stimme bleiben die Texte erhalten. Bei der Kopfhörerprobe im Windows-Build auf das Verhältnis zwischen Sprache, Musik und Wind achten.
 - Für den Praxistest die Rollen tauschen. G gezielt auf einen stehenden Partner richten, Umschalt und E beim Bergen halten. An einem vereisten Tor gemeinsam E halten. Ein zweites Mal mit anderem Gastgeber prüfen.
 - Der Test mit dem Raumcode kann unter gleichzeitiger Last die Verbindung verlieren. Bei einem Abbruch das Protokoll behalten und das Programm über sh werkzeuge/pruefen.sh treffpunkt einzeln wiederholen. Die automatische Veröffentlichung führt die Programme hintereinander aus.
+
+## Griffe und Terminallicht ab V46
+
+In `haende.gd` bestimmt `ding()` die Abmessungen im lokalen Raum des Modells und richtet die breite Seite zum Spieler aus. `_umfassen()` setzt beim Wechsel die Fingergelenke. Beim Prüfen flacher Gegenstände die Modellrotation mit `_ausrichtung.inverse()` herausrechnen. Im Skelett zeigt +Z nach vorn. Die Taschenlampe hat eine eigene Ausrichtung. Batterie, Kanister und Enteiser verwenden `_tragen()`. Die Waffen sitzen am erreichbaren rechten Handgelenk. Bei Modellwechseln die Griffpunkte in `GRIFFE` und die linke Auflage in `_zeichne()` prüfen.
+
+Die Fensterreflexe in `boden.gdshader` berechnen sich aus Blickrichtung, Feuchte, Tageslicht und Fenstermaßen der Gepäckhalle. Bei Umbauten die Glasfront bei z = −9 und das Raster von 2,6 m abgleichen. `ankunft.gd` erzeugt das Wandbild und die weichen Bodenschatten. Die Vergleichsbilder zeigen Godot 4.7.2 unter Linux im Kompatibilitätsmodus, die Halle ohne dynamische Schatten und die Handmodelle vor neutralem Hintergrund.

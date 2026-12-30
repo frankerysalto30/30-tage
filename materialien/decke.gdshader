@@ -25,5 +25,8 @@ void fragment() {
 	ALBEDO *= mix(vec3(1.0), vec3(0.66, 0.54, 0.38), fl);
 	NORMAL_MAP = textureGrad(normale, g, dx, dy).rgb;
 	NORMAL_MAP_DEPTH = mix(0.85, 0.12, fern);
+	float rand = min(min(f.x,1.0-f.x),min(f.y,1.0-f.y));
+	float kante = 1.0-smoothstep(0.0,0.018+length(dx)+length(dy),rand);
+	ALBEDO *= (1.0-0.42*kante*(1.0-fern))*vec3(0.64,0.72,0.78);
 	ROUGHNESS = 0.92;
 }

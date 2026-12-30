@@ -373,7 +373,7 @@ func helligkeit() -> float:
 
 func licht() -> void:
 	var t := helligkeit()
-	var k := lerpf(0.03, 1.0, t); var st := sturm(); var klar := (1.0 - st) * t
+	var k := lerpf(0.03, 1.0, t); var st := sturm(); var klar := clampf(1.0 - st,0,1) * t
 	# Daemmerung: tieferes Blau
 	var ton := Color(0.36, 0.52, 1.0).lerp(Color.WHITE, smoothstep(0.0, 0.7, t))
 	RenderingServer.global_shader_parameter_set("tageslicht", k)
@@ -386,11 +386,11 @@ func licht() -> void:
 	if tafel: (tafel.material_override as StandardMaterial3D).emission_energy_multiplier = 1.1 if strom else 0.0
 	if _umgebung:
 		_umgebung.background_energy_multiplier = 0.9 * k
-		_umgebung.ambient_light_energy = lerpf(0.043, 0.36, t)
+		_umgebung.ambient_light_energy = lerpf(0.043, 0.265, t)
 		var nord := _ereignis(&"polarlicht"); _himmel(st < 0.55 and (t > 0.05 or nord), t, nord)
 		if nord: _umgebung.ambient_light_energy = maxf(_umgebung.ambient_light_energy, 0.26)
 		_umgebung.background_color = Color(0.50, 0.60, 0.72).lerp(Color(0.36, 0.55, 0.84), klar)
-		_umgebung.ambient_light_color = Color(0.42, 0.52, 0.66) * ton if not _ereignis(&"polarlicht") or t > 0.3 else Color(0.22, 0.62, 0.46)
+		_umgebung.ambient_light_color = Color(0.40, 0.56, 0.68) * ton if not _ereignis(&"polarlicht") or t > 0.3 else Color(0.22, 0.62, 0.46)
 	for sonde: ReflectionProbe in get_tree().get_nodes_in_group("sonde"): sonde.intensity = lerpf(0.04, 1.0, t)
 	var nebel := get_parent().get_node_or_null("Draussen/Schneesturm") as FogVolume
 	if nebel: (nebel.material as FogMaterial).emission = Color(0.50, 0.545, 0.62) * ton * k; (nebel.material as FogMaterial).density = lerpf(0.004, 0.05, st) * (0.35 if _oben else 1.0)

@@ -34,6 +34,8 @@ Was der **Projektinhaber selbst** gesagt hat, getrennt von Annahmen einer KI. Ne
 - Repository öffentlich, alles in einem. Ein Starter holt bei jedem Start die neueste Version, es soll nicht jedes Mal neu heruntergeladen werden müssen.
 - Freie Scans von Poly Haven dürfen benutzt werden.
 ### Wie es weitergehen soll
+
+- 30.12.2026 – Sichtbare Grafikverbesserungen und nachvollziehbare Handhaltungen beim Tragen und Benutzen von Gegenständen haben Vorrang.
 - 30. Dezember 2026: Die zehn Vorschläge für V36 bis V45 ausarbeiten, testen und einzeln auf main veröffentlichen.
 - 29. Dezember 2026: Die zehn vorgeschlagenen Schritte von Stabilität und Referenzbereich über Ton, Bewegung, Kampf, Gestaltung, KI, Geschichten und Menüs bis zum Balancing umsetzen und auf main veröffentlichen.
 - 29. Dezember 2026: Schrittweise nach bestandenen Tests auf main veröffentlichen. Reihenfolge Atmosphäre, Animationen, Fraktionen, Wetter, Basis, Medizin und Koop, neue Orte, Verlauf der 30 Tage, Balance und Vereinfachung.

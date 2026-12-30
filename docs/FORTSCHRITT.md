@@ -14,6 +14,13 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 46 – Griffe und Licht im Terminal
+
+- Der Auftrag war eine sichtbar bessere Grafik und eine glaubwürdige Haltung der Hände.
+- Daumen, Finger und Handgelenke richten sich nach dem Gegenstand. Eigene Haltungen für Lampe und schwere Lasten, korrigierte Waffenauflagen und neue Ärmelabschlüsse.
+- Die Gepäckhalle hat ein beleuchtetes Fjordpanorama, überarbeitete Wand- und Deckenflächen, Fensterreflexe auf feuchtem Boden und weiche Schatten unter Gepäck und Möbeln.
+- Alle zwölf Prüfprogramme mit Godot 4.7.2 bestanden, darunter neue Prüfungen zu Fingern, Waffengriffen und Wandbild. Zwölf Gegenstände und vier weitere Haltungen für drei Waffen unter Linux gerendert. [Griffvergleich](bilder/v46_griffe.jpg) und [Halle](bilder/v46_halle.jpg) aus dem Kompatibilitätsrenderer. Die Halle wurde ohne dynamische Schatten aufgenommen. Kein Spieltest auf einem Windows-PC.
+
 ## 2026-12-30 · Codex · 45 – Die letzte Verbindung
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Elf deutsche Funkzeilen für Marit und die neue Originalmusik sind lokal im Spiel enthalten. Die Vorschau der Linie 7 führte zu zusätzlichen Details an Front, Spiegeln und Rädern. Für die Bergung wurde die Toleranz bei ausbleibenden Paketen erhöht. Zwei zusätzliche Koop-Durchläufe und die abschließende Gesamtprüfung haben Wurf, Tragen, Absetzen und Wiederbelebung bestanden.

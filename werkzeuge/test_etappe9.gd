@@ -7,6 +7,43 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var h46 = load("res://skripte/haende.gd").new()
+	sp.kamera.add_child(h46)
+	var knochen46 = func(b): return h46._sk.get_bone_global_pose(h46._k[b]).origin
+	for a46 in [&"suppe", &"verband", &"wasser"]:
+		h46.ding(a46)
+		h46._hoch = 1.0
+		h46._zeichne()
+		var m46 = h46._ding.position + h46._ding.basis.orthonormalized() * h46._ding_mitte
+		var v46 = h46._ding.basis.orthonormalized() * h46._ausrichtung.inverse().z
+		var daumen46 = (knochen46.call("finger13.R") - m46).dot(v46)
+		var finger46 = (knochen46.call("finger33.R") - m46).dot(v46)
+		ok(daumen46 < -0.015 and finger46 > 0.015, "%s zwischen Daumen und Mittelfinger" % a46)
+	h46.ding(&"lampe")
+	h46._hoch = 1.0
+	h46._zeichne()
+	ok(-h46._ding.basis.z.normalized().z > 0.95, "Linse zeigt nach vorn")
+	h46.ding(&"batterie")
+	h46._hoch = 1.0
+	h46._zeichne()
+	var last46 = h46._ding.position + h46._ding.basis.orthonormalized() * h46._ding_mitte
+	ok(knochen46.call("hand.R").x < last46.x - 0.10 and knochen46.call("hand.L").x > last46.x + 0.10, "Beide Hände an der Flugzeugbatterie")
+	h46.ding(&"")
+	for art46 in [&"jagdgewehr",&"schrotflinte",&"pistole",&"sturmgewehr",&"mp",&"armbrust"]:
+		h46.waffe(art46)
+		h46._hoch = 1.0
+		for bewegung46 in [0,1,2,3]:
+			h46._renn = 1.0 if bewegung46 == 1 else 0.0
+			h46._ziel = 0.85 if bewegung46 == 2 else 0.0
+			h46.laden = 0.4 if bewegung46 == 3 else -1.0
+			h46._zeichne()
+			var rechts46 = h46._wt.affine_inverse() * knochen46.call("hand.R")
+			ok(rechts46.distance_to(h46.GRIFFE[art46] - Vector3(0.028,0,0.085)) < 0.003, "%s Griff bleibt am Gelenk, Lage %d" % [art46,bewegung46])
+			if bewegung46 == 0 and art46 != &"pistole":
+				var links46 = h46._wt.affine_inverse() * knochen46.call("finger31.L")
+				ok(absf(links46.x) < 0.045 and links46.z > 0.11, "%s liegt in der Stützhand" % art46)
+	h46.queue_free()
+	ok(r.has_node("Ankunft/Fjord") and r.get_node("Ankunft").panorama.shader != null, "Wandbild an der Gepäckausgabe")
 	var stimme45 = r.get_node("Verbindung")
 	ok(stimme45.SPRUECHE.size() == 11 and stimme45.SPRUECHE.all(func(clip): return clip.get_length() > 2.5), "Alle elf deutschen Funksprüche geladen")
 	stimme45.test = false
