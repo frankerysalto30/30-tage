@@ -298,6 +298,7 @@ func drinnen(pos: Vector3) -> bool: return ort(pos)[0] != "Vorfeld"
 func temperatur(pos: Vector3) -> float:
 	var s := windschutz(pos); var o := ort(pos)
 	var t: float = draussen() + o[2] + 5.0 * s
+	if get_parent().has_node("Sturmspuren"): t -= get_parent().get_node("Sturmspuren").kaelte(pos)
 	if o[0] == "Gepäckausgabe":
 		if dicht: t += 2.5
 		else: t -= 7.0 * clampf(1.0 - pos.distance_to(LOCH) / 9.0, 0, 1) * (1.0 - 0.7 * s)

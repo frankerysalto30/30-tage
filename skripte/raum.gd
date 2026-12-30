@@ -69,6 +69,9 @@ func _ready() -> void:
 	var flucht := preload("res://skripte/evakuierung.gd").new()
 	flucht.name = "Evakuierung"
 	add_child(flucht)
+	var spuren := preload("res://skripte/sturmspuren.gd").new()
+	spuren.name = "Sturmspuren"
+	add_child(spuren)
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)
@@ -135,6 +138,7 @@ func _verstecken(alle: Array) -> void:
 	for i in Flugzeug.bedarf() - 1: in_.call(["Frachthalle"] if i % 2 == 0 else ["Hangar", "Vorfeld", "Gates"]).inhalt.append(&"kanister")
 ## Jeden Morgen legen die Gruppen Vorraete nach, und alle paar Tage kommt Verstaerkung
 func _neuer_tag() -> void:
+	$Sturmspuren.morgens()
 	sturmschaden()
 	$Elin.morgens($Welt.tag())
 	var w: Welt = $Welt
@@ -556,7 +560,8 @@ func _strich(a: Vector3, b: Vector3, f: Color, dauer: float) -> void:
 func _wolke(ort: Vector3, richtung: Vector3, f: Color, n: int, v: float) -> void:
 	var p := CPUParticles3D.new(); p.one_shot = true; p.explosiveness = 1.0; p.amount = n; p.lifetime = 0.5; p.direction = richtung; p.spread = 38; p.initial_velocity_min = v * 0.4; p.initial_velocity_max = v * 1.6; p.gravity = Vector3(0, -5, 0); p.scale_amount_min = 0.5; p.scale_amount_max = 1.5
 	var q := QuadMesh.new(); q.size = Vector2(0.035, 0.035); var s := StandardMaterial3D.new(); s.albedo_color = f; s.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES; s.billboard_keep_scale = true; q.material = s; p.mesh = q; add_child(p); p.global_position = ort; p.emitting = true; get_tree().create_timer(1.0).timeout.connect(p.queue_free)
-func _loch(ort: Vector3, n: Vector3) -> void:
+func _loch(ort: Vector3, n: Vector3, merken := true) -> void:
+	if merken: $Sturmspuren.spur(ort,n)
 	var d := Decal.new(); d.size = Vector3(0.07, 0.12, 0.07); d.texture_albedo = _lochbild(); add_child(d); d.global_position = ort
 	d.basis = Basis(Quaternion(Vector3.UP, n)) if n.dot(Vector3.UP) > -0.99 else Basis(Vector3.RIGHT, PI); _spuren.append(d)
 	if _spuren.size() > 60: _spuren.pop_front().queue_free()

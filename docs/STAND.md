@@ -3,10 +3,11 @@
 Zuletzt geändert: 30. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 40 · Spuren der Evakuierung. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 41 · Sturmfolgen im Terminal. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Sturmfolgen im Terminal** – Fensterschäden, Stromausfälle, übernommene Lager und Kampfspuren verändern den Flughafen und bleiben im gemeinsamen Spielstand.
 - **Spuren der Evakuierung** – Notlager, gesicherte Wache, Flugzeugwrack und Fahrzeugkolonne mit einem zurückgelassenen Bus erzählen von der Evakuierung.
 - **Treffer und Fallbewegungen** – Treffer wirken aus der Einschlagrichtung. Schwerkraft und Bodenkontakt bestimmen den Sturz, Wunden bleiben erkennbar.
 - **Blick, Haltung und Bekleidung** – Die Figuren blinzeln und verlagern ihr Gewicht. Augen und Stoffe reagieren unterschiedlich auf Licht. Der Rucksack wird nur einmal dargestellt.
