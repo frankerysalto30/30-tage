@@ -1,12 +1,13 @@
 # Aktueller Stand
 
-Zuletzt geändert: 29. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
+Zuletzt geändert: 30. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 35 · Ansturm, Handel und sichere Spielstände. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 36 · Stabilere Deckenfilter und Kontaktschatten. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Stabilere Deckenfilter und Kontaktschatten** – Die Rasterdecke filtert jede Platte getrennt. Säulen und Band erhalten Kontaktschatten. Glanz und Schatten entfernter Leuchten werden begrenzt.
 - **Ansturm, Handel und sichere Spielstände** – Die Gruppengröße folgt den noch aktiven Spielern. Die letzte gültige Sicherung bleibt als Reserve erhalten. Getestet sind unter anderem die 30-Tage-Uhr, Laden alter Stände ohne Elin, Handel beim Tageswechsel und ein abgebrochener Schreibvorgang.
 - **Ruhigeres Sichtfeld und kompakter Vorratsüberblick** – Beim Zielen weichen Ziele und Schnellleiste. Das Startmenü hebt die nächste Aktion hervor. Freie Traglast, Essen, Verbände und Batterien stehen neben dem Inventar. Elins Anliegen bleibt über J abrufbar.
 - **Elins Nachtschicht und 19 Fundgeschichten** – Am Gate entscheidet ihr gemeinsam über Elins Schicksal. Hilfe oder Diebstahl verändert Vorräte, den späteren Angriff und den Schluss. 19 Fundstücke haben zusätzliche persönliche Beilagen im Logbuch.

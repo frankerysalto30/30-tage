@@ -95,6 +95,9 @@ func anwenden() -> void:
 	var we := get_tree().get_first_node_in_group("umgebung") as WorldEnvironment
 	if we:
 		var e := we.environment; e.adjustment_brightness = hell
+		e.ssao_radius = 0.68
+		e.ssao_intensity = 1.6
+		e.ssao_detail = 0.7
 		e.ssao_enabled = stufe >= 1 and not ruhiges_bild
 		e.ssil_enabled = stufe >= 2 and not ruhiges_bild
 		e.ssr_enabled = stufe >= 2 and not ruhiges_bild
@@ -102,4 +105,9 @@ func anwenden() -> void:
 	for l: Light3D in get_tree().get_nodes_in_group("fensterlicht"): l.shadow_enabled = stufe >= 1
 	for l: Light3D in get_tree().get_nodes_in_group("flackern"):
 		if not l.has_meta("ursprung_schatten"): l.set_meta("ursprung_schatten", l.shadow_enabled)
-		l.shadow_enabled = not ruhiges_bild and l.get_meta("ursprung_schatten")
+		l.shadow_enabled = stufe > 0 and not ruhiges_bild and l.get_meta("ursprung_schatten")
+		if l is OmniLight3D or l is SpotLight3D:
+			l.distance_fade_enabled = true
+			l.distance_fade_begin = 32.0 if stufe >= 2 else 23.0
+			l.distance_fade_shadow = 19.0 if stufe >= 2 else 13.0
+			l.distance_fade_length = 9.0

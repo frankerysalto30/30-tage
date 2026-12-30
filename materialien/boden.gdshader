@@ -30,11 +30,18 @@ void fragment() {
 	float abrieb = smoothstep(0.17, 0.56, fein + 0.22*r.r);
 	c *= mix(1.0, 0.42+0.58*smoothstep(-0.04, 0.34, rand), halle);
 	c = mix(c, vec3(0.68,0.34,0.055), max(linie,strich)*abrieb*halle);
+	// Lokale Kontaktverschattung am Fuß der vier Säulen und des Bandes.
+	vec2 pfosten = abs(vec2(abs(welt.x)-8.5, abs(welt.z+0.3)-4.9)) - vec2(0.37);
+	float fuss = length(max(pfosten,vec2(0.0)));
+	float kontakt = (1.0 - smoothstep(0.0,0.42,fuss)) * halle;
+	float randlicht = (1.0 - smoothstep(-0.2,0.17,rand)) * halle;
+	kontakt = max(kontakt,randlicht * 0.68);
+	c *= 1.0 - kontakt * 0.36;
 	float rauh = mix(clamp(o.g + dreck * 0.22 + 0.08, 0.0, 1.0), 0.06, nass);
 	ALBEDO = mix(c, texture(schnee, welt.xz / 1.5).rgb, sn);
-	ROUGHNESS = mix(rauh, 0.85, sn);
+	ROUGHNESS = mix(max(rauh, 0.16 + 0.18 * smoothstep(8.0, 30.0, length(VERTEX))), 0.85, sn);
 	SPECULAR = 0.5;
-	AO = o.r;
+	AO = o.r * (1.0 - kontakt * 0.65);
 	NORMAL_MAP = texture(normale, uv).rgb;
 	NORMAL_MAP_DEPTH = mix(0.8, 0.15, max(nass, sn));
 }
