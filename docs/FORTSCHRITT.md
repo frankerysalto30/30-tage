@@ -14,6 +14,12 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 47 – Vorfeld und Handbewegungen
+
+- Fortsetzung der Grafik- und Handüberarbeitung. Auf dem [Vorfeld](bilder/v47_vorfeld.jpg) erscheinen Wolken und verschneite Berge, deren Sichtbarkeit sich mit dem Sturm ändert. Neue Lackierung und weiche Schatten für die Passagiermaschine.
+- Die [linke Hand](bilder/v47_haende.jpg) wechselt weich vom Schaft zum Greifen. Batterie, Kanister und Enteiser sinken vorher ab. Bei Wasser und Whisky nimmt die Figur den Deckel ab und kippt die Flasche zum Mund.
+- Alle zwölf Prüfprogramme mit Godot 4.7.2 bestanden. Ergänzte Tests für Deckel, Neigung, Last, Handgelenk und Himmel. Einzelbilder unter Linux im Kompatibilitätsmodus geprüft. Die Außenaufnahmen verwenden keine dynamischen Schatten. Volumetrischer Nebel ist in diesem Renderer nicht verfügbar. Kein manueller Windows-Test.
+
 ## 2026-12-30 · Codex · 46 – Griffe und Licht im Terminal
 
 - Der Auftrag war eine sichtbar bessere Grafik und eine glaubwürdige Haltung der Hände.

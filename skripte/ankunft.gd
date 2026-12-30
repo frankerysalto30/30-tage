@@ -39,6 +39,7 @@ func schrift(eltern: Node3D, t: String, p: Vector3, groesse: float, farbe: Color
 	return l
 
 func _ready() -> void:
+	_vorfeld()
 	_wandbelag()
 	_ostwand()
 	_boden()
@@ -171,3 +172,19 @@ func _wandbelag() -> void:
 	for teil in get_parent().get_node("Waende").get_children():
 		if teil is MeshInstance3D and teil.material_override == preload("res://materialien/wand_welt.tres"):
 			teil.material_override = wand
+
+func _vorfeld() -> void:
+	var jet := get_parent().get_node("Draussen/Flugzeug")
+	for m: MeshInstance3D in jet.find_children("*","MeshInstance3D",true,false):
+		if m.mesh.get_surface_count() != 6: continue
+		# Nur Außenhaut und Leitwerk, Schnee und Kabinenfenster bleiben erhalten.
+		for i in [0,5]:
+			var lack := ShaderMaterial.new()
+			lack.shader = preload("res://materialien/fluglack.gdshader")
+			lack.set_shader_parameter("heck",i == 5)
+			lack.set_shader_parameter("flecken",preload("res://texturen/rauschen.png"))
+			m.set_surface_override_material(i,lack)
+		for ort in [Vector3(-14.0,0,0),Vector3(1.5,0,2.65),Vector3(1.5,0,-2.65)]:
+			var schatten := stand(m,Vector2(2.7,1.8))
+			schatten.position = ort
+			schatten.visibility_range_end = 56

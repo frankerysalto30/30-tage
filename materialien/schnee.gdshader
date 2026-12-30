@@ -37,6 +37,15 @@ void fragment() {
 	ALBEDO = mix(c, vec3(0.98), fahne * 0.7);
 	ROUGHNESS = 0.92; SPECULAR = 0.25;
 	EMISSION = leuchtfarbe * leuchten * mix(0.55, 1.15, mulde) * (1.0 + fahne * 0.45) * mix(0.8, 1.1, clamp(nn.y - g.x * 0.8, 0.0, 1.2));
+	// Weiches Umgebungslicht unter der abgestellten Maschine, auch ohne Schattenkarte.
+	vec2 rel = p - vec2(-3.,-31.);
+	vec2 jet = vec2(dot(rel,vec2(0.9703,-0.2419)),dot(rel,vec2(0.2419,0.9703)));
+	float rumpf = length(vec2(max(0.,abs(jet.x)-12.),jet.y));
+	float fluegel = length(vec2(jet.x-0.31*abs(jet.y)+1.4,max(0.,abs(jet.y)-12.)));
+	float schatten = max(1.-smoothstep(0.4,6.1,rumpf),0.77*(1.-smoothstep(0.3,5.4,fluegel)));
+	schatten *= (1.-smoothstep(0.1,1.3,abs(welt.y)))*(1.-0.42*fahne);
+	ALBEDO *= mix(vec3(1.),vec3(0.44,0.54,0.71),schatten);
+	EMISSION *= 1.-0.55*schatten;
 	// Glitzern: einzelne Kristalle, die nur aus einer Richtung aufblitzen
 	if (weg < 11.0) {
 		vec2 k = floor(p * 70.0); float r = h2(k); vec3 blick = normalize(CAMERA_POSITION_WORLD - welt);

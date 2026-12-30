@@ -85,16 +85,9 @@ func _stuetzgriff(art: StringName) -> void:
 func _process(dt: float) -> void:
 	pruefen = maxf(0, pruefen - dt / 1.65)
 	griffzeit = maxf(0, griffzeit - dt / (0.54 if klinke else 0.41))
-	var alt := anteil
 	var ziel := 1.0 if verband > 0 else sin(PI * griffzeit)
 	if laden >= 0 or _schlag >= 0 or zielen: ziel = 0
 	anteil = move_toward(anteil, ziel, 10 * dt)
-	if alt > 0 and anteil == 0:
-		if _schwer: _umfassen(0.04, true, "L")
-		else: _stuetzgriff(_waffe_art)
-	elif alt != anteil:
-		var faust := 0.71 if Waffen.ist_schuss(_waffe_art) else 1.0
-		greifen(_sk, _k, _ruhe, "L", lerpf(faust, 0.27 if klinke else 0.42, anteil))
 	aktion = maxf(0, aktion - dt)
 	if wechsel: wechsel.visible = false
 	_senken = move_toward(_senken, 1.0 if hilft else 0.0, dt * 5.0)
@@ -175,8 +168,60 @@ func _umfassen(radius: float, flach: bool, seite := "R", abzug := false, stuetze
 			_sk.set_bone_pose_rotation(id,(eltern.inverse() * ziel).get_rotation_quaternion())
 			eltern = ziel
 
+# Erst die Last absetzen, dann die linke Hand ausstrecken.
+func _frei() -> float:
+	return smoothstep(0.47 if _schwer else 0.0, 1.0, anteil)
+
+var _flasche := false
+var _hals := 0.0
+var _verschluss: MeshInstance3D
+var _deckel: MeshInstance3D
+var _unsichtbar: StandardMaterial3D
+
+func _flasche_vorbereiten(whisky: bool) -> void:
+	# Wasser und Whisky haben den Schraubverschluss als zweite Teilfläche.
+	for m: MeshInstance3D in _ding.find_children("*","MeshInstance3D",true,false):
+		if m.mesh.get_surface_count() != 3: continue
+		for i in [0,2]:
+			var mat := ShaderMaterial.new()
+			mat.shader = preload("res://materialien/trinkflasche.gdshader")
+			mat.set_shader_parameter("whisky",whisky)
+			mat.set_shader_parameter("papier",i == 2)
+			m.set_surface_override_material(i,mat)
+		_verschluss = m
+		_deckel = MeshInstance3D.new()
+		var teil := ArrayMesh.new()
+		teil.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,m.mesh.surface_get_arrays(1))
+		_deckel.mesh = teil
+		_deckel.material_override = m.get_active_material(1)
+		_deckel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_deckel.layers = m.layers
+		_deckel.visible = false
+		m.add_child(_deckel)
+		_hals = teil.get_aabb().get_center().y * _ding.scale.y - _ding_mitte.y
+		if not _unsichtbar:
+			_unsichtbar = StandardMaterial3D.new()
+			_unsichtbar.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			_unsichtbar.albedo_color = Color.TRANSPARENT
+		return
+
+func _oeffnen(fort: float) -> void:
+	if not _deckel: return
+	var hub := smoothstep(0.18,0.27,fort)
+	var weg := smoothstep(0.25,0.47,fort)
+	var offen := fort > 0.15 and aktion > 0
+	if offen != (_verschluss.get_surface_override_material(1) == _unsichtbar):
+		_verschluss.set_surface_override_material(1,_unsichtbar if offen else null)
+	_deckel.visible = offen and weg < 1.0
+	if not _deckel.visible: return
+	_deckel.rotation.y = -2.7 * hub
+	_deckel.position = Vector3(0.28 * weg, 0.04 * hub - 0.42 * weg, 0.0) / _ding.scale.y
+
 func ding(art: StringName) -> void:
 	aktion = 0.0
+	_flasche = art in [&"wasser",&"whisky"]
+	_verschluss = null
+	_deckel = null
 	if _ding: _ding.queue_free(); _ding = null
 	if _schwer: _stuetzgriff(_waffe_art)
 	_schwer = art in [&"batterie", &"kanister", &"enteiser"]
@@ -209,6 +254,7 @@ func ding(art: StringName) -> void:
 	mass *= faktor
 	_ding.scale = Vector3.ONE * faktor
 	_ding_mitte = b.get_center() * faktor
+	if _flasche: _flasche_vorbereiten(art == &"whisky")
 	if _schwer:
 		_lastmass = mass
 		for seite in ["L","R"]: _umfassen(0.04, true, seite)
@@ -224,7 +270,7 @@ func ding(art: StringName) -> void:
 	_umfassen(radius, _flach)
 
 func _tragen(o: Vector3) -> void:
-	var mitte := o + Vector3(0, -0.187 - 0.039 * _renn, 0.396)
+	var mitte := o + Vector3(0, -0.42 * smoothstep(0,0.48,anteil) -0.187 - 0.039 * _renn, 0.396)
 	var basis := Basis(Vector3.RIGHT, -0.09)
 	_ding.transform = Transform3D((basis * _ausrichtung).scaled(_ding.scale), mitte - basis * _ausrichtung * _ding_mitte)
 	for s in ["R", "L"]:
@@ -235,7 +281,17 @@ func _tragen(o: Vector3) -> void:
 func _halten(o: Vector3) -> void:
 	var p := o + Vector3(-0.177, -0.157 - 0.065 * _renn, 0.325)
 	var winkel := Basis(Vector3.UP, 0.32 if _flach else 0.43) * Basis(Vector3.BACK, -0.14)
-	if aktion > 0:
+	if _flasche:
+		var fort := 1.0 - aktion
+		_oeffnen(fort)
+		var bereit := smoothstep(0,0.14,fort) * (1.0 - smoothstep(0.47,0.72,fort))
+		p += Vector3(0.09,-0.066,0.05) * bereit
+		var k := smoothstep(0.45,0.71,fort) * (1.0 - smoothstep(0.82,1.0,fort))
+		var trink := Basis(Vector3.RIGHT,-1.76) * Basis(Vector3.UP,0.18)
+		# Der Hals trifft den Mund, ohne die Kamera zu durchqueren.
+		winkel = winkel.slerp(trink,k)
+		p = p.lerp(o + Vector3(-0.01,-0.116,0.055) - trink * (_auflage + Vector3.UP * _hals),k)
+	elif aktion > 0:
 		var k := sin(PI * aktion)
 		if pflege:
 			p = p.lerp(o + Vector3(-0.035, -0.20 + 0.035 * sin(aktion * 16), 0.34), k)
@@ -353,12 +409,41 @@ func _zeichne() -> void:
 	else: _hand("L", frei, Vector3(0, 0.1, 1), Vector3(-0.8, 0.5, 0).normalized(), Vector3(0.5, -1, -0.3))
 	_kontakt()
 
+var _greift := false
 func _kontakt() -> void:
-	if anteil > 0:
+	var gewicht := _frei()
+	var schrauben := _flasche and _deckel != null and aktion > 0 and anteil <= 0
+	var fort := 1.0 - aktion
+	if schrauben:
+		gewicht = smoothstep(0,0.15,fort) * (1.0 - smoothstep(0.45,0.53,fort))
+	if gewicht > 0 or _greift:
+		# Von der konkreten Stützpose ausgehen, auch beim Zurückgreifen.
+		if _schwer: _umfassen(0.04,true,"L")
+		else: _stuetzgriff(_waffe_art)
+	_greift = gewicht > 0
+	if _greift:
+		var start: Transform3D = _g["hand.L"]
+		var ellbogen: Vector3 = _g["unterarm.L"].origin
+		var finger := {}
+		for n in range(1,6):
+			for j in range(1,4):
+				var id: int = _k["finger%d%d.L" % [n,j]]
+				finger[id] = _sk.get_bone_pose_rotation(id)
+		greifen(_sk,_k,_ruhe,"L",0.72 if schrauben else (0.27 if klinke else 0.42))
+		for id in finger:
+			_sk.set_bone_pose_rotation(id,finger[id].slerp(_sk.get_bone_pose_rotation(id),gewicht))
 		var p := Vector3(0.095, -0.21, 0.36 + 0.16 * anteil)
 		if klinke: p.y = -0.12 - 0.05 * smoothstep(0.4, 0.7, 1 - griffzeit)
 		if verband > 0: p = Vector3(0.08, -0.24 + 0.035 * sin(verband * TAU * 3), 0.40)
-		_reichen(AUGE + p, anteil)
+		if schrauben:
+			var ziel := _ding.transform * (_deckel.position + Vector3.UP * _deckel.mesh.get_aabb().get_center().y)
+			_hand("L",ziel + Vector3(0.012,0.045,0.012),Vector3(-0.90,-0.10,0.35).normalized(),Vector3(0,0,-1),Vector3(1,-1,0))
+		else:
+			_reichen(AUGE + p,1.0)
+		var ende: Transform3D = _g["hand.L"]
+		var pol: Vector3 = ellbogen.lerp(_g["unterarm.L"].origin,gewicht) - _g["oberarm.L"].origin
+		_glied("oberarm.L","unterarm.L","hand.L","schulter.L",start.origin.lerp(ende.origin,gewicht),pol)
+		_g["hand.L"] = Transform3D(start.basis.slerp(ende.basis,gewicht),_punkt("hand.L","unterarm.L"))
 	_anwenden()
 	for s in manschetten:
 		var hand: Vector3 = _g["hand." + s].origin

@@ -331,16 +331,28 @@ func abdichten() -> void:
 ## Reisst der Sturm auf, sieht man zum ersten Mal den Himmel
 var _nordlicht: Sky
 var _taghimmel: Sky
-func _himmel(auf: bool, t: float, nord := false) -> void:
+func _himmel(auf: bool, t: float, nord := false, wind := 0.0) -> void:
 	if nord:
 		if _nordlicht == null: var m := ShaderMaterial.new(); m.shader = load("res://materialien/polarlicht.gdshader"); _nordlicht = Sky.new(); _nordlicht.sky_material = m; _nordlicht.radiance_size = Sky.RADIANCE_SIZE_64; _nordlicht.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 		_umgebung.sky = _nordlicht; _umgebung.background_mode = Environment.BG_SKY; _umgebung.background_energy_multiplier = 1.0; return
 	if _umgebung.sky == _nordlicht: _umgebung.sky = _taghimmel
 	if not auf: _umgebung.background_mode = Environment.BG_COLOR; return
-	if _umgebung.sky == null:
-		var m := ProceduralSkyMaterial.new(); m.sky_top_color = Color(0.13, 0.30, 0.62); m.sky_horizon_color = Color(0.78, 0.83, 0.88); m.sky_curve = 0.12; m.ground_horizon_color = m.sky_horizon_color; m.ground_bottom_color = Color(0.7, 0.75, 0.8); m.sun_angle_max = 12.0
-		var s := Sky.new(); s.sky_material = m; s.radiance_size = Sky.RADIANCE_SIZE_64; _umgebung.sky = s; _taghimmel = s
-	_umgebung.background_mode = Environment.BG_SKY; _umgebung.background_energy_multiplier = t
+	if _taghimmel == null:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://materialien/kueste.gdshader")
+		m.set_shader_parameter("struktur",preload("res://texturen/rauschen.png"))
+		_taghimmel = Sky.new()
+		_taghimmel.sky_material = m
+		_taghimmel.radiance_size = Sky.RADIANCE_SIZE_64
+		_taghimmel.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	var luft := _taghimmel.sky_material as ShaderMaterial
+	var windstaerke := clampf(wind,0,1)
+	var abend := clampf(1.0-t,0,1)*(1.0-windstaerke)
+	if luft.get_shader_parameter("sturm") != windstaerke: luft.set_shader_parameter("sturm",windstaerke)
+	if luft.get_shader_parameter("abend") != abend: luft.set_shader_parameter("abend",abend)
+	_umgebung.sky = _taghimmel
+	_umgebung.background_mode = Environment.BG_SKY
+	_umgebung.background_energy_multiplier = lerpf(0.027,1.0,t)
 
 # ---- Draussen: Schnee um die Kamera, Nebel, lauter Wind ----
 var _klar := 0.0
@@ -387,7 +399,7 @@ func licht() -> void:
 	if _umgebung:
 		_umgebung.background_energy_multiplier = 0.9 * k
 		_umgebung.ambient_light_energy = lerpf(0.043, 0.265, t)
-		var nord := _ereignis(&"polarlicht"); _himmel(st < 0.55 and (t > 0.05 or nord), t, nord)
+		var nord := _ereignis(&"polarlicht"); _himmel(t > 0.0 or nord, t, nord, st)
 		if nord: _umgebung.ambient_light_energy = maxf(_umgebung.ambient_light_energy, 0.26)
 		_umgebung.background_color = Color(0.50, 0.60, 0.72).lerp(Color(0.36, 0.55, 0.84), klar)
 		_umgebung.ambient_light_color = Color(0.40, 0.56, 0.68) * ton if not _ereignis(&"polarlicht") or t > 0.3 else Color(0.22, 0.62, 0.46)

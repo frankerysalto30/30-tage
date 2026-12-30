@@ -28,6 +28,25 @@ func _initialize() -> void:
 	h46._zeichne()
 	var last46 = h46._ding.position + h46._ding.basis.orthonormalized() * h46._ding_mitte
 	ok(knochen46.call("hand.R").x < last46.x - 0.10 and knochen46.call("hand.L").x > last46.x + 0.10, "Beide Hände an der Flugzeugbatterie")
+	h46.anteil = 0.45
+	h46._zeichne()
+	ok(h46._frei() == 0.0 and h46._ding.position.y < last46.y - 0.32, "Batterie vor dem Loslassen absenken")
+	h46.anteil = 0.0
+	for flasche47 in [&"wasser", &"whisky"]:
+		h46.ding(flasche47)
+		h46._hoch = 1.0
+		h46.aktion = 0.72
+		h46._zeichne()
+		ok(h46._deckel.visible and h46._deckel.position.y > 0.01 and h46._verschluss.get_surface_override_material(1) == h46._unsichtbar, "%s aufschrauben" % flasche47)
+		h46.aktion = 0.26
+		h46._zeichne()
+		ok(not h46._deckel.visible and h46._ding.basis.y.z < -0.7, "%s zum Mund kippen" % flasche47)
+		h46.aktion = 0.0
+		h46._zeichne()
+		ok(h46._verschluss.get_surface_override_material(1) == null, "Nächste Flasche wieder verschlossen")
+	w._himmel(true,1.0,false,1.35)
+	ok(w._umgebung.sky.sky_material.get_shader_parameter("sturm") == 1.0, "Sturm dämpft den Horizont")
+	w.licht()
 	h46.ding(&"")
 	for art46 in [&"jagdgewehr",&"schrotflinte",&"pistole",&"sturmgewehr",&"mp",&"armbrust"]:
 		h46.waffe(art46)
@@ -42,6 +61,14 @@ func _initialize() -> void:
 			if bewegung46 == 0 and art46 != &"pistole":
 				var links46 = h46._wt.affine_inverse() * knochen46.call("finger31.L")
 				ok(absf(links46.x) < 0.045 and links46.z > 0.11, "%s liegt in der Stützhand" % art46)
+	h46.waffe(&"jagdgewehr")
+	h46.laden = -1.0
+	h46._hoch = 1.0
+	h46._zeichne()
+	var hand47 = h46._g["hand.L"]
+	h46.anteil = 0.01
+	h46._zeichne()
+	ok(hand47.basis.x.distance_to(h46._g["hand.L"].basis.x) < 0.01 and hand47.origin.distance_to(h46._g["hand.L"].origin) < 0.002, "Stützhand verlässt den Schaft ohne Sprung")
 	h46.queue_free()
 	ok(r.has_node("Ankunft/Fjord") and r.get_node("Ankunft").panorama.shader != null, "Wandbild an der Gepäckausgabe")
 	var stimme45 = r.get_node("Verbindung")
