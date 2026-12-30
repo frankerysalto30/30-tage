@@ -7,6 +7,7 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	ok(r.get_node("Terminalspuren").felder.size() == 26, "13 Bereichsschilder in beide Richtungen lesbar")
 	var w30 = load("res://skripte/waffen.gd")
 	ok(w30.ladefaktor(&"mp", 2) < w30.ladefaktor(&"mp", 0) and w30.ladefaktor(&"schrotflinte", 1) == 1, "Taktisches Nachladen nur bei Wechselmagazinen")
 	ok(w30.impuls(&"mp", 0) != w30.impuls(&"mp", 3) and InputMap.has_action("pruefen"), "Feuerstoß und Waffenprüfung")

@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-29 · Codex · 31 – Wegweiser und Licht für das Terminal
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- 13 beidseitige Schilder gliedern die Bereiche nach Farbe und Kürzel. Gates, Fracht und Lounge haben eigenes Arbeitslicht und zusätzliche Spuren der letzten Schicht.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-29 · Codex · 30 – Feuerstöße, Hülsen und Magazinwechsel
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Jede Waffenklasse reagiert anders. K dreht die Waffe zum Prüfen. Teilvolle Wechselmagazine laden schneller nach, Kälte bewegt die Hände. Lokale Hülsen verschwinden nach kurzer Zeit.

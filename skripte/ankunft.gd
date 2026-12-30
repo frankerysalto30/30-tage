@@ -89,6 +89,8 @@ func _process(dt: float) -> void:
 	var w: Welt = get_parent().get_node("Welt")
 	if w.strom == strom: return
 	strom = w.strom
+	for namefeld: Label3D in get_parent().get_node("Terminalspuren").felder:
+		namefeld.modulate = WEISS if strom else Color("91a0a5")
 	for l in status: l.text = "HV 217    OSLO     /     GESTRANDET" if strom else "NOTSTROM    /    BAND GESPERRT"
 	for kind in get_children():
 		if kind is SpotLight3D: kind.light_energy = 2.9 if strom else 0.4

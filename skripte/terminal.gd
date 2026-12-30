@@ -8,21 +8,23 @@ func _ready() -> void:
 	_kabel.albedo_color = Color("252a2d")
 	var eis := Color("78d0da")
 	var gold := Color("ffc169")
+	var rot := Color("fa8e67")
+	var gruen := Color("9cd6b7")
 	for ort in [
-		["01   GEPÄCK", Vector3(-5, 3.75, -8.67), eis, 5.0],
-		["02   ABFLUG", Vector3(-8, 4.65, 33.05), gold, 7.0],
-		["A   GATES", Vector3(25, 3.8, -8.65), eis, 5.0],
-		["03   FRACHT", Vector3(-34, 4.0, 37.14), gold, 9.0],
-		["H 02", Vector3(-39, 5.6, -43.68), gold, 9.0],
-		["WINTERDIENST", Vector3(39, 3.1, -45.65), eis, 4.6],
-		["SERVICE", Vector3(-15, 2.45, -8.65), gold, 3.0],
-		["FUNK", Vector3(-18.65, 2.3, 2.32), eis, 3.0],
-		["LADENZEILE", Vector3(27, 3.75, 33.12), gold, 5.0],
-		["LOUNGE", Vector3(14, 6.25, 33.1), eis, 7.0],
-		["SECURITY", Vector3(11, 2.45, 24.34), gold, 3.4],
-		["B 1   GEPÄCK", Vector3(-6, -1.05, -7.95), eis, -0.3],
-		["TOWER", Vector3(19, 3.15, -29.45), gold, 4.0]]:
-		_schild(ort[0], ort[1], ort[2], ort[3])
+		["01", "GEPÄCK", Vector3(-5, 3.75, -8.67), gold, 5.0],
+		["02", "ABFLUG", Vector3(-8, 4.65, 33.05), eis, 7.0],
+		["A", "GATES", Vector3(25, 3.8, -8.65), eis, 5.0],
+		["03", "FRACHT", Vector3(-34, 4, 37.14), rot, 9.0],
+		["H2", "HANGAR", Vector3(-39, 5.6, -43.68), rot, 9.0],
+		["W", "WINTERDIENST", Vector3(39, 3.1, -45.65), rot, 4.6],
+		["S", "SERVICE", Vector3(-15, 2.45, -8.65), gruen, 3.0],
+		["R", "FUNK", Vector3(-18.65, 2.3, 2.32), gruen, 3.0],
+		["04", "LADENZEILE", Vector3(27, 3.75, 33.12), gruen, 5.0],
+		["L", "LOUNGE", Vector3(14, 6.25, 33.1), gruen, 7.0],
+		["S1", "SECURITY", Vector3(11, 2.45, 24.34), eis, 3.4],
+		["B1", "GEPÄCK", Vector3(-6, -1.05, -7.95), gold, -0.3],
+		["T", "TOWER", Vector3(19, 3.15, -29.45), eis, 4.0]]:
+		_schild(ort[0], ort[1], ort[2], ort[3], ort[4])
 	for punkt in [Vector3(10,4.97,-4),Vector3(-10,6.97,16),Vector3(-27,8.94,-39),Vector3(43,4.56,-39),Vector3(-32,8.9,27)]:
 		_seil(punkt, 1.0, 0.7)
 		_seil(punkt + Vector3(0,0,0.07), 0.68, 0.96)
@@ -45,6 +47,17 @@ func _ready() -> void:
 	_spur(Vector3(14,0,23),Vector3(12.5,0,26))
 	_arbeit(Vector3(-39,5,-30),gold)
 	_arbeit(Vector3(42,3.8,-41),eis)
+	# Zurückgelassener Check-in, Schlafplatz und Werkstatt.
+	_fund("d_klemmbrett", Vector3(23.7,0,-8.12), -0.52)
+	_fund("d_karton", Vector3(24.23,0,-8.08), 0.14)
+	_fund("d_weste", Vector3(24.84,0,-8.19), 1.02)
+	_fund("d_kissen", Vector3(17.37,4,26.24), 0.25)
+	_fund("d_konserven", Vector3(17.05,4,25.86), -0.31)
+	_fund("d_eimer", Vector3(-47,0,-42.9), 0.23)
+	_fund("d_klemmbrett", Vector3(-46.4,0,-42.57), -1.28)
+	_arbeit(Vector3(24,4.2,-6.5),eis)
+	_arbeit(Vector3(16,6.7,26.3),Color("ffc895"))
+	_arbeit(Vector3(-44,5.3,15),rot)
 	_wolke()
 
 func _fund(art: String, ort: Vector3, dreh: float, kipp := 0.0) -> void:
@@ -59,26 +72,29 @@ func _fund(art: String, ort: Vector3, dreh: float, kipp := 0.0) -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if is_finite(unten): ding.position = ort - Vector3.UP * unten
 
-func _schild(t: String, p: Vector3, farbe: Color, h: float) -> void:
-	var gross := h - p.y > 1.05
-	var b := 3.25 if gross else 1.82
-	_steg(p - Vector3.RIGHT*b/2, p + Vector3.RIGHT*b/2, 0.54 if gross else 0.32, Color("101e27"))
+var felder: Array[Label3D] = []
+func _schild(code: String, t: String, p: Vector3, farbe: Color, h: float) -> void:
+	var mass := 1.0 if h - p.y > 1.05 else 0.58
+	var b := 3.35 * mass
+	_steg(p - Vector3.RIGHT*b/2, p + Vector3.RIGHT*b/2, 0.66 * mass, Color("10222c"), 0.09)
 	for seite: int in [-1,1]:
-		var l := Label3D.new()
-		l.text = t
-		l.font = Bedien.FETT
-		l.font_size = 66
-		l.pixel_size = 0.005 if gross else 0.0029
-		l.outline_size = 0
-		l.modulate = farbe
-		l.shaded = true
-		l.position = p + Vector3(0,0,seite*0.034)
-		l.rotation.y = PI if seite < 0 else 0
-		l.visibility_range_end = 31
-		add_child(l)
 		var a := p + Vector3.RIGHT * (seite * b * 0.42)
-		_steg(a,a + Vector3.UP * (h-p.y),0.017)
-	_steg(p + Vector3(-b/2,-0.01,0),p + Vector3(-b/2+0.07,-0.01,0),0.56 if gross else 0.34,farbe,0.07)
+		_steg(a, a + Vector3.UP * (h-p.y), 0.017)
+		var flaeche := p + Vector3(-seite * 1.33 * mass,0,seite * 0.056)
+		_steg(flaeche - Vector3.RIGHT * 0.29 * mass, flaeche + Vector3.RIGHT * 0.29 * mass, 0.58 * mass, farbe, 0.015)
+		for index in 2:
+			var l := Label3D.new()
+			l.text = code if index == 0 else t
+			l.font = Bedien.FETT
+			l.font_size = 72
+			l.pixel_size = mass * (0.0045 if index == 0 else minf(0.004, 0.043 / t.length()))
+			l.outline_size = 0
+			l.modulate = Color("10222c") if index == 0 else Color("e6f4f3")
+			l.position = p + Vector3(seite * (-1.33 if index == 0 else 0.32) * mass, 0, seite * 0.07)
+			l.rotation.y = PI if seite < 0 else 0
+			l.visibility_range_end = 36
+			add_child(l)
+			if index == 1: felder.append(l)
 
 func _steg(a: Vector3,b: Vector3,d: float,f := Color.TRANSPARENT,t := 0.05) -> void:
 	var m := MeshInstance3D.new()
