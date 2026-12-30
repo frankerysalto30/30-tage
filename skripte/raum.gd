@@ -496,6 +496,10 @@ func ueberfall(gruppe: StringName, zahl: int, waffen: Array = [], raenge: Array 
 func zeige_flug(km: int) -> void: vorbei = true; $Spieler.bedienbar = false; $Spieler.visible = false; $Spieler.hud.film(); get_tree().get_first_node_in_group("flugzeug").abflug(km, $Spieler.hud)
 func _figur(id: int) -> Node: return Netz.figuren.get(id)
 func zeige_hieb(id: int, dauer: float) -> void: var f := _figur(id); if f: f.schlag(dauer); Ton.ort(f, "hieb", -8.0, 0.1)
+func zeige_impuls(kennung: String, richtung: Vector3, kopf: bool) -> void:
+	var ziel := get_node_or_null("Dynamik/" + kennung) as Gegner
+	if ziel: ziel._g.impuls(richtung, kopf)
+
 func zeige_treffer(ort: Vector3, was: String) -> void:
 	_klang(ort, "treffer" if was == "koerper" else "treffer_hart", -4.0)
 	if was == "koerper": _wolke(ort, Vector3.UP, Color(0.20, 0.012, 0.01), 9, 0.9)

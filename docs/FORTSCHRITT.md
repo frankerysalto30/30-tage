@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 39 – Treffer und Fallbewegungen
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Treffer wirken aus der Einschlagrichtung. Schwerkraft und Bodenkontakt bestimmen den Sturz, Wunden bleiben erkennbar.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-30 · Codex · 38 – Blick, Haltung und Bekleidung
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Die Figuren blinzeln und verlagern ihr Gewicht. Augen und Stoffe reagieren unterschiedlich auf Licht. Der Rucksack wird nur einmal dargestellt.

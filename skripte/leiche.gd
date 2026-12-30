@@ -6,7 +6,7 @@ var _g: Gestalt
 
 func einrichten(gruppe: StringName, extra: Dictionary) -> void:
 	titel = "Taschen"; suchzeit = 0.8; geraeusch = "reissverschluss"; inhalt.assign(extra.get("inhalt", []))
-	_g = Gestalt.new(); _g.modell = Gegner.GRUPPEN[gruppe].modell; _g.variante = extra.get("variante", 0); _g.tot = true; var r: Dictionary = Gegner.RAENGE.get(extra.get("rang", &""), {})
+	_g = Gestalt.new(); _g.modell = Gegner.GRUPPEN[gruppe].modell; _g.variante = extra.get("variante", 0); _g.tot = true; _g.sturztempo = extra.get("stoss", 0.8); var r: Dictionary = Gegner.RAENGE.get(extra.get("rang", &""), {})
 	if r: _g.eigen = r.farben; _g.scale = Vector3.ONE * r.groesse; titel = r.name
 	add_child(_g)
 	collision_layer = 8; collision_mask = 0

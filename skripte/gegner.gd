@@ -414,7 +414,8 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 	aufgegeben = false
 	_gewarnt = true; _warnung = 0; for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g.gruppe == gruppe: g._warnung = 0
 	leben -= schaden; velocity += Vector3(richtung.x, 0, richtung.z).normalized() * (2.6 if nah else 1.0); _g.treffer(); _hieb = -1 if lahm > 0.3 else _hieb; _pause = maxf(_pause, lahm)
-	if leben <= 0: _stirbt(id); return
+	if leben <= 0: _stirbt(id, richtung, schaden); return
+	Netz.zeige("impuls", [str(name), richtung, kopf])
 	Netz.zeige("ruf", [str(name), 0]); argwohn = 1; _letzter = global_position - richtung * 4
 	for f in Netz.alle_figuren(): if (f.id if f is Mitspieler else 1) == id: _ziel = f; _letzter = f.global_position
 	if lahm > 1: zustand = Z.BETAEUBT; _lahm = lahm; _g.schlaeft = lahm > 3; return
@@ -431,7 +432,19 @@ func host_treffer(id: int, schaden: float, richtung: Vector3, kopf: bool, lahm: 
 func brennt(feuer: Vector3) -> void:
 	if zustand in [Z.BETAEUBT, Z.FLIEHT]: return
 	var r := global_position - feuer; r.y = 0; suche(global_position + (r if r.length() > 0.2 else Vector3.RIGHT).normalized() * 6, true)
-func _stirbt(id: int) -> void:
+func fallrichtung(stoss: Vector3) -> float:
+	var richtung := Vector3(stoss.x, 0, stoss.z)
+	if richtung.length_squared() < 0.01: richtung = global_basis.z
+	var raum := get_world_3d().direct_space_state
+	var start := global_position + Vector3.UP * 0.43
+	for winkel in [0.0, PI/3, -PI/3, PI]:
+		var weg := richtung.normalized().rotated(Vector3.UP, winkel)
+		var ende := start + weg * 1.55
+		if raum.intersect_ray(PhysicsRayQueryParameters3D.create(start, ende, 33)): continue
+		if raum.intersect_ray(PhysicsRayQueryParameters3D.create(ende, ende - Vector3.UP, 33)): return atan2(weg.x, weg.z)
+	return rotation.y
+
+func _stirbt(id: int, stoss := Vector3.ZERO, schaden := 30.0) -> void:
 	var z: RandomNumberGenerator = Netz.runde.zufall; var i := Beute.wuerfle(GRUPPEN[gruppe].beute, z); var faust_: bool = Netz.runde.get_node("Welt").regel("faust", false); if faust_: i = i.filter(func(a: StringName) -> bool: return not Beute.daten(a).has("patronen"))
 	if waffe != &"faust": i.append(waffe)
 	for a: StringName in mehr + _r.get("beute", []): i.append(a)
@@ -442,7 +455,7 @@ func _stirbt(id: int) -> void:
 	Netz.zeige("ruf", [str(name), 9])
 	if id > 0: Netz.an(id, "besiegt", [GRUPPEN[gruppe].name])
 	Netz.entferne(self)
-	Netz.erzeuge("leiche", gruppe, global_position, rotation.y, {"variante": variante, "inhalt": i, "rang": rang})
+	Netz.erzeuge("leiche", gruppe, global_position, fallrichtung(stoss), {"stoss": clampf(schaden / 45, 0.45, 2.4), "variante": variante, "inhalt": i, "rang": rang})
 	for g: Gegner in get_tree().get_nodes_in_group("gegner"): if g != self: g.hoert(global_position, 9)
 
 # ---------- Zeigen und Netz ----------

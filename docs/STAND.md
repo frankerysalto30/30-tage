@@ -3,10 +3,11 @@
 Zuletzt geändert: 30. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 38 · Blick, Haltung und Bekleidung. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 39 · Treffer und Fallbewegungen. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
+- **Treffer und Fallbewegungen** – Treffer wirken aus der Einschlagrichtung. Schwerkraft und Bodenkontakt bestimmen den Sturz, Wunden bleiben erkennbar.
 - **Blick, Haltung und Bekleidung** – Die Figuren blinzeln und verlagern ihr Gewicht. Augen und Stoffe reagieren unterschiedlich auf Licht. Der Rucksack wird nur einmal dargestellt.
 - **Wind, Raureif und die defekte Gateleuchte** – Zugluft bewegt Papier und treibt Schnee ins Terminal. Bei Kälte frieren die Fenster zu. Die defekte Leuchte schwankt nur bei abgeschaltetem ruhigem Bild.
 - **Stabilere Deckenfilter und Kontaktschatten** – Die Rasterdecke filtert jede Platte getrennt. Säulen und Band erhalten Kontaktschatten. Glanz und Schatten entfernter Leuchten werden begrenzt.

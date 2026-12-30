@@ -7,6 +7,15 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var sturz39 = load("res://skripte/gestalt.gd").new()
+	r.add_child(sturz39)
+	sturz39.impuls(Vector3.RIGHT, true)
+	ok(sturz39._seite_hieb > 0, "Richtung des Treffers")
+	sturz39.tot = true
+	sturz39.sturztempo = 1.0
+	for schritt39 in 70: sturz39._process(0.016)
+	ok(sturz39._fall == 1 and sturz39.sturztempo == 0 and sturz39._wunde.visible, "Sturz endet am Boden")
+	sturz39.queue_free()
 	var figur38 = load("res://skripte/gestalt.gd").new()
 	figur38.modell = "mensch_spieler"
 	r.add_child(figur38)

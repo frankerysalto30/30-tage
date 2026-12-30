@@ -38,6 +38,38 @@ var _schub := 0.0
 var _zuck := 0.0
 var _rueck := 0.0
 var _fall := 0.0
+var sturztempo := 0.0
+var _seite_hieb := 0.18
+var _wunde: MeshInstance3D
+var _wundstelle := Vector3.ZERO
+
+func impuls(richtung: Vector3, kopf: bool) -> void:
+	_seite_hieb = clampf(global_basis.x.dot(richtung) * 0.75, -0.65, 0.65)
+	_zuck = 1.0 if kopf else 0.83
+
+func _spur() -> void:
+	if not _wunde and (verletzt or tot):
+		_wunde = MeshInstance3D.new()
+		var stoff := StandardMaterial3D.new()
+		stoff.albedo_color = Color("581e1b")
+		stoff.roughness = 0.82
+		var fleck := SphereMesh.new()
+		fleck.radius = 0.063
+		fleck.height = 0.15
+		fleck.radial_segments = 10
+		fleck.rings = 5
+		fleck.material = stoff
+		_wunde.mesh = fleck
+		_wunde.visibility_range_end = 12
+		_wunde.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_sk.add_child(_wunde)
+		_wundstelle = Vector3(0.09 if variante%2 else -0.09, 1.37, 0.143)
+	if _wunde:
+		_wunde.visible = verletzt or tot
+		if _wunde.visible:
+			var delta: Transform3D = _g["brust"] * _ruhe[_k["brust"]].affine_inverse()
+			_wunde.transform = delta * Transform3D(Basis.IDENTITY.scaled(Vector3(0.93,1.22,0.41)), _wundstelle)
+
 var _v := Vector3.ZERO
 var _ziel := 0.0
 var _waffe: Node3D
@@ -156,7 +188,13 @@ func _process(dt: float) -> void:
 	var v := _v.length(); _ziel = move_toward(_ziel, 1.0 if zielen else 0.0, dt * 5)
 	if _schlag >= 0: _schlag += dt / _schlagdauer; if _schlag >= 1: _schlag = -1
 	_zuck = move_toward(_zuck, 0, dt * 3.5); _rueck = move_toward(_rueck, 0, dt * 7)
-	_fall = move_toward(_fall, 1.0 if tot or liegt or schlaeft else 0.0, dt * (1.9 if tot or liegt else 1.4))
+	if tot:
+		# Winkelbeschleunigung eines um den Fußpunkt kippenden Körpers.
+		sturztempo += dt * 10.2 * sin(maxf(0.23, _fall * PI / 2))
+		_fall = minf(1, _fall + dt * sturztempo / (PI / 2))
+		if _fall >= 1: sturztempo = 0
+	else:
+		_fall = move_toward(_fall, 1.0 if liegt or schlaeft else 0.0, dt * (1.9 if liegt else 1.4))
 	var schritt := lerpf(1.25, 2.3, clampf((v - 1.2) / 3.6, 0, 1)); _phase = fmod(_phase + v * dt / schritt, 1.0)
 	_pose(v, schritt)
 
@@ -173,7 +211,7 @@ func _pose(v: float, schritt: float) -> void:
 	_dreh("becken", "", Quaternion(Vector3.UP, sin(p) * 0.12 * geh) * Quaternion(Vector3.RIGHT, 0.06 * geh + 0.12 * lauf + 0.35 * ducken), bp)
 	var hieb := _hieb()
 	var beuge := 0.02 + 0.13 * _schub + 0.07 * _hinken - 0.085 * _rueck + 0.03 * sin(t * 1.6) * (1 - geh) + 0.10 * lauf + 0.10 * ducken - neigung * 0.25 + _zuck * 0.35 + hieb.y * 0.25
-	var dreh_o := _zuck * (0.18 if variante % 2 else -0.18) - sin(p) * 0.10 * geh + hieb.x * 0.5 + (0.0 if _waffe_art == &"" else -0.18)
+	var dreh_o := _zuck * _seite_hieb - sin(p) * 0.10 * geh + hieb.x * 0.5 + (0.0 if _waffe_art == &"" else -0.18)
 	_dreh("bauch", "becken", Quaternion(Vector3.FORWARD, _seite * 0.14 + 0.09 * schonung - 0.026 * gewicht) * Quaternion(Vector3.UP, dreh_o * 0.5 - sin(p) * 0.06 * geh) * Quaternion(Vector3.RIGHT, beuge * 0.5))
 	_dreh("brust", "bauch", Quaternion(Vector3.UP, dreh_o * 0.5) * Quaternion(Vector3.RIGHT, beuge * 0.5))
 	_dreh("hals", "brust", Quaternion(Vector3.UP, -dreh_o * 0.45) * Quaternion(Vector3.RIGHT, -beuge * 0.5 - neigung * 0.3 - 0.16 * ducken))
@@ -241,10 +279,11 @@ func _anwenden() -> void:
 		_reichen(Vector3(0.09, 0.67 + 0.04 * sin(verband * TAU * 3), 0.43), smoothstep(0, 0.12, verband))
 	# Umfallen: der ganze Koerper kippt nach hinten auf den Ruecken
 	if _fall > 0:
-		var f := _fall * _fall * (3 - 2 * _fall); var k := Transform3D(Basis(Vector3.UP, 0.4 * f) * Basis(Vector3.RIGHT, -PI / 2 * f), Vector3(0, 0.13 * f, 0.5 * f))
+		var f := _fall if tot else _fall * _fall * (3 - 2 * _fall); var k := Transform3D(Basis(Vector3.UP, (0.04 if tot else 0.4) * f) * Basis(Vector3.RIGHT, -PI / 2 * f), Vector3(0, 0.16 * f, (0.34 if tot else 0.5) * f))
 		for b: String in _g: _g[b] = k * _g[b]
 		if _waffe: _waffe.visible = _fall < 0.5
 	elif _waffe: _waffe.visible = true
+	if modell.begins_with("mensch_"): _spur()
 	for b: String in _g:
 		var i: int = _k[b]; var e := _sk.get_bone_parent(i)
 		var lokal: Transform3D = _g[b] if e < 0 else (_g[_sk.get_bone_name(e)] as Transform3D).affine_inverse() * _g[b]
