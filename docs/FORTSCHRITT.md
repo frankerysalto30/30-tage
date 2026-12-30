@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 44 – Der Sturm zieht auf
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Sieben Abschnitte verändern Wetter, Versorgung und Bedrohung. Die Vorhersage kündigt die nächste Gefahr an.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-30 · Codex · 43 – Absprachen und Rivalität der Gruppen
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Gruppen erinnern sich an eure Hilfe, teilen Vorräte und reagieren auf Angriffe und Waffenruhe.

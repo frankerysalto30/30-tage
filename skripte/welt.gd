@@ -62,6 +62,7 @@ func _process(dt: float) -> void:
 		elif not schnell:
 			var h: float = dt / regel("sekunden", SEKUNDEN_PRO_STUNDE)
 			if _voraus < 0.05: vergehen(h); _voraus += h
+	if raum.laeuft and not raum.vorbei and not schnell: _warnung()
 	_stimmung(dt); _wetter(dt); _licht_takt -= dt
 	if _licht_takt <= 0: _licht_takt = 0.2; licht(); _zeige_frost()
 @rpc("authority", "unreliable_ordered") func _zeit(s: float, schnell_: bool) -> void:
@@ -141,22 +142,27 @@ func lage_bei(h: float) -> int:
 	if tag_nr <= 1: return 0
 	var block := floori((h - 7) / 6)
 	var art := posmod(hash(str(front, "/", block)), 6)
+	var stufe := abschnitt(tag_nr, Netz.tage)
+	if stufe == 0 and art in [3, 5]: return 2
+	if stufe == 4 and zeit >= 19: return 4
+	if stufe == 5 and (zeit < 7 or zeit >= 19): return 3
+	if stufe >= 3 and art == 1: return 5
 	return 2 if art == 1 and (zeit < 6 or zeit >= 18) else art
 
 func eis() -> bool:
 	return lage_bei(stunde) == 4 and not _ereignis(&"boee") and not _ereignis(&"polarlicht")
 
-const ABSCHNITTE := ["Zuflucht", "Versorgungsflüge", "Revierkämpfe", "Versorgungsengpass", "Belagerung", "Sturmschäden", "Startvorbereitung"]
-const RAT := ["Sucht Wärme und einen geschützten Schlafplatz.", "Tagsüber landen mehr Abwürfe auf dem Vorfeld.", "Die Gruppen schicken bewaffnete Trupps.", "Weniger Nachschub. Prüft eure Vorräte.", "Verstärkt Türen und haltet einen zweiten Weg frei.", "Kontrolliert Barrikaden nach der Nacht.", "Bringt die Teile in den Hangar und prüft die Reichweite."]
+const ABSCHNITTE := ["Zuflucht", "Versorgungsflüge", "Revierkämpfe", "Versorgungsengpass", "Belagerung", "Sturmschäden", "Auge des Sturms"]
+const RAT := ["Sucht Wärme und einen geschützten Schlafplatz.", "Tagsüber landen mehr Abwürfe auf dem Vorfeld.", "Die Gruppen schicken bewaffnete Trupps.", "Weniger Nachschub. Prüft eure Vorräte.", "Verstärkt Türen und haltet einen zweiten Weg frei.", "Kontrolliert Barrikaden nach der Nacht.", "Startfenster von 8 bis 16 Uhr. Prüft die Reichweite."]
 static func abschnitt(n: int, dauer: int) -> int:
 	var d := 1 + roundi(29.0 * (n - 1) / maxi(1, dauer - 1))
 	var phase := 0
-	for grenze in [4, 8, 13, 18, 23, 28]:
+	for grenze in [6, 11, 16, 21, 26, 30]:
 		if d >= grenze: phase += 1
 	return phase
 func phase() -> int: return abschnitt(tag(), Netz.tage)
 func bericht() -> String:
-	var dann := floorf((stunde - 7) / 6) * 6 + 13
+	var dann := wechsel()
 	var jetzt: String = HIMMEL[lage_bei(stunde)]
 	if _ereignis(&"boee"): jetzt = "Sturmböen"
 	elif _ereignis(&"polarlicht"): jetzt = "Polarlicht"
@@ -167,7 +173,9 @@ func sturm() -> float:
 	if _ereignis(&"polarlicht"): return 0.2
 	if tag() != fenster_tag():
 		var seit := fposmod(stunde - 7, 6)
-		return lerpf(WIND[lage_bei(stunde - seit - 0.01)], WIND[lage_bei(stunde)], smoothstep(0, 0.4, seit))
+		var staerke := lerpf(WIND[lage_bei(stunde - seit - 0.01)], WIND[lage_bei(stunde)], smoothstep(0, 0.4, seit))
+		var vorlauf := smoothstep(5.1, 6, seit)
+		return lerpf(staerke, maxf(staerke, WIND[lage_bei(stunde - seit + 6.01)]), vorlauf * 0.22)
 	return 1.0 - smoothstep(7.3, 8.2, uhr()) * (1.0 - smoothstep(15.4, 16.2, uhr())) if uhr() >= 7.0 else 1.0
 ## Verpasst: Die Rueckseite kommt, und in ein paar Tagen dreht das Auge noch einmal vorbei
 func _verpasst() -> void:
@@ -393,3 +401,23 @@ func licht() -> void:
 		var f: Color = m.get_meta("farbe"); var a := lerpf(0.10, 1.0, t); m.albedo_color = Color(f.r * a, f.g * a, f.b * a, f.a); g.amount_ratio = clampf(st, 0.12, 1.0)
 	var wehe := load("res://materialien/schnee_draussen.tres") as ShaderMaterial
 	wehe.set_shader_parameter("leuchten", 0.42 * k * (1.0 - 0.8 * klar)); wehe.set_shader_parameter("wind", clampf(st, 0.12, 1.4)); wehe.set_shader_parameter("tag", k)
+
+var _gewarnt := -1.0
+
+func wechsel() -> float:
+	var dann := floorf((stunde - 7) / 6) * 6 + 13
+	if tag() == fenster_tag():
+		if uhr() >= 7 and uhr() < 8: return floorf(stunde / 24) * 24 + 8
+		if auge(): return floorf(stunde / 24) * 24 + 16
+	return dann
+
+func _warnung() -> void:
+	var dann := wechsel()
+	if dann == _gewarnt or dann - stunde > 1.0: return
+	var naechste := lage_bei(dann)
+	if not auge() and (naechste < 3 or naechste == lage_bei(stunde)): return
+	_gewarnt = dann
+	var sp = get_parent().get_node("Spieler")
+	sp.ton("funk", -17)
+	var rat: String = ["", "", "", "Sucht einen windgeschützten Rückweg.", "Die Tore frieren zu.", "Legt Brennstoff bereit."][naechste]
+	sp.meldung("Marit · Startfenster schließt um 16 Uhr." if auge() else "Marit · %s ab %02d Uhr. %s" % [HIMMEL[naechste], int(dann) % 24, rat])

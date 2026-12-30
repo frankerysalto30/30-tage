@@ -7,6 +7,9 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	for t44 in range(1, 31):
+		ok(w.abschnitt(t44, 30) == (6 if t44 == 30 else floori((t44-1)/5.0)), "Sturmphase an Tag %d" % t44)
+	ok(w.wechsel() > w.stunde and w.wechsel() <= w.stunde + 6, "Wettervorlauf")
 	var pakt43 = r.get_node("Abkommen")
 	pakt43.helfen(&"arbeiter", true)
 	var vertrag43 = pakt43.merken()
@@ -125,8 +128,8 @@ func _initialize() -> void:
 	ok(is_equal_approx(sp.zustand.lampe, 77.0), "Powerbank liefert Restladung")
 	sp.zustand.lampe = 100
 	var tageplan = []
-	for tag_nr in [1, 4, 8, 13, 18, 23, 28, 30]: tageplan.append(w.abschnitt(tag_nr, 30))
-	ok(tageplan == [0, 1, 2, 3, 4, 5, 6, 6] and w.abschnitt(5, 5) == 6, "Sieben Phasen und kurze Runden")
+	for tag_nr in [1, 6, 11, 16, 21, 26, 29, 30]: tageplan.append(w.abschnitt(tag_nr, 30))
+	ok(tageplan == [0, 1, 2, 3, 4, 5, 5, 6] and w.abschnitt(5, 5) == 6, "Sieben Phasen und kurze Runden")
 	ok(r.zeitplan().has("besuch") and r.zeitplan().has("abwurf"), "Überfall und Abwurf im Zeitplan")
 	ok(w.ort(Vector3(4, -3.35, -31))[0] == "Tiefgarage P2" and w.ort(Vector3(4, -3.35, -17))[0] == "Wartungstunnel", "Neue Kellerbereiche")
 	ok(r.get_node("Nebenbereiche/apotheke").inhalt.has(&"antibiotika") and r.get_node("Nebenbereiche/tresor").schloss == &"karte", "Spezialbeute und Zugangskarte")
