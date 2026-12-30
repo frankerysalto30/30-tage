@@ -3,11 +3,12 @@
 Zuletzt geändert: 30. Dezember 2026, von Codex. **Diese Datei am Ende jeder Sitzung aktualisieren.**
 
 ## Kurz
-- **Stand auf main:** Entwicklungsstand 48 · Innenräume des Terminals. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
+- **Stand auf main:** Entwicklungsstand 49 · Hangar und Frachthalle. Ausgelieferte Version siehe GitHub Releases nach erfolgreichem Windows-Bau.
 - Die Änderungen aus dem alten Zweig `version-9` sind eingearbeitet. Den Zweig nicht nochmals einspielen.
 
 ## Was im Spiel ist
 
+- **Flugvorbereitung im Hangar** – Die [Wartungstafel](bilder/v49_wartung.jpg) am Schreibtisch zeigt eingebaute Teile, Kanister, Reichweite mit aktuellem Gepäck und das Zeitfenster des nächsten oder laufenden Sturmauges. [Hangar H2](bilder/v49_hangar.jpg) hat eine markierte Stellfläche und eine neu lackierte Maschine. In der [Frachthalle](bilder/v49_frachthalle.jpg) sind die Regale von A 01 bis C 04 beschriftet.
 - **Innenräume des Terminals** – Sieben nummerierte Check-in-Schalter, neue Sitzpolster, farbig eingelassene Haltelinien, eine Lounge mit Bar und ein Bistro mit Kupferleuchten. Bei Stromausfall erlöschen die elektronischen Anzeigen. Vergleiche für [Check-in](bilder/v48_checkin.jpg), [Gates](bilder/v48_gates.jpg), [Lounge](bilder/v48_lounge.jpg) und [Bistro](bilder/v48_bistro.jpg).
 - **Vorfeld und Handbewegungen** – Bei aufklarendem Wetter werden die Berge hinter der Piste sichtbar. Die Maschine vor dem Terminal trägt ein eigenes Bergmotiv. Vor dem Greifen sinken schwere Lasten aus dem Blickfeld. Die linke Hand löst sich vom Schaft und öffnet beim Trinken die Flasche. [Vorfeld im Vergleich](bilder/v47_vorfeld.jpg) und [Handbewegungen](bilder/v47_haende.jpg).
 - **Griffe und Licht im Terminal** – Finger schließen sich passend um Dosen, Flaschen und flache Etuis. Die zweite Hand stützt Langwaffen und trägt schwere Gegenstände mit. In der Gepäckhalle spiegeln sich die Fenster im Schmelzwasser. Das Fjordpanorama über der Ausgabe reagiert auf die Stromversorgung. Vergleich mit V45 für [Hände](bilder/v46_griffe.jpg) und [Gepäckhalle](bilder/v46_halle.jpg).

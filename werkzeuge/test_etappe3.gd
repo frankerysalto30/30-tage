@@ -65,10 +65,25 @@ func _initialize() -> void:
 		if seed_ < 4: print("        %d Tage: braucht %d Kanister, %d versteckt, Tankwagen gibt %d" % [tage, fl.bedarf(), z.kanister, tank])
 	ok(true, "Alle Flugzeugteile liegen in jeder Runde bereit")
 	sp = await neu(3); r = current_scene; w = sp.welt; ruhe(); w.set_process(false); var f: Node = get_nodes_in_group("flugzeug")[0]
+	var hallen49 = r.get_node("Ankunft/Innenraum/Werkhallen")
+	hallen49._aktualisieren()
+	ok(hallen49.reihen.map(func(l): return l.text) == ["A","B","C"], "Drei Regalreihen gekennzeichnet")
+	ok(hallen49.felder.size() == 4 and hallen49.felder.values().all(func(l): return l.text == "FEHLT"), "Wartungstafel vor dem Einbau")
+	f.position.y = 0.3
+	hallen49._process(0.01)
+	ok(not hallen49.schatten.visible, "Kein mitfliegender Bodenschatten")
+	f.position.y = 0.0
+	hallen49._process(0.01)
+	ok(hallen49.schatten.visible, "Schatten am Boden sichtbar")
 	var ta: Node = r.get_node("Vorfeld/Tankwagen"); ta.benutzen(sp); ok(sp.inventar.hat(&"kanister") and ta.hinweis(sp).begins_with("!"), "Tankwagen gibt einen Kanister, dann friert er zu"); w.stunde += 24; ok(not ta.hinweis(sp).begins_with("!"), "Am naechsten Tag wieder"); w.stunde -= 24
 	await schau(sp, Vector3(-39.5, 0.05, -28.6), Vector3(-39.5, 1.6, -31)); ok(sp._ziel == f, "Flugzeug im Blick"); await bild("flugzeug"); f.benutzen(sp); ok(f.kanister == 1 and not sp.inventar.hat(&"kanister"), "Getankt: Reichweite %d km" % f.reichweite())
+	hallen49._aktualisieren()
+	ok(hallen49.reichweite.text.contains("1     /     %d VON" % f.reichweite()), "Tafel zeigt Tankfüllung und Reichweite")
 	for a: StringName in f.TEILE: sp.inventar.hinzu(a); f.benutzen(sp)
 	ok(f._fehlt().is_empty(), "Alle Teile eingebaut"); f.kanister = 3; ok(f.reichweite() >= 420, "Mit leerem Rucksack reicht es (%d km)" % f.reichweite()); for i in 7: sp.inventar.hinzu(&"jacke")
+	hallen49._aktualisieren()
+	ok(hallen49.felder.values().all(func(l): return l.text == "EINGEBAUT"), "Wartungstafel nach Einbau")
+	ok(hallen49.reichweite.text.contains("%d VON" % f.reichweite()) and hallen49.reichweite.modulate.is_equal_approx(hallen49.GELB), "Tafel meldet knappe Reichweite unter Last")
 	ok(f.reichweite() < 420, "Mit vollem Rucksack nicht (%d km)" % f.reichweite()); sp.inventar.leeren(); ok(f.zweit(sp).begins_with("!"), "Im Sturm kein Start"); n.bitte(f, "start"); ok(not r.vorbei, "Auch der Host laesst es nicht zu")
 	# Auge des Sturms verpassen, dann erwischen
 	w.stunde = 24.0 * 2 + 12; w.licht(); ok(w.auge() and w.sturm() < 0.05 and w.tag() == 3, "Tag 3, 12 Uhr: Auge des Sturms"); await bild("auge"); var warm_: float = w.draussen()

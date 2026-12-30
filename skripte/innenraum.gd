@@ -17,6 +17,9 @@ func _ready() -> void:
 	_gates()
 	_salon()
 	_bistro()
+	var hallen := preload("res://skripte/werkhallen.gd").new()
+	hallen.name = "Werkhallen"
+	add_child(hallen)
 
 func _holz(farbe: Color, h := 1.0, b := 0.079, mitte := false) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()

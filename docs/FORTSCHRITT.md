@@ -14,6 +14,12 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 49 – Hangar und Frachthalle
+
+- Neue Böden, Lichtleisten, Torlackierung und Markierungen in [Hangar H2](bilder/v49_hangar.jpg). Die Zweimotorige hat eine eigene Lackierung und Schatten, die beim Abheben verschwinden. Die [Frachthalle](bilder/v49_frachthalle.jpg) hat gekennzeichnete Regale und beleuchtete Gänge.
+- Die [Wartungstafel](bilder/v49_wartung.jpg) am Schreibtisch zeigt, welche Teile fehlen, wie weit der Sprit mit dem aktuellen Gepäck reicht und wann das Sturmauge kommt. Die Startbedingungen bleiben unverändert.
+- Alle zwölf Prüfprogramme mit Godot 4.7.2 bestanden. Etappe 3 prüft zusätzlich Regalreihen, Schatten, Tankfüllung, Einbau und Reichweite unter Last. Bilder unter Linux ohne dynamische Schatten im Kompatibilitätsmodus geprüft. Kein manueller Windows-Test.
+
 ## 2026-12-30 · Codex · 48 – Innenräume des Terminals
 
 - Die Grafiküberarbeitung umfasst [Check-in](bilder/v48_checkin.jpg), [Gates](bilder/v48_gates.jpg), [Lounge](bilder/v48_lounge.jpg) und [Bistro](bilder/v48_bistro.jpg). Schalter, Sitzmöbel, Säulen und Bodenbeläge unterscheiden die Bereiche. Neue Leuchten und Anzeigetafeln reagieren auf die Stromversorgung.
