@@ -56,6 +56,9 @@ func _ready() -> void:
 	var ankunft := preload("res://skripte/ankunft.gd").new()
 	ankunft.name = "Ankunft"
 	add_child(ankunft)
+	var zug := preload("res://skripte/zugluft.gd").new()
+	zug.name = "Zugluft"
+	add_child(zug)
 	var elin := preload("res://skripte/elin.gd").new()
 	elin.name = "Elin"
 	elin.position = Vector3(28.7, 0, -6.4)

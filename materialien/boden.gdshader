@@ -6,6 +6,7 @@ uniform sampler2D orm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rauschen : filter_linear_mipmap, repeat_enable;
 uniform sampler2D schnee : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 loch = vec3(4.0, 0.0, -9.0);
+uniform float verwehung = 0.0;
 varying vec3 welt;
 void vertex() { welt = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
@@ -15,7 +16,7 @@ void fragment() {
 	vec3 o = texture(orm, uv).rgb;
 	float d = length((welt.xz - loch.xz) * vec2(0.8, 1.0));
 	float fenster = (1.0 - smoothstep(0.0, 4.5, welt.z + 9.0));
-	float sn = smoothstep(0.42, 0.62, r.r * 0.55 + fein * 0.35 + (1.0 - smoothstep(0.8, 6.0, d)) * 0.55 + fenster * 0.22 - 0.18);
+	float sn = smoothstep(0.42, 0.62, r.r * 0.55 + fein * 0.35 + (1.0 - smoothstep(0.8, 6.0, d)) * (0.55 + verwehung) + fenster * 0.22 - 0.18);
 	float nass = smoothstep(0.50, 0.62, r.g * 0.8 + fenster * 0.2 + (1.0 - smoothstep(2.0, 9.0, d)) * 0.18);
 	float dreck = smoothstep(0.45, 0.75, r.r);
 	vec3 c = texture(farbe, uv).rgb;

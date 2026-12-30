@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 37 – Wind, Raureif und die defekte Gateleuchte
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Zugluft bewegt Papier und treibt Schnee ins Terminal. Bei Kälte frieren die Fenster zu. Die defekte Leuchte schwankt nur bei abgeschaltetem ruhigem Bild.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-30 · Codex · 36 – Stabilere Deckenfilter und Kontaktschatten
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Die Rasterdecke filtert jede Platte getrennt. Säulen und Band erhalten Kontaktschatten. Glanz und Schatten entfernter Leuchten werden begrenzt.

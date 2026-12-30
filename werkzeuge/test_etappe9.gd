@@ -7,6 +7,12 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var zug37 = r.get_node("Zugluft")
+	ok(zug37.scheiben.size() >= 8 and zug37.defekt != null, "Scheiben und defekte Leuchte an den Gates")
+	w.dicht = true
+	zug37._klima()
+	ok(zug37.wind == 0, "Kein Papierflug bei vernagelter Scheibe")
+	w.dicht = false
 	var decke36 = load("res://materialien/decke.gdshader")
 	ok(decke36.code.contains("textureGrad") and load("res://materialien/boden.gdshader").code.contains("kontakt"), "Texturfilter und Kontaktschatten")
 	var pack34 = sp.hud._rucksack
