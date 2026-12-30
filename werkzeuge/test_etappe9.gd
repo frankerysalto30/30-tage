@@ -7,6 +7,15 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var figur38 = load("res://skripte/gestalt.gd").new()
+	figur38.modell = "mensch_spieler"
+	r.add_child(figur38)
+	ok(figur38.augen.size() == 2 and not figur38.gepaeckstellen.is_empty() and not figur38.haelt_gepaeck, "Gesicht und integrierter Rucksack")
+	figur38.gepaeck(true)
+	figur38.schlaeft = true
+	figur38._blinzeln(1)
+	ok(figur38.lid == 1 and figur38.haelt_gepaeck, "Augen im Schlaf geschlossen")
+	figur38.queue_free()
 	var zug37 = r.get_node("Zugluft")
 	ok(zug37.scheiben.size() >= 8 and zug37.defekt != null, "Scheiben und defekte Leuchte an den Gates")
 	w.dicht = true

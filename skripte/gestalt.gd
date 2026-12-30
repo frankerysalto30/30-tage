@@ -50,6 +50,7 @@ func _ready() -> void:
 	m.rotation.y = PI; add_child(m)
 	_sk = m.find_children("*", "Skeleton3D", true, false)[0]
 	faerbe(_sk, modell, variante, eigen)
+	if modell.begins_with("mensch_"): _details()
 	for i in _sk.get_bone_count(): _k[_sk.get_bone_name(i)] = i; _ruhe.append(_sk.get_bone_global_rest(i))
 	for s: String in ["L", "R"]: greifen(_sk, _k, _ruhe, s, 1.0)
 
@@ -59,7 +60,16 @@ static func faerbe(sk: Skeleton3D, modell_: String, variante_: int, eigen_ := {}
 		for i in mi.mesh.get_surface_count():
 			var a := mi.mesh.surface_get_material(i) as StandardMaterial3D
 			var n := a.resource_path.get_file().get_basename()
-			if f.has(n): var b: StandardMaterial3D = a.duplicate(); b.albedo_color = f[n]; mi.set_surface_override_material(i, b)
+			if f.has(n):
+				var b: StandardMaterial3D = a.duplicate()
+				b.albedo_color = f[n]
+				if n == "haut": b.roughness = 0.78
+				if n in ["jacke","weste","hose","tuch"]:
+					b.roughness = 0.91
+					b.rim_enabled = true
+					b.rim = 0.13
+					b.rim_tint = 0.72
+				mi.set_surface_override_material(i, b)
 
 ## Finger zur Faust schliessen (staerke 0..1)
 static func greifen(sk: Skeleton3D, k: Dictionary, ruhe: Array[Transform3D], s: String, staerke: float, abzug := false) -> void:
@@ -153,18 +163,21 @@ func _process(dt: float) -> void:
 func _pose(v: float, schritt: float) -> void:
 	var t := Time.get_ticks_msec() / 1000.0 + variante * 1.7
 	var geh := clampf(v / 1.2, 0, 1); var lauf := clampf((v - 2.2) / 2.4, 0, 1); var p := _phase * TAU
+	if not augen.is_empty(): _blinzeln(t)
+	var ruhe := (1.0 - geh) * (1.0 - _ziel) * (1.0 - _fall)
+	var gewicht := sin(t * 0.92) * ruhe
 	var schonung := _hinken * geh * maxf(0.0, sin(p))
 	var becken_y := 0.02 + 0.046 * schonung + 0.04 * _zuck + 0.30 * ducken + 0.035 * lauf - absf(sin(p)) * 0.028 * geh * (1 + lauf)
 	var vor := _v / maxf(v, 0.01)
-	var bp := _ruhe[_k["becken"]].origin + Vector3(sin(p) * 0.015 * geh + 0.026 * schonung, -becken_y, -0.10 * ducken)
+	var bp := _ruhe[_k["becken"]].origin + Vector3(sin(p) * 0.015 * geh + 0.026 * schonung + 0.016 * gewicht, -becken_y, -0.10 * ducken)
 	_dreh("becken", "", Quaternion(Vector3.UP, sin(p) * 0.12 * geh) * Quaternion(Vector3.RIGHT, 0.06 * geh + 0.12 * lauf + 0.35 * ducken), bp)
 	var hieb := _hieb()
 	var beuge := 0.02 + 0.13 * _schub + 0.07 * _hinken - 0.085 * _rueck + 0.03 * sin(t * 1.6) * (1 - geh) + 0.10 * lauf + 0.10 * ducken - neigung * 0.25 + _zuck * 0.35 + hieb.y * 0.25
 	var dreh_o := _zuck * (0.18 if variante % 2 else -0.18) - sin(p) * 0.10 * geh + hieb.x * 0.5 + (0.0 if _waffe_art == &"" else -0.18)
-	_dreh("bauch", "becken", Quaternion(Vector3.FORWARD, _seite * 0.14 + 0.09 * schonung) * Quaternion(Vector3.UP, dreh_o * 0.5 - sin(p) * 0.06 * geh) * Quaternion(Vector3.RIGHT, beuge * 0.5))
+	_dreh("bauch", "becken", Quaternion(Vector3.FORWARD, _seite * 0.14 + 0.09 * schonung - 0.026 * gewicht) * Quaternion(Vector3.UP, dreh_o * 0.5 - sin(p) * 0.06 * geh) * Quaternion(Vector3.RIGHT, beuge * 0.5))
 	_dreh("brust", "bauch", Quaternion(Vector3.UP, dreh_o * 0.5) * Quaternion(Vector3.RIGHT, beuge * 0.5))
 	_dreh("hals", "brust", Quaternion(Vector3.UP, -dreh_o * 0.45) * Quaternion(Vector3.RIGHT, -beuge * 0.5 - neigung * 0.3 - 0.16 * ducken))
-	_dreh("kopf", "hals", Quaternion(Vector3.UP, -dreh_o * 0.45 + sin(t * 0.5) * 0.10 * (1 - geh) * (1 - _ziel)) * Quaternion(Vector3.RIGHT, -beuge * 0.4 - neigung * 0.35 - 0.16 * ducken))
+	_dreh("kopf", "hals", Quaternion(Vector3.UP, -dreh_o * 0.45 + sin(t * 0.66) * 0.09 * ruhe + smoothstep(0.73, 1, sin(t * 0.81)) * 0.19 * ruhe) * Quaternion(Vector3.RIGHT, -beuge * 0.4 - neigung * 0.35 - 0.16 * ducken))
 	for s: String in ["L", "R"]:
 		var vz := 1.0 if s == "L" else -1.0; var ph := p + (0.0 if s == "L" else PI)
 		var weite := schritt * 0.27 * geh; var heb := (1.0 - (0.45 * _hinken if s == "R" else 0.0)) * maxf(0, cos(ph)) * lerpf(0.09, 0.20, lauf) * geh
@@ -232,8 +245,6 @@ func _anwenden() -> void:
 		for b: String in _g: _g[b] = k * _g[b]
 		if _waffe: _waffe.visible = _fall < 0.5
 	elif _waffe: _waffe.visible = true
-	if tasche and tasche.visible:
-		tasche.transform = Transform3D(_delta("brust"), _g["brust"].origin) * Transform3D(Basis(Vector3.UP, PI), Vector3(0, -0.09, -0.21))
 	for b: String in _g:
 		var i: int = _k[b]; var e := _sk.get_bone_parent(i)
 		var lokal: Transform3D = _g[b] if e < 0 else (_g[_sk.get_bone_name(e)] as Transform3D).affine_inverse() * _g[b]
@@ -241,12 +252,49 @@ func _anwenden() -> void:
 		if e < 0: _sk.set_bone_pose_position(i, lokal.origin)
 
 var verband := 0.0
-var tasche: Node3D
+var gepaeckstellen: Array = []
+var augen: Array[ShaderMaterial] = []
+var lid := -1.0
+var haelt_gepaeck := true
+
 func gepaeck(an: bool) -> void:
-	if an and not tasche:
-		tasche = Beute.modell(&"rucksack")
-		_sk.add_child(tasche)
-	if tasche: tasche.visible = an
+	if haelt_gepaeck == an: return
+	haelt_gepaeck = an
+	for teil in gepaeckstellen:
+		teil[0].set_surface_override_material(teil[1], null if an else teil[2])
+
+func _details() -> void:
+	for mi: MeshInstance3D in _sk.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if not a: continue
+			var art := a.resource_path.get_file().get_basename()
+			if art == "rucksack":
+				var aus := StandardMaterial3D.new()
+				aus.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				aus.albedo_color = Color.TRANSPARENT
+				gepaeckstellen.append([mi, i, aus])
+			if art in ["iris", "augapfel"]:
+				var m := ShaderMaterial.new()
+				m.shader = preload("res://materialien/blick.gdshader")
+				m.set_shader_parameter("haut", HAUT[variante % HAUT.size()])
+				m.set_shader_parameter("iris", 1.0 if art == "iris" else 0.0)
+				var farbe: Color = [Color("493329"), Color("314847"), Color("493e2b")][variante % 3] if art == "iris" else Color("cdc7bd")
+				m.set_shader_parameter("farbe", farbe)
+				mi.set_surface_override_material(i,m)
+				augen.append(m)
+	if modell == "mensch_spieler": gepaeck(false)
+
+func _blinzeln(t: float) -> void:
+	var u := fmod(t + abs(variante) * 1.31, 3.8 + (variante % 4) * 0.51)
+	var neu := 1.0 if tot or schlaeft else smoothstep(0,0.07,u) * (1 - smoothstep(0.09,0.22,u))
+	if is_equal_approx(neu, lid): return
+	lid = neu
+	for m in augen:
+		m.set_shader_parameter("lid", lid)
+		if lid > 0 and lid < 1 and _g.has("kopf"):
+			var inv: Transform3D = _ruhe[_k["kopf"]] * _g["kopf"].affine_inverse()
+			m.set_shader_parameter("ebene", Vector4(inv.basis.x.y,inv.basis.y.y,inv.basis.z.y,inv.origin.y))
 
 func _reichen(ziel: Vector3, gewicht: float) -> void:
 	var start: Vector3 = _g["hand.L"].origin
