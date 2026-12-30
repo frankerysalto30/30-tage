@@ -7,6 +7,26 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	var innen48 = r.get_node("Ankunft/Innenraum")
+	var bank48 = r.get_node("Gates/Sitzreihe")
+	var schatten48 := false
+	var polster48 := false
+	for teil48 in bank48.get_children():
+		if not teil48 is MeshInstance3D: continue
+		var material48 = teil48.get_active_material(0)
+		if teil48.mesh is PlaneMesh:
+			schatten48 = material48 is ShaderMaterial and material48.shader == preload("res://materialien/standschatten.gdshader")
+		if teil48.mesh is ArrayMesh:
+			polster48 = material48 is ShaderMaterial and material48.shader == preload("res://materialien/sitzstoff.gdshader")
+	ok(polster48 and schatten48, "Sitzbezug und Bodenschatten bleiben getrennt")
+	var strom48 = w.strom
+	for an48 in [false,true]:
+		w.strom = an48
+		w.licht()
+		ok(innen48.tafeln.size() == 16 and innen48.tafeln.all(func(l): return l.visible == an48), "Schalter und Gates folgen Stromversorgung %s" % an48)
+		ok(innen48.pendel.size() == 10 and innen48.pendel.all(func(m): return m.visible == an48), "Leuchten in Bistro und Lounge folgen Stromversorgung %s" % an48)
+	w.strom = strom48
+	w.licht()
 	var h46 = load("res://skripte/haende.gd").new()
 	sp.kamera.add_child(h46)
 	var knochen46 = func(b): return h46._sk.get_bone_global_pose(h46._k[b]).origin

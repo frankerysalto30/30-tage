@@ -32,6 +32,20 @@ void fragment() {
 	float abrieb = smoothstep(0.17, 0.56, fein + 0.22*r.r);
 	c *= mix(1.0, 0.42+0.58*smoothstep(-0.04, 0.34, rand), halle);
 	c = mix(c, vec3(0.68,0.34,0.055), max(linie,strich)*abrieb*halle);
+	// Steinintarsien und abgetretene Haltelinien vor den Schaltern.
+	vec2 pos = welt.xz;
+	vec2 pixel = max(fwidth(pos),vec2(0.001));
+	float schalter = 1.-smoothstep(9.49,9.52,abs(pos.x+4.5));
+	float vorplatz = schalter*(1.-smoothstep(2.03,2.06,abs(pos.y-28.68)));
+	float spur = abs(fract((pos.x+4.5)/2.7+0.5)-0.5)*2.7;
+	float gelb = 1.-smoothstep(0.034,0.034+pixel.y,abs(pos.y-26.85));
+	gelb *= 1.-smoothstep(0.79,0.805+pixel.x,spur);
+	float gate = abs(abs(pos.x-27.)-5.5);
+	float insel = (1.-smoothstep(2.32,2.35,gate))*(1.-smoothstep(1.91,1.94,abs(pos.y+7.)));
+	float linse = 1.-smoothstep(0.03,0.03+pixel.y,abs(pos.y+5.23));
+	c *= mix(vec3(1.),vec3(0.33,0.39,0.45),halle*max(vorplatz,insel));
+	c = mix(c,vec3(0.83,0.46,0.113),vorplatz*gelb*abrieb*halle);
+	c = mix(c,vec3(0.14,0.54,0.51),insel*linse*abrieb*halle);
 	// Lokale Kontaktverschattung am Fuß der vier Säulen und des Bandes.
 	vec2 pfosten = abs(vec2(abs(welt.x)-8.5, abs(welt.z+0.3)-4.9)) - vec2(0.37);
 	float fuss = length(max(pfosten,vec2(0.0)));

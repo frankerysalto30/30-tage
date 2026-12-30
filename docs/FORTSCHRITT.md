@@ -14,6 +14,12 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 48 – Innenräume des Terminals
+
+- Die Grafiküberarbeitung umfasst [Check-in](bilder/v48_checkin.jpg), [Gates](bilder/v48_gates.jpg), [Lounge](bilder/v48_lounge.jpg) und [Bistro](bilder/v48_bistro.jpg). Schalter, Sitzmöbel, Säulen und Bodenbeläge unterscheiden die Bereiche. Neue Leuchten und Anzeigetafeln reagieren auf die Stromversorgung.
+- Im ersten Bildvergleich hatte der Sitzstoff die Schatten unter den Bänken überdeckt. Die Materialauswahl beschränkt sich nun auf importierte Modelle. Etappe 9 prüft diese Trennung und die Stromzustände von 16 Anzeigen und zehn Pendelleuchten.
+- Ein direkter Vorabtest ohne den Projektstarter schlug bei Sprung und Inventar fehl. Der separate Wiederholungslauf und alle zwölf Prüfprogramme mit dem Projektskript bestanden unter Godot 4.7.2. Bildkontrolle unter Linux im Kompatibilitätsmodus ohne dynamische Schatten. Kein manueller Windows-Test.
+
 ## 2026-12-30 · Codex · 47 – Vorfeld und Handbewegungen
 
 - Fortsetzung der Grafik- und Handüberarbeitung. Auf dem [Vorfeld](bilder/v47_vorfeld.jpg) erscheinen Wolken und verschneite Berge, deren Sichtbarkeit sich mit dem Sturm ändert. Neue Lackierung und weiche Schatten für die Passagiermaschine.

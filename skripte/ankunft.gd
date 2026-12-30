@@ -7,7 +7,7 @@ var status: Array[Label3D] = []
 var strom := true
 var takt := 0.0
 
-func platte(eltern: Node3D, p: Vector3, mass: Vector3, farbe: Color, leucht := 0.0) -> void:
+func platte(eltern: Node3D, p: Vector3, mass: Vector3, farbe: Color, leucht := 0.0) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = mass
@@ -24,6 +24,7 @@ func platte(eltern: Node3D, p: Vector3, mass: Vector3, farbe: Color, leucht := 0
 	m.position = p
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	eltern.add_child(m)
+	return m
 
 func schrift(eltern: Node3D, t: String, p: Vector3, groesse: float, farbe: Color) -> Label3D:
 	var l := Label3D.new()
@@ -39,6 +40,9 @@ func schrift(eltern: Node3D, t: String, p: Vector3, groesse: float, farbe: Color
 	return l
 
 func _ready() -> void:
+	var innen := preload("res://skripte/innenraum.gd").new()
+	innen.name = "Innenraum"
+	add_child(innen)
 	_vorfeld()
 	_wandbelag()
 	_ostwand()
