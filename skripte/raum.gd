@@ -66,6 +66,9 @@ func _ready() -> void:
 	var anbau := preload("res://skripte/nebenbereiche.gd").new()
 	anbau.name = "Nebenbereiche"
 	add_child(anbau)
+	var flucht := preload("res://skripte/evakuierung.gd").new()
+	flucht.name = "Evakuierung"
+	add_child(flucht)
 	if startwert == 0: zufall.randomize()
 	else: zufall.seed = startwert
 	var d := Node3D.new(); d.name = "Dynamik"; add_child(d)

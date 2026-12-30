@@ -7,6 +7,7 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	ok(r.has_node("Evakuierung/Linie7") and r.has_node("Evakuierung/Vorratfracht"), "Linie 7 und durchsuchbares Wrack")
 	var sturz39 = load("res://skripte/gestalt.gd").new()
 	r.add_child(sturz39)
 	sturz39.impuls(Vector3.RIGHT, true)

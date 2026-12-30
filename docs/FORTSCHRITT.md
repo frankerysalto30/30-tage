@@ -14,6 +14,11 @@ Neueste Einträge oben. Jede KI trägt am Ende ihrer Sitzung etwas ein. Frühere
 
 ---
 
+## 2026-12-30 · Codex · 40 – Spuren der Evakuierung
+- Auftrag war die schrittweise Weiterentwicklung auf main.
+- Notlager, gesicherte Wache, Flugzeugwrack und Fahrzeugkolonne mit einem zurückgelassenen Bus erzählen von der Evakuierung.
+- Geprüft mit Godot 4.7.2 unter Linux, alle zwölf Prüfprogramme einschließlich Koop. Praxisprüfung auf zwei Windows-PCs bleibt offen.
+
 ## 2026-12-30 · Codex · 39 – Treffer und Fallbewegungen
 - Auftrag war die schrittweise Weiterentwicklung auf main.
 - Treffer wirken aus der Einschlagrichtung. Schwerkraft und Bodenkontakt bestimmen den Sturz, Wunden bleiben erkennbar.

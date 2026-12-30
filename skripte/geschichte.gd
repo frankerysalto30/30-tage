@@ -4,6 +4,10 @@ extends RefCounted
 
 ## Kennung -> [Titel, Text]
 const NOTIZEN := {
+	"bett": ["Wäschestift auf einem Bettlaken", "Sven ist wach. Er möchte seine Geige wiederhaben. Habe ihm gesagt, ich frage bei der Wache. Er hat mit dem Löffel den Einsatz gegeben, als die Lampen wieder angingen."],
+	"wache": ["Fundstück 171", "Geigenkasten, blau. Abgeholt von einer Frau im grünen Kittel. Sie musste sich mit beiden Händen abstützen, um das Formular auszufüllen. Ich hab den Kasten zum Bus getragen."],
+	"bus": ["Fahrtenbuch der Linie 7", "Abfahrt verschoben. Motor eingefroren. Die Leute gehen zu Fuß zum Winterdienst. Einer hat mir seine Geige dagelassen, weil er einen Jungen tragen muss. Er sagt, die habe schon einen Absturz überlebt."],
+	"reihe": ["Bordkarte mit abgerissener Ecke", "6A, Sven Dahl. Auf die Rückseite hat jemand einen Sitzplan gezeichnet. Der Platz daneben ist eingekreist. Darin steht in großen Buchstaben CELLO. Das hat jemand durchgestrichen und durch GEIGE ersetzt."],
 	"busse": ["Aushang am Band 3", "Die Busse fahren ab Halle A, je Familie ein Gepäckstück. Wer seinen Koffer nicht findet: stehen lassen. Wir schicken sie nach.\n\nDarunter mit Kugelschreiber: Das war vor vier Tagen. Es ist kein Bus zurückgekommen."],
 	"marit1": ["Zettel aus dem Funkraum", "Kanal 7, immer zur vollen Stunde. Die Frau heißt Marit und sitzt in Hövik an der Küste. Sie ist die Einzige, die noch antwortet.\n\nSie fragt jedes Mal zuerst, wie viele wir sind. Ich habe aufgehört, es ihr zu sagen.\n\nJ. Brandt, Funk"],
 	"ove1": ["Bordbuch, letzte Seite", "Die Kleine in Hangar 2 fliegt noch. Ausgebaut habe ich: Batterie, Zündkerzen, Hydrauliköl. Sonst nimmt sie sich einer, der nicht fliegen kann, und dann haben wir gar nichts mehr.\n\nWas ich ausgebaut habe, habe ich verteilt. Jede der drei Gruppen hat ein Stück und weiß nicht, wozu es gut ist.\n\nOve"],
