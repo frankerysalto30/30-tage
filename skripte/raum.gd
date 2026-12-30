@@ -579,19 +579,26 @@ func zeige_ruf(n: String, was: int) -> void:
 	elif was == 9: _klang(g.global_position, "tod", 0.0); _klang(g.global_position, "umfallen", -4.0)
 	else: Ton.ort(g, "ruf%d" % was, 0.0, 0.12)
 
-func partner(von: int, an: int) -> bool:
+func partner(von: int, an: int, reichweite := 2.8) -> bool:
 	if von == an or vorbei: return false
 	var a: Node3D = Netz.ich if von == Netz.id() else Netz.figuren.get(von)
 	var b: Node3D = Netz.ich if an == Netz.id() else Netz.figuren.get(an)
 	if not is_instance_valid(a) or not is_instance_valid(b) or not a.lebt or a.liegt or not b.lebt: return false
-	if a.global_position.distance_to(b.global_position) > 2.8: return false
+	if a.global_position.distance_to(b.global_position) > reichweite: return false
 	var p := a.global_position + Vector3.UP
 	var q := b.global_position + Vector3.UP * 0.5
 	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p, q, 33)).is_empty()
 func host_ziehen(von: int, an: int) -> void:
 	if not partner(von, an): return
 	var a: Node3D = Netz.ich if von == Netz.id() else Netz.figuren.get(von)
-	Netz.an(an, "ziehen", [a.global_position])
+	var b = Netz.ich if an == Netz.id() else Netz.figuren.get(an)
+	if not b.liegt: return
+	var jetzt := Time.get_ticks_msec()
+	if jetzt - b.get_meta("griff", -1000) > 250 or b.get_meta("retter", 0) != von:
+		b.set_meta("seit", jetzt)
+	b.set_meta("griff", jetzt)
+	b.set_meta("retter", von)
+	Netz.an(an, "ziehen", [a.global_position, jetzt - b.get_meta("seit") > 700])
 func host_reichen(von: int, an: int, a: StringName) -> void:
 	if not Beute.ARTEN.has(a) or Beute.daten(a).has("patronen"): return
 	if not partner(von, an):
@@ -617,3 +624,24 @@ func einlass(ort: Vector3, figuren: Array) -> float:
 		if d < 42 and get_world_3d().direct_space_state.intersect_ray(blick).is_empty(): return -1
 		abstand = minf(abstand, d)
 	return abstand
+
+
+func host_wurf(von: int, an: int, art: StringName) -> void:
+	if not Beute.ARTEN.has(art) or Beute.daten(art).has("patronen"): return
+	if not partner(von, an, 7.5):
+		Netz.an(von, "bekommen", [[art]])
+		return
+	var a: Node3D = Netz.ich if von == Netz.id() else Netz.figuren.get(von)
+	var b: Node3D = Netz.ich if an == Netz.id() else Netz.figuren.get(an)
+	Netz.zeige("zuwurf", [a.global_position + Vector3.UP * 1.25, b.global_position + Vector3.UP, art])
+	Netz.an(an, "bekommen", [[art]])
+
+func zeige_zuwurf(a: Vector3, b: Vector3, art: StringName) -> void:
+	var ding: Node3D = Beute.modell(art)
+	add_child(ding)
+	ding.global_position = a
+	var tw := ding.create_tween()
+	tw.tween_method(func(t: float) -> void:
+		ding.global_position = a.lerp(b, t) + Vector3.UP * sin(PI * t) * 0.45
+		ding.rotation.x = TAU * t, 0.0, 1.0, clampf(a.distance_to(b) / 12, 0.2, 0.55))
+	tw.tween_callback(ding.queue_free)

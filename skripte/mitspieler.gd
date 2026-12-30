@@ -3,6 +3,8 @@ extends StaticBody3D
 ## Die Figur eines anderen Spielers, so wie man sie von aussen sieht. Bekommt ihre Lage 20-mal pro Sekunde.
 
 var schwer := false
+var arbeit := ""
+var oben := false
 var auftrag := ""
 var kleid := -1
 var id := 0
@@ -45,7 +47,9 @@ func lage(l: Array) -> void:
 	fortschritt = clampi(int(l[7]), 0, 100) if hilft else 0
 	schwer = (f & 1024) != 0
 	_g.gepaeck((f & 2048) != 0)
-	_g.verband = fortschritt / 100.0 if hilft else 0.0
+	oben = liegt and (f & 4096) != 0
+	arbeit = str(l[9]).left(240) if l.size() > 9 else ""
+	_g.verband = fortschritt / 100.0 if hilft else (0.55 if f & 24576 else 0.0)
 	auftrag = str(l[8]).left(110) if l.size() > 8 else ""
 	if kleid != (f & 896):
 		kleid = f & 896
@@ -61,7 +65,9 @@ func _process(dt: float) -> void:
 	if global_position.distance_to(_ziel) > 4.0: global_position = _ziel
 	global_position = global_position.lerp(_ziel, 1 - exp(-14 * dt)); rotation.y = lerp_angle(rotation.y, _dreh, 1 - exp(-16 * dt))
 	_g.ducken = move_toward(_g.ducken, 1.0 if ducken or hilft else 0.0, dt * 5); _g.lampe(lampe_an)
-	_schild.position.y = 0.92 if liegt else 2.05
+	_g.position.y = move_toward(_g.position.y, 0.9 if oben else 0.0, dt * 3)
+	_form.position.y = (0.325 + _g.position.y) if liegt else 0.9
+	_schild.position.y = 0.92 + _g.position.y if liegt else 2.05
 	_schild.text = bezeichnung + ("  ·  %d s" % rest if rest > 0 else "  (am Boden)") if liegt else bezeichnung + ("  (schläft)" if schlaeft else "")
 	if not liegt and auftrag != "" and is_instance_valid(Netz.ich) and Netz.ich.global_position.distance_to(global_position) < 6: _schild.text += "\n" + auftrag
 	_schild.modulate = Color(1.0, 0.45, 0.35) if liegt else Color(0.92, 0.92, 0.88, 0.85)
@@ -84,7 +90,7 @@ func benutzen(sp: Node) -> void:
 	if liegt: Netz.bitte(Netz.runde, "aufhelfen", [id]); sp.ton("nehmen")
 
 func zusatz(sp: Node) -> String:
-	if liegt: return "Ziehen (halten)"
+	if liegt: return "Bergen · zum Tragen halten"
 	if sp.in_hand == &"" and sp.tragpartner == id: return "Loslassen"
 	if sp.in_hand == &"" and schwer: return "Mittragen"
 	if sp.in_hand == &"verband": return "Verbinden"
@@ -97,5 +103,9 @@ func aendern(sp: Node) -> void:
 		return
 	if not sp.inventar.hat(sp.in_hand): return
 	var a: StringName = sp.in_hand
+	if a == &"verband":
+		sp.haende.pflege = true
+		sp.haende.aktion = 1.0
+		sp.pflege_bis = Time.get_ticks_msec() + 850
 	sp.inventar.weg(a)
 	Netz.bitte(Netz.runde, "reichen", [id, a])

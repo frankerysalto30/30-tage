@@ -81,7 +81,11 @@ func benutzen(sp: Node) -> void:
 
 func zweit(_sp: Node) -> String: return "%s abbauen" % PLAENE[art].name
 func zerlegen(_sp: Node) -> void: Netz.bitte(self, "zerlege")
-func host_flicke(_id: int) -> void: leben = minf(leben + LEBEN[art] * 0.5, LEBEN[art]); Netz.stand(self)
+func host_flicke(id: int) -> void:
+	if leben >= LEBEN[art]:
+		Netz.an(id, "bekommen", [[&"holz"]])
+		return
+	leben = minf(leben + LEBEN[art] * 0.5, LEBEN[art]); Netz.stand(self)
 ## Ein Gegner schlaegt dagegen
 func schlag(kraft: float, von: Gegner) -> void:
 	leben -= kraft; Netz.zeige("treffer", [global_position + Vector3(0, 0.8, 0), "hart"]); Netz.runde.laerm(global_position, 10.0, von)

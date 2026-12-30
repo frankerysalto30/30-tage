@@ -175,7 +175,7 @@ func _physics_process(dt: float) -> void:
 	rotation.y = _blick.x
 	var h := 1.05 if ducken else 1.8
 	form.shape.height = h; form.position.y = h / 2
-	_hoehe = lerpf(_hoehe, 0.35 if liegt else h - 0.12, 1.0 - exp(-(4 if liegt else 12) * dt))
+	_hoehe = lerpf(_hoehe, (1.25 if gehoben and gezogen > 0 else 0.35) if liegt else h - 0.12, 1.0 - exp(-(4 if liegt else 12) * dt))
 	betaeubt = maxf(betaeubt - dt, 0)
 	var will_rennen: bool = Input.is_action_pressed("rennen") and r.y < 0 and not zielt() and _laden < 0 and betaeubt <= 0
 	if will_rennen and ausdauer <= 0: _rennt = false
@@ -192,6 +192,7 @@ func _physics_process(dt: float) -> void:
 	if schmerzfrei <= 0:
 		if leiden.has("Bruch"): tempo *= 0.60
 		elif leiden.has("Verstauchung") or leiden.has("Erfrierung"): tempo *= 0.82
+	if bergung: tempo = minf(tempo, 1.65)
 	if tragpartner:
 		var partner = Netz.figuren.get(tragpartner)
 		if not is_instance_valid(partner) or partner.liegt or not partner.lebt or liegt or partner.global_position.distance_to(global_position) > 2.8 or (not schwer() and not partner.schwer):
@@ -265,11 +266,14 @@ var _material_bis := 0
 var _materialtext := ""
 var _materialart := &""
 func lage() -> Array:
-	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0) | (64 if zustand.gesundheit < 40 else 0)
+	var f := (1 if geduckt() else 0) | (2 if liegt else 0) | (4 if schlaeft else 0) | (0 if lebt else 8) | (16 if lampe.visible else 0) | (32 if zielt() else 0) | (64 if zustand.gesundheit < 40 or leiden.has("Blutung") else 0)
 	if zustand.auf(&"jacke") != &"": f |= 128
 	if zustand.auf(&"kopf") != &"": f |= 256
 	if zustand.auf(&"weste") != &"": f |= 512
 	if schwer(): f |= 1024
+	if liegt and gezogen > 0 and gehoben: f |= 4096
+	if pflege_bis > Time.get_ticks_msec(): f |= 8192
+	if bergung: f |= 16384
 	if &"rucksack" in zustand.an: f |= 2048
 	var daten := [global_position, _blick, velocity, f, waffe]
 	if liegt: daten.append(ceili(rest))
@@ -284,6 +288,10 @@ func lage() -> Array:
 			_materialtext = bauen.titel() + " · " + bauen.sammelziel()
 			_material_bis = Time.get_ticks_msec() + 400
 		daten.append(_materialtext)
+	if _halten > 0 and is_instance_valid(_ziel) and (_ziel is Tuer or _ziel is Bauwerk):
+		while daten.size() < 8: daten.append(0)
+		if daten.size() == 8: daten.append("")
+		daten.append(Netz.pfad(_ziel))
 	return daten
 
 func _benutzen(dt: float) -> void:
@@ -298,6 +306,11 @@ func _benutzen(dt: float) -> void:
 		_x_halten = 0
 		_begonnen = false
 	_hilfe = 0
+	if bergung:
+		var opfer = Netz.figuren.get(bergung)
+		if bedienbar and not liegt and is_instance_valid(opfer) and opfer.liegt and global_position.distance_to(opfer.global_position) < 2.8 and Input.is_action_pressed("rennen") and Input.is_action_pressed("benutzen"):
+			neu = opfer
+		else: bergung = 0
 	if neu != _ziel and _ziel is Mitspieler and _ziel.liegt and _halten > 0 and bedienbar and not liegt and bauen.plan == &"" and Input.is_action_pressed("benutzen"):
 		_blickpause += dt
 		if _blickpause <= 0.20 and global_position.distance_to(_ziel.global_position) <= 2.8:
@@ -319,6 +332,7 @@ func _benutzen(dt: float) -> void:
 			_begonnen = false
 			if _ziel is Mitspieler and _ziel.liegt and Input.is_action_pressed("benutzen") and Time.get_ticks_msec() > ruf_ab:
 				ruf_ab = Time.get_ticks_msec() + 100
+				bergung = _ziel.id
 				Netz.bitte(Netz.runde, "ziehen", [_ziel.id])
 			elif Input.is_action_just_pressed("benutzen") and not eins.begins_with("!") : _ziel.aendern(self)
 			return
@@ -326,6 +340,13 @@ func _benutzen(dt: float) -> void:
 		eins += "   ·   " + Einstellungen.taste("rennen") + " + " + Einstellungen.taste("benutzen") + "  " + alternativ.trim_prefix("!")
 	var flink := (0.7 if &"handschuhe" in zustand.an else 1.0) * kr("such")
 	var dauer: float = _ziel.dauer() * flink; var zerlegen_ := ZERLEGEN * flink
+	var gemeinsam := false
+	if dauer > 0 and (_ziel is Tuer or _ziel is Bauwerk):
+		for helfer in Netz.figuren.values():
+			if is_instance_valid(helfer) and helfer.arbeit == Netz.pfad(_ziel) and helfer.global_position.distance_to(global_position) < 5:
+				gemeinsam = true
+				eins += " · zu zweit"
+				break
 	var anteil := _halten / dauer if dauer > 0 else 0.0
 	if _x_halten > 0: anteil = _x_halten / zerlegen_
 	if _ziel is Mitspieler and _ziel.liegt and _ziel.rest > 0:
@@ -350,7 +371,7 @@ func _benutzen(dt: float) -> void:
 			_begonnen = true
 			if not _ziel is Mitspieler: haende.anfassen(_ziel is Tuer)
 			_ziel.beginnt()
-		_halten += dt
+		_halten += dt * (1.7 if gemeinsam else 1.0)
 		if _ziel is Mitspieler:
 			_hilfe = clampf(_halten / dauer, 0, 1)
 			_laden = -1
@@ -458,7 +479,14 @@ func benutze_hand() -> void:
 func _weglegen() -> void:
 	var a := waffe if waffe != &"" else in_hand
 	if a == &"": meldung("Du hast nichts in der Hand."); return
-	ablegen(a); if not inventar.hat(a): waehle(-1)
+	var von := kamera.global_position
+	var wurf := PhysicsRayQueryParameters3D.create(von, von - kamera.global_basis.z * 7, 37, [get_rid()])
+	var ziel = get_world_3d().direct_space_state.intersect_ray(wurf).get("collider")
+	if ziel is Mitspieler and ziel.lebt and not ziel.liegt and not Beute.daten(a).has("patronen") and inventar.weg(a):
+		Netz.bitte(Netz.runde, "wurf", [ziel.id, a])
+		haende.anfassen(false)
+	else: ablegen(a)
+	if not inventar.hat(a): waehle(-1)
 func _kleid_frei(a: StringName) -> bool: return Zustand.ORT.has(a) and zustand.auf(Zustand.ORT[a]) == &""
 
 ## Kisten der Basis in der Naehe
@@ -525,8 +553,8 @@ func _kaempfen(dt: float) -> void:
 	elif Input.is_action_just_pressed("pruefen") and Waffen.ist_schuss(waffe) and _abkling <= 0:
 		haende.pruefen = 1.0
 		ton("stoff", -21)
-	haende.verband = _hilfe
-	haende.hilft = _hilfe > 0 or _blickpause > 0
+	haende.verband = 0.6 if bergung else _hilfe
+	haende.hilft = bergung != 0 or _hilfe > 0 or _blickpause > 0
 	_abkling -= dt; _streu = move_toward(_streu, 0, dt * 5)
 	haende.hell(welt.helligkeit() * 0.7 + (0.3 if welt.strom else 0.0)); haende.zielen = zielt(); haende.laden = _laden
 	if waffe != &"" and not inventar.hat(waffe): nimm_waffe(&"")
@@ -807,6 +835,9 @@ func netz_besiegt(_wer: String) -> void: zaehler.besiegt += 1
 # Restdauer in Spielstunden. Alte Spielstände beginnen ohne Verletzungen.
 var leiden := {}
 var schmerzfrei := 0.0
+var bergung := 0
+var gehoben := false
+var pflege_bis := 0
 var gezogen := 0.0
 var zugziel := Vector3.ZERO
 var ruf_ab := 0
@@ -836,8 +867,9 @@ func verlauf(h: float) -> void:
 			leiden.erase(k)
 			if k == "Blutung": leiden["Infektion"] = 12.0
 
-func netz_ziehen(p: Vector3) -> void:
+func netz_ziehen(p: Vector3, hoch := false) -> void:
 	if liegt and global_position.distance_to(p) < 3:
+		gehoben = hoch
 		zugziel = p
 		gezogen = 0.25
 func netz_verband() -> void:

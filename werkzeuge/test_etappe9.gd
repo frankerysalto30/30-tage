@@ -7,6 +7,15 @@ func _initialize() -> void:
 	var sp = await neu(5); var r := current_scene; var w = sp.welt; ruhe(); await warte(0.3)
 	ok(r.has_node("Terminalspuren") and r.get_node("Terminalspuren").atem.one_shot, "Atem und Terminaldetails bereit")
 	var opt = root.get_node("Einstellungen")
+	sp.liegt = true
+	sp.netz_ziehen(sp.global_position, true)
+	ok(sp.lage()[3] & 4096 != 0, "Bergung wird übertragen")
+	sp.liegt = false
+	sp.gezogen = 0
+	var vorher42 = sp.inventar.inhalt.size()
+	r.host_wurf(n.id(), -1, &"suppe")
+	ok(sp.inventar.inhalt.size() == vorher42 + 1, "Wurf bei Abbruch zurück")
+	sp.inventar.weg(&"suppe")
 	var wetter41 = r.get_node("Sturmspuren")
 	ok(wetter41.fenster != null and not wetter41.lampen.is_empty(), "Gatefenster und Stromkreise")
 	wetter41.erinnern({"stufe":2,"spuren":[[Vector3.ZERO,Vector3.UP]]})
